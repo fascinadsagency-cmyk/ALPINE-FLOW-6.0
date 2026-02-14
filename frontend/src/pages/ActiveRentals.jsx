@@ -778,7 +778,7 @@ export default function ActiveRentals() {
     
     try {
       // Buscar los items por sus barcodes para obtener internal_code
-      const response = await axios.get(`${API_URL}/items/by-barcodes`, {
+      const response = await axios.get(`${API}/items/by-barcodes`, {
         params: { barcodes: barcodes.join(',') },
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
