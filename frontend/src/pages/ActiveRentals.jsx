@@ -17,6 +17,7 @@ import { useSettings } from "@/contexts/SettingsContext";
 import { useScannerListener } from "@/hooks/useScannerListener";
 import { toast } from "sonner";
 import axios from "axios";
+import { calculateTariffPrice as calculateTariffPriceFn } from "@/lib/tariffCalculator";
 import { 
   ShoppingCart, 
   User, 
