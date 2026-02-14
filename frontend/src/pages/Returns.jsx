@@ -16,6 +16,7 @@ import { printTicket } from "@/lib/ticketGenerator";
 import { PrintService } from "@/lib/printService";
 import axios from "axios";
 import { useScannerListener } from "@/hooks/useScannerListener";
+import { loadPacksAndTariffs as loadPacksAndTariffsFn, calculateTariffPrice } from "@/lib/tariffCalculator";
 import { 
   RotateCcw, 
   Check, 
