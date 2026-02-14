@@ -903,9 +903,9 @@ export default function ActiveRentals() {
       .map(i => i.item_type);
     
     // Calcular precios usando tarifas/packs reales
-    const originalPrice = calculateTariffPrice(itemTypes, changeOriginalDays, addItemsPacks, addItemsTariffs);
+    const originalPrice = calculateTariffPriceLocal(itemTypes, changeOriginalDays);
     const newPrice = chargableDays > 0 
-      ? calculateTariffPrice(itemTypes, chargableDays, addItemsPacks, addItemsTariffs)
+      ? calculateTariffPriceLocal(itemTypes, chargableDays)
       : 0;
     
     // Si la tarifa devuelve 0 (no hay packs/tarifas configuradas), fallback a paid_amount
