@@ -22,7 +22,7 @@ from datetime import datetime
 import sys
 
 # Configuration
-BACKEND_URL = "https://skiflow-admin-fix.preview.emergentagent.com/api"
+BACKEND_URL = "https://rental-date-modal.preview.emergentagent.com/api"
 TEST_USER = "testcaja"
 TEST_PASSWORD = "test1234"
 
