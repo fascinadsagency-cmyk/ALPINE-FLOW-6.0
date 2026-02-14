@@ -960,6 +960,10 @@ export default function ActiveRentals() {
     setChangeDateDelta(newDateDelta);
     setChangeRefundAmount(refundFromDiscount);
     
+    // Generar desglose de tarifa para la UI
+    const breakdown = getTariffBreakdown(itemTypes, changeOriginalDays, chargableDays);
+    setChangeTariffBreakdown(breakdown);
+    
     // Update days remaining
     const today = new Date();
     today.setHours(0, 0, 0, 0);
