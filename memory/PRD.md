@@ -16,11 +16,17 @@ Aplicacion SaaS multi-tenant de gestion de alquileres de material deportivo (esq
 - Gestion de alquileres (creacion, devolucion, cambios de material, ajuste de fechas)
 - Alquileres activos con gestion de contrato completo (cambios + ajuste de fecha en un modal)
 - Caja registradora con sesiones y movimientos
-- Tarifas configurables con packs por dias
+- Tarifas configurables con packs por dias (precios escalonados)
 - Sistema de facturacion con planes (trial, basic, pro, enterprise)
 - Limites de plan (articulos, clientes, usuarios) con modal de upgrade
 - Impersonation de tiendas por super_admin
 - Reportes y estadisticas
+
+## Sistema de Tarifas y Packs
+Las tarifas usan precios escalonados por dia (day_1, day_2, ..., day_10, day_11_plus).
+Los packs agrupan tipos de items (ej: esqui + bota) con precios combinados.
+El calculo de precios para cambios/devoluciones usa las tarifas reales, NO division lineal.
+Funcion compartida en: frontend/src/lib/tariffCalculator.js
 
 ## Planes y Limites
 - trial: 50 articulos, 50 clientes, 2 usuarios
@@ -31,7 +37,6 @@ Aplicacion SaaS multi-tenant de gestion de alquileres de material deportivo (esq
 ## Credenciales de Test
 - admin_master / admin123 (super_admin, store 1)
 - admin@test.com / admin123 (admin, store 1 - EL ENEBRO)
-- prueba_admin (admin, store 2 - PRUEBA)
 
 ## Tareas Completadas (Feb 2026)
 - [x] Limites de plan (backend + frontend + modal upgrade)
@@ -41,6 +46,11 @@ Aplicacion SaaS multi-tenant de gestion de alquileres de material deportivo (esq
 - [x] Añadido "+ IVA" a precios de planes
 - [x] Correccion contraste boton Cancelar en devoluciones
 - [x] Bug fix: Dias a descontar en alquileres de 1 dia (max era 0, ahora es total dias)
+- [x] Bug fix CRITICO: Calculo de cobros/devoluciones con tarifas reales de packs (no division lineal)
+  - Creado tariffCalculator.js como utilidad compartida
+  - Corregido handleChangeDateAdjustment en ActiveRentals.jsx
+  - Corregido executeAllChanges en ActiveRentals.jsx
+  - Corregido calculateSettlement en Returns.jsx
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
@@ -50,6 +60,8 @@ Aplicacion SaaS multi-tenant de gestion de alquileres de material deportivo (esq
 ## Archivos Clave
 - backend/server.py - API principal
 - frontend/src/pages/ActiveRentals.jsx - Alquileres activos y gestion de contrato
+- frontend/src/pages/Returns.jsx - Devoluciones con calculo de liquidacion
+- frontend/src/lib/tariffCalculator.js - Calculo de precios con tarifas escalonadas (compartido)
 - frontend/src/pages/Billing/Billing.jsx - Facturacion
 - frontend/src/components/PlanLimitModal.jsx - Modal de limite de plan
 - frontend/src/context/AuthContext.jsx - Autenticacion y impersonation
