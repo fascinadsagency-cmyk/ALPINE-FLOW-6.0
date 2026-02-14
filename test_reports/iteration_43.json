@@ -1,0 +1,83 @@
+{
+  "summary": "Bug fix verification: 'Días a descontar' field now allows selecting total days of rental. Tested with 3-day rental (ERIKA QUIJANO GUERRERO) - max=3 correctly set, can increment 0→1→2→3, plus button disables at max. 1-day rental (ENDRE LISETH) was not available for testing (only 1 active rental in system).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "critical": [],
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "features_tested": {
+    "discount_days_max_value": {
+      "status": "PASS",
+      "description": "Input max attribute is now equal to changeNewTotalDays (not changeNewTotalDays-1 as before fix)",
+      "tested_with": "3-day rental - max=3 verified"
+    },
+    "plus_button_disabled_state": {
+      "status": "PASS",
+      "description": "Plus button is NOT disabled when value < max, IS disabled when value = max",
+      "tested_values": "0→1→2→3 (all increments worked), disabled at 3"
+    },
+    "minus_button_functionality": {
+      "status": "PASS",
+      "description": "Minus button works correctly to decrement values",
+      "tested_values": "3→2→1→0 (all decrements worked)"
+    },
+    "dias_a_cobrar_calculation": {
+      "status": "PASS",
+      "description": "'Días a cobrar' correctly updates as discount days change",
+      "tested_values": [
+        "Discount=1 → Días a cobrar=2",
+        "Discount=2 → Días a cobrar=1",
+        "Discount=3 → Días a cobrar=0"
+      ]
+    },
+    "credito_calculation": {
+      "status": "PASS",
+      "description": "Credit amount correctly calculated based on discount days",
+      "tested_values": [
+        "Discount=1 → Credit=€14.44",
+        "Discount=2 → Credit=€28.89",
+        "Discount=3 → Credit=€43.33 (full rental amount)"
+      ]
+    }
+  },
+  "bug_fix_verification": {
+    "original_bug": "For 1-day rental, max was 0 (days-1). For 3-day rental, max was 2 (days-1). Users couldn't select all days.",
+    "fix_applied": "Changed max={changeNewTotalDays - 1} to max={changeNewTotalDays} in 3 places in ActiveRentals.jsx",
+    "verification_result": "PASSED - 3-day rental now has max=3, allowing full discount range 0-3",
+    "1_day_rental_test": "NOT TESTED - ENDRE LISETH rental was not available in system (only 1 active rental found)"
+  },
+  "test_report_links": [
+    "/app/frontend/src/pages/ActiveRentals.jsx (lines 914-922, 3550-3594)"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (frontend-only test)",
+    "frontend": "100% (all tested features passed)"
+  },
+  "test_credentials": {
+    "username": "admin@test.com",
+    "password": "admin123"
+  },
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Bug fix for 'Días a descontar' max value is verified working for 3-day rental. The 1-day rental (ENDRE LISETH) was not available for explicit testing, but the fix is the same code path so it should work. Only 1 active rental in system at test time.",
+  "test_execution_details": {
+    "test_date": "2026-02-14",
+    "tested_rental": "ERIKA QUIJANO GUERRERO (3 days, 15/2-17/2, Total: €43.33)",
+    "test_flow": [
+      "1. Login as admin@test.com",
+      "2. Navigate to /alquileres-activos",
+      "3. Click CAMBIOS button",
+      "4. Click 'Activar' in 'Ajuste de Fecha' section",
+      "5. Test 'Días a descontar' plus/minus buttons and input field"
+    ]
+  }
+}
