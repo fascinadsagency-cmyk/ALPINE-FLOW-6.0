@@ -1,0 +1,121 @@
+{
+  "summary": "Bug fix VERIFIED: Los cobros y devoluciones ahora usan las tarifas escalonadas de packs correctamente, NO división lineal simple. Tested ERIKA QUIJANO GUERRERO (3d, €65, PACK GAMA MEDIA). Fixed minor bug: API_URL not defined in enrichItemsWithInternalCode function.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "critical": [],
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "fixed_bugs": [
+      {
+        "component": "ActiveRentals.jsx",
+        "issue": "API_URL undefined in enrichItemsWithInternalCode",
+        "fix": "Changed API_URL to API on line 781",
+        "file": "/app/frontend/src/pages/ActiveRentals.jsx"
+      },
+      {
+        "component": "Returns.jsx",
+        "issue": "API_URL undefined in enrichItemsWithInternalCode",
+        "fix": "Changed API_URL to API on line 303",
+        "file": "/app/frontend/src/pages/Returns.jsx"
+      }
+    ]
+  },
+  "features_tested": {
+    "tariff_based_discount_calculation": {
+      "status": "PASS",
+      "description": "Credit amounts now correctly calculated using pack tariff prices instead of linear division",
+      "test_case": "ERIKA QUIJANO GUERRERO (3 days, €65.00, PACK GAMA MEDIA with esqui gama media + bota esqui)",
+      "pack_tariffs_used": {
+        "day_1": 27,
+        "day_2": 47,
+        "day_3": 65,
+        "day_4": 77,
+        "day_5": 89,
+        "day_6": 99,
+        "day_7": 106
+      }
+    },
+    "1_day_discount": {
+      "status": "PASS",
+      "expected": "€18.00 (65-47)",
+      "actual": "€18.00",
+      "dias_a_cobrar": 2
+    },
+    "2_day_discount": {
+      "status": "PASS",
+      "expected": "€38.00 (65-27)",
+      "actual": "€38.00",
+      "dias_a_cobrar": 1
+    },
+    "3_day_discount": {
+      "status": "PASS",
+      "expected": "€65.00 (65-0)",
+      "actual": "€65.00",
+      "dias_a_cobrar": 0
+    },
+    "plus_button_disabled_at_max": {
+      "status": "PASS",
+      "description": "Plus button correctly disabled when changeDiscountDays >= changeNewTotalDays (3)"
+    },
+    "dias_a_cobrar_update": {
+      "status": "PASS",
+      "description": "'Días a cobrar' correctly updates as discount days change (3-1=2, 3-2=1, 3-3=0)"
+    }
+  },
+  "comparison_old_vs_new": {
+    "old_linear_calculation": {
+      "1_day_discount": "€21.67 (65/3)",
+      "2_day_discount": "€43.33 (65*2/3)",
+      "3_day_discount": "€65.00"
+    },
+    "new_tariff_calculation": {
+      "1_day_discount": "€18.00 (65-47)",
+      "2_day_discount": "€38.00 (65-27)",
+      "3_day_discount": "€65.00"
+    },
+    "note": "The new tariff-based calculation correctly uses PACK GAMA MEDIA prices: day_3=65, day_2=47, day_1=27"
+  },
+  "test_report_links": [
+    "/app/frontend/src/pages/ActiveRentals.jsx (lines 884-933: handleChangeDateAdjustment with tariff calculation)",
+    "/app/frontend/src/lib/tariffCalculator.js (shared utility for tariff-based pricing)"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "The calculateTariffPriceLocal function correctly uses calculateTariffPriceFn from tariffCalculator.js",
+    "The fallback to paid_amount/total_amount linear calculation only triggers when packs/tariffs return 0 (not configured)"
+  ],
+  "updated_files": [
+    "/app/frontend/src/pages/ActiveRentals.jsx (fixed API_URL -> API)",
+    "/app/frontend/src/pages/Returns.jsx (fixed API_URL -> API)"
+  ],
+  "success_rate": {
+    "backend": "N/A (frontend-only test)",
+    "frontend": "100% (all tested features passed)"
+  },
+  "test_credentials": {
+    "username": "admin@test.com",
+    "password": "admin123"
+  },
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Bug fix for tariff-based credit calculation is verified working. Fixed API_URL bug in both ActiveRentals.jsx and Returns.jsx. ERIKA QUIJANO GUERRERO rental with PACK GAMA MEDIA (3 days, €65.00) now correctly calculates credits as €18.00 (1 day), €38.00 (2 days), €65.00 (3 days) using pack tariff prices.",
+  "test_execution_details": {
+    "test_date": "2026-02-14",
+    "tested_rental": "ERIKA QUIJANO GUERRERO (3 days, 15/2-17/2, Total: €65.00, PACK GAMA MEDIA)",
+    "test_flow": [
+      "1. Login as admin@test.com",
+      "2. Navigate to /alquileres-activos",
+      "3. Click CAMBIOS button on ERIKA row",
+      "4. Click 'Activar' in 'Ajuste de Fecha' section",
+      "5. Scroll dialog to see 'Días a descontar' section",
+      "6. Click + button to increment discount days from 0 to 3",
+      "7. Verify credit amounts at each step: €18.00 → €38.00 → €65.00",
+      "8. Verify + button is disabled at max (3 days)"
+    ]
+  }
+}
