@@ -801,9 +801,46 @@ export default function ActiveRentals() {
   };
   
   // ============ TARIFF-BASED PRICE CALCULATION ============
-  // Usar la función compartida de cálculo de tarifas
   const calculateTariffPriceLocal = (itemTypes, days) => {
     return calculateTariffPriceFn(itemTypes, days, addItemsPacks, addItemsTariffs);
+  };
+
+  // Detectar pack usado y generar desglose para la UI
+  const getTariffBreakdown = (itemTypes, originalDays, newDays) => {
+    if (!itemTypes || itemTypes.length === 0 || !addItemsPacks?.length) return null;
+    const normalizedTypes = itemTypes.map(t => t?.toLowerCase());
+    const typeCounts = {};
+    normalizedTypes.forEach(t => { typeCounts[t] = (typeCounts[t] || 0) + 1; });
+    
+    // Buscar el pack que coincida
+    for (const pack of addItemsPacks) {
+      if (!pack.items || pack.items.length === 0) continue;
+      const requiredCounts = {};
+      pack.items.forEach(t => { requiredCounts[t.toLowerCase()] = (requiredCounts[t.toLowerCase()] || 0) + 1; });
+      let matches = true;
+      for (const [type, req] of Object.entries(requiredCounts)) {
+        if ((typeCounts[type] || 0) < req) { matches = false; break; }
+      }
+      if (matches) {
+        const getPrice = (d) => {
+          if (!d || d <= 0) return 0;
+          if (d <= 10 && pack[`day_${d}`]) return pack[`day_${d}`];
+          if (d > 10 && pack.day_11_plus) {
+            const base = pack.day_10 || pack.day_9 || pack.day_8 || pack.day_7 || 0;
+            return base + (d - 10) * pack.day_11_plus;
+          }
+          return pack.day_1 || 0;
+        };
+        return {
+          packName: pack.name,
+          originalPrice: getPrice(originalDays),
+          newPrice: newDays > 0 ? getPrice(newDays) : 0,
+          originalDays,
+          newDays
+        };
+      }
+    }
+    return null;
   };
 
   const openChangeModal = async (rental) => {
