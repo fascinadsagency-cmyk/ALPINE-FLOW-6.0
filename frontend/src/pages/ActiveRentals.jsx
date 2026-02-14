@@ -912,7 +912,7 @@ export default function ActiveRentals() {
 
   // Handle change of discount days
   const handleChangeDiscountDays = (days) => {
-    const validDays = Math.max(0, Math.min(days, changeNewTotalDays - 1));
+    const validDays = Math.max(0, Math.min(days, changeNewTotalDays));
     setChangeDiscountDays(validDays);
     
     // Recalculate with new discount days
@@ -3569,7 +3569,7 @@ export default function ActiveRentals() {
                             <Input
                               type="number"
                               min="0"
-                              max={changeNewTotalDays - 1}
+                              max={changeNewTotalDays}
                               value={changeDiscountDays}
                               onChange={(e) => handleChangeDiscountDays(parseInt(e.target.value) || 0)}
                               className="w-16 h-8 text-center font-bold text-lg"
@@ -3579,7 +3579,7 @@ export default function ActiveRentals() {
                               size="sm"
                               className="h-8 w-8 p-0"
                               onClick={() => handleChangeDiscountDays(changeDiscountDays + 1)}
-                              disabled={changeDiscountDays >= changeNewTotalDays - 1}
+                              disabled={changeDiscountDays >= changeNewTotalDays}
                             >
                               <Plus className="h-4 w-4" />
                             </Button>
