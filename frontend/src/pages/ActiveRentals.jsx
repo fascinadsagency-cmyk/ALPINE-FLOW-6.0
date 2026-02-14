@@ -129,6 +129,7 @@ export default function ActiveRentals() {
   // Días a descontar (no facturables) para descuentos por cierre de estación o enfermedad
   const [changeDiscountDays, setChangeDiscountDays] = useState(0);
   const [changeRefundAmount, setChangeRefundAmount] = useState(0); // Importe a devolver por días descontados
+  const [changeTariffBreakdown, setChangeTariffBreakdown] = useState(null); // Desglose de tarifa
 
   // ============ QUICK PAYMENT MODAL STATE ============
   const [quickPaymentModalOpen, setQuickPaymentModalOpen] = useState(false);
