@@ -124,6 +124,10 @@ export default function Returns() {
   const [activeSwapIndex, setActiveSwapIndex] = useState(null);
   const [changeNewBarcode, setChangeNewBarcode] = useState("");
   
+  // Packs y tarifas para cálculos correctos
+  const [storePacks, setStorePacks] = useState([]);
+  const [storeTariffs, setStoreTariffs] = useState([]);
+  
   // Financial tracking
   const [timeDelta, setTimeDelta] = useState(0); // + extension, - reduction
   const [materialDelta, setMaterialDelta] = useState(0); // + upgrade, - downgrade
