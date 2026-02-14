@@ -886,6 +886,7 @@ export default function ActiveRentals() {
     setChangeTotalDelta(0);
     setChangeDiscountDays(0);  // Reset días a descontar
     setChangeRefundAmount(0);  // Reset importe a devolver
+    setChangeTariffBreakdown(null); // Reset desglose de tarifa
     
     // Set days remaining correctly
     setChangeDaysRemaining(daysRemaining);
@@ -913,6 +914,7 @@ export default function ActiveRentals() {
     setChangeTotalDelta(0);
     setChangeDiscountDays(0);  // Reset días a descontar
     setChangeRefundAmount(0);  // Reset importe a devolver
+    setChangeTariffBreakdown(null); // Reset desglose de tarifa
     setChangeComplete(false);
     // Auto-focus search input after closing modal
     setTimeout(() => searchInputRef.current?.focus(), 100);
