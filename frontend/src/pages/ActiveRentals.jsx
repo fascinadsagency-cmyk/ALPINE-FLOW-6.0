@@ -975,15 +975,27 @@ export default function ActiveRentals() {
     const physicalDays = Math.ceil((newEnd - startDate) / msPerDay) + 1;
     
     // Días a Cobrar = Días Físicos - Días a descontar
-    const chargableDays = Math.max(1, physicalDays - discountDays);
+    const chargableDays = Math.max(0, physicalDays - discountDays);
     
-    // Calculate price difference based on chargable days vs original days
-    const daysDiff = chargableDays - changeOriginalDays;
-    const pricePerDay = changeRental.total_amount / changeOriginalDays;
-    const newDateDelta = daysDiff * pricePerDay;
+    // Obtener tipos de items del alquiler (no devueltos)
+    const itemTypes = (changeRental.items || [])
+      .filter(i => !i.returned)
+      .map(i => i.item_type);
     
-    // Calculate refund amount from discount days (if already paid)
-    const refundFromDiscount = discountDays * pricePerDay;
+    // Calcular precios usando tarifas/packs reales
+    const originalPrice = calculateTariffPrice(itemTypes, changeOriginalDays, addItemsPacks, addItemsTariffs);
+    const newPrice = chargableDays > 0 
+      ? calculateTariffPrice(itemTypes, chargableDays, addItemsPacks, addItemsTariffs)
+      : 0;
+    
+    // Si la tarifa devuelve 0 (no hay packs/tarifas configuradas), fallback a paid_amount
+    const effectiveOriginalPrice = originalPrice > 0 ? originalPrice : (changeRental.paid_amount || changeRental.total_amount);
+    const effectiveNewPrice = originalPrice > 0 ? newPrice : (chargableDays > 0 ? (changeRental.paid_amount || changeRental.total_amount) * chargableDays / changeOriginalDays : 0);
+    
+    const newDateDelta = effectiveNewPrice - effectiveOriginalPrice;
+    
+    // Calculate refund amount from discount days
+    const refundFromDiscount = effectiveOriginalPrice - effectiveNewPrice;
     
     setChangeNewTotalDays(physicalDays);
     setChangeDateDelta(newDateDelta);
