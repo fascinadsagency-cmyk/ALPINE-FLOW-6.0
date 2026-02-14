@@ -713,7 +713,6 @@ export default function Returns() {
   
   // ============ SETTLEMENT CALCULATION (Liquidación) ============
   const calculateSettlement = () => {
-    // DEBUG: Log inicial
     console.log('=== CALCULANDO LIQUIDACIÓN ===');
     console.log('rental:', rental?.id);
     console.log('toReturnItems:', toReturnItems?.length);
@@ -733,36 +732,46 @@ export default function Returns() {
     const daysUsed = Math.max(1, Math.ceil((today - startDate) / msPerDay) + 1);
     const daysPaid = rental.days || 1;
     
-    // Precio por día (aproximado)
-    const pricePerDay = rental.total_amount / daysPaid;
+    // Tipos de items del alquiler (no devueltos)
+    const allPendingItems = rental.items.filter(i => !i.returned);
+    const allItemTypes = allPendingItems.map(i => i.item_type);
+    
+    // Calcular precios usando tarifas/packs reales
+    const pricePaid = calculateTariffPrice(allItemTypes, daysPaid, storePacks, storeTariffs);
+    const priceForDaysUsed = calculateTariffPrice(allItemTypes, daysUsed, storePacks, storeTariffs);
+    
+    // Si no hay tarifas configuradas, fallback al paid_amount
+    const effectivePricePaid = pricePaid > 0 ? pricePaid : (rental.paid_amount || rental.total_amount);
+    const effectivePriceUsed = pricePaid > 0 ? priceForDaysUsed : (rental.paid_amount || rental.total_amount) * daysUsed / daysPaid;
+    
+    // Precio por día (para mostrar, aproximado)
+    const pricePerDay = effectivePricePaid / daysPaid;
     
     // Solo calculamos para los items que se están devolviendo
     const itemsBeingReturned = toReturnItems.length;
-    const totalItems = rental.items.filter(i => !i.returned).length;
+    const totalItems = allPendingItems.length;
     const returnRatio = itemsBeingReturned / totalItems;
     
-    // Servicio usado = (días usados * precio por día) * ratio de items devueltos
-    let serviceUsed = daysUsed * pricePerDay * returnRatio;
+    // Servicio usado basado en tarifa real para días usados
+    let serviceUsed = effectivePriceUsed * returnRatio;
     
     // Total pagado proporcionalmente
-    const totalPaidForItems = rental.paid_amount * returnRatio;
+    const totalPaidForItems = (rental.paid_amount || effectivePricePaid) * returnRatio;
     
-    // Ajustar por devolución anticipada vs tardía
+    // Ajustar por devolución anticipada vs tardía usando tarifas reales
     let balance = 0;
     let balanceReason = "";
     
     if (daysUsed < daysPaid) {
-      // DEVOLUCIÓN ANTICIPADA - El cliente usó menos días de los pagados
-      const unusedDays = daysPaid - daysUsed;
-      const refundAmount = unusedDays * pricePerDay * returnRatio;
+      // DEVOLUCIÓN ANTICIPADA - Diferencia real entre precio pagado y precio por días usados
+      const refundAmount = (effectivePricePaid - effectivePriceUsed) * returnRatio;
       balance = -refundAmount; // Negativo = hay que devolver
-      balanceReason = `Devolución anticipada (${unusedDays} días no usados)`;
+      balanceReason = `Devolución anticipada (${daysPaid - daysUsed} días no usados)`;
     } else if (daysUsed > daysPaid) {
-      // DEVOLUCIÓN TARDÍA - El cliente usó más días de los pagados
-      const extraDays = daysUsed - daysPaid;
-      const chargeAmount = extraDays * pricePerDay * returnRatio;
+      // DEVOLUCIÓN TARDÍA - Diferencia real entre precio por días usados y precio pagado
+      const chargeAmount = (effectivePriceUsed - effectivePricePaid) * returnRatio;
       balance = chargeAmount; // Positivo = cliente debe
-      balanceReason = `Devolución tardía (+${extraDays} días extra)`;
+      balanceReason = `Devolución tardía (+${daysUsed - daysPaid} días extra)`;
     } else {
       balanceReason = "Devolución en fecha";
     }
