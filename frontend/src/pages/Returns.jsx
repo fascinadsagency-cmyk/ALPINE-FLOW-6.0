@@ -154,6 +154,16 @@ export default function Returns() {
   
   const barcodeRef = useRef(null);
 
+  // Cargar packs y tarifas cuando se identifica un alquiler
+  useEffect(() => {
+    if (rental) {
+      loadPacksAndTariffsFn().then(({ packs, tariffs }) => {
+        setStorePacks(packs);
+        setStoreTariffs(tariffs);
+      });
+    }
+  }, [rental?.id]);
+
   // ============ PARTIAL RETURN HELPERS (Generic Items) ============
   
   // Get the quantity to return for a generic item (default: full quantity)
