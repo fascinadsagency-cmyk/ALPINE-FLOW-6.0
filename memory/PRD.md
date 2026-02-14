@@ -21,18 +21,14 @@ Aplicacion SaaS multi-tenant de gestion de alquileres de material deportivo (esq
 - Limites de plan (articulos, clientes, usuarios) con modal de upgrade
 - Impersonation de tiendas por super_admin
 - Reportes y estadisticas
+- Desglose de tarifa en modal de cambios (muestra pack, precio original y nuevo)
 
 ## Sistema de Tarifas y Packs
 Las tarifas usan precios escalonados por dia (day_1, day_2, ..., day_10, day_11_plus).
 Los packs agrupan tipos de items (ej: esqui + bota) con precios combinados.
 El calculo de precios para cambios/devoluciones usa las tarifas reales, NO division lineal.
 Funcion compartida en: frontend/src/lib/tariffCalculator.js
-
-## Planes y Limites
-- trial: 50 articulos, 50 clientes, 2 usuarios
-- basic: 200 articulos, 500 clientes, 5 usuarios
-- pro: 1000 articulos, 5000 clientes, 15 usuarios
-- enterprise: ilimitado
+Desglose visual: muestra nombre del pack, precio original y nuevo precio
 
 ## Credenciales de Test
 - admin_master / admin123 (super_admin, store 1)
@@ -45,12 +41,9 @@ Funcion compartida en: frontend/src/lib/tariffCalculator.js
 - [x] Rediseno pagina de facturacion
 - [x] Añadido "+ IVA" a precios de planes
 - [x] Correccion contraste boton Cancelar en devoluciones
-- [x] Bug fix: Dias a descontar en alquileres de 1 dia (max era 0, ahora es total dias)
-- [x] Bug fix CRITICO: Calculo de cobros/devoluciones con tarifas reales de packs (no division lineal)
-  - Creado tariffCalculator.js como utilidad compartida
-  - Corregido handleChangeDateAdjustment en ActiveRentals.jsx
-  - Corregido executeAllChanges en ActiveRentals.jsx
-  - Corregido calculateSettlement en Returns.jsx
+- [x] Bug fix: Dias a descontar en alquileres de 1 dia
+- [x] Bug fix CRITICO: Calculo de cobros/devoluciones con tarifas reales de packs
+- [x] Mejora UX: Desglose de tarifa en modal de cambios (pack + precios)
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
@@ -64,5 +57,3 @@ Funcion compartida en: frontend/src/lib/tariffCalculator.js
 - frontend/src/lib/tariffCalculator.js - Calculo de precios con tarifas escalonadas (compartido)
 - frontend/src/pages/Billing/Billing.jsx - Facturacion
 - frontend/src/components/PlanLimitModal.jsx - Modal de limite de plan
-- frontend/src/context/AuthContext.jsx - Autenticacion y impersonation
-- frontend/src/components/Layout.jsx - Layout principal con sidebar
