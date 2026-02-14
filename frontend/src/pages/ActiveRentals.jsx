@@ -3669,9 +3669,22 @@ export default function ActiveRentals() {
                           </div>
                         </div>
                         {changeDiscountDays > 0 && (
-                          <div className="mt-2 text-xs text-amber-700 flex justify-between">
-                            <span>Días a cobrar: {changeNewTotalDays - changeDiscountDays}</span>
-                            <span className="font-medium">Crédito: €{changeRefundAmount.toFixed(2)}</span>
+                          <div className="mt-3 space-y-1.5">
+                            <div className="text-xs text-amber-700 flex justify-between">
+                              <span>Días a cobrar: {changeNewTotalDays - changeDiscountDays}</span>
+                              <span className="font-semibold">Crédito: €{changeRefundAmount.toFixed(2)}</span>
+                            </div>
+                            {changeTariffBreakdown && (
+                              <div className="bg-amber-50 border border-amber-200/60 rounded-md px-3 py-2 text-xs text-amber-800">
+                                <span className="font-medium">{changeTariffBreakdown.packName}:</span>{' '}
+                                {changeTariffBreakdown.originalDays}d = €{changeTariffBreakdown.originalPrice.toFixed(2)}
+                                {' → '}
+                                {changeTariffBreakdown.newDays > 0 
+                                  ? <>{changeTariffBreakdown.newDays}d = €{changeTariffBreakdown.newPrice.toFixed(2)}</>
+                                  : <>0d = €0.00</>
+                                }
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
