@@ -1107,8 +1107,25 @@ export default function ActiveRentals() {
       // Process date adjustment if active and has delta OR has discount days
       if (hasDateChange || hasDiscountDays) {
         const chargableDays = changeNewTotalDays - changeDiscountDays;
-        const newTotal = (changeRental.total_amount / changeOriginalDays) * chargableDays;
-        const differenceAmount = newTotal - changeRental.total_amount;
+        
+        // Calcular nuevo total usando tarifas/packs reales
+        const itemTypes = (changeRental.items || [])
+          .filter(i => !i.returned)
+          .map(i => i.item_type);
+        
+        const tariffPrice = calculateTariffPriceLocal(itemTypes, chargableDays > 0 ? chargableDays : 0);
+        const originalTariffPrice = calculateTariffPriceLocal(itemTypes, changeOriginalDays);
+        
+        // Si hay tarifas configuradas, usar el precio de tarifa; si no, fallback lineal
+        const newTotal = tariffPrice > 0 
+          ? tariffPrice 
+          : (changeRental.paid_amount || changeRental.total_amount) * chargableDays / changeOriginalDays;
+        
+        const effectiveOriginal = originalTariffPrice > 0 
+          ? originalTariffPrice 
+          : (changeRental.paid_amount || changeRental.total_amount);
+        
+        const differenceAmount = newTotal - effectiveOriginal;
         
         await axios.patch(`${API}/rentals/${changeRental.id}/modify-duration`, {
           new_days: changeNewTotalDays,
