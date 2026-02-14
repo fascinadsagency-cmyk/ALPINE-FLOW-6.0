@@ -799,89 +799,9 @@ export default function ActiveRentals() {
   };
   
   // ============ TARIFF-BASED PRICE CALCULATION ============
-  // Calcular precio para N días usando packs/tarifas reales (no división lineal)
-  const calculateTariffPrice = (itemTypes, days, packs, tariffs) => {
-    if (!days || days <= 0) return 0;
-    
-    // Helper: obtener precio de pack para días específicos
-    const getPackPrice = (pack, d) => {
-      if (!pack) return 0;
-      if (d <= 10 && pack[`day_${d}`]) return pack[`day_${d}`];
-      if (d > 10 && pack.day_11_plus) {
-        // Para >10 días: precio de 10 días + (días extra * day_11_plus)
-        const base10 = pack.day_10 || pack.day_9 || pack.day_8 || pack.day_7 || 0;
-        return base10 + (d - 10) * pack.day_11_plus;
-      }
-      return pack.day_1 || 0;
-    };
-    
-    // Helper: obtener precio de tarifa individual para días específicos
-    const getTariffPrice = (itemType, d) => {
-      const tariff = (tariffs || []).find(t => 
-        t.item_type?.toLowerCase() === itemType?.toLowerCase()
-      );
-      if (!tariff) return 0;
-      if (d <= 10) return tariff[`day_${d}`] || tariff.day_1 || 0;
-      return tariff.day_11_plus || tariff.day_1 || 0;
-    };
-    
-    // Normalizar item types
-    const normalizedTypes = (itemTypes || []).map(t => t?.toLowerCase());
-    
-    // Intentar encontrar un pack que coincida con los items
-    if (packs && packs.length > 0) {
-      // Contar cuántos items de cada tipo hay
-      const typeCounts = {};
-      normalizedTypes.forEach(t => { typeCounts[t] = (typeCounts[t] || 0) + 1; });
-      
-      // Encontrar packs que coincidan exactamente
-      let totalPackPrice = 0;
-      const usedTypes = {};
-      
-      // Intentar asignar items a packs (greedy: packs más grandes primero)
-      const sortedPacks = [...packs].sort((a, b) => (b.items?.length || 0) - (a.items?.length || 0));
-      
-      for (const pack of sortedPacks) {
-        if (!pack.items || pack.items.length === 0) continue;
-        
-        // Contar tipos requeridos por el pack
-        const requiredCounts = {};
-        pack.items.forEach(t => { requiredCounts[t.toLowerCase()] = (requiredCounts[t.toLowerCase()] || 0) + 1; });
-        
-        // Verificar cuántas instancias de este pack se pueden formar
-        let canForm = true;
-        while (canForm) {
-          for (const [type, required] of Object.entries(requiredCounts)) {
-            const available = (typeCounts[type] || 0) - (usedTypes[type] || 0);
-            if (available < required) {
-              canForm = false;
-              break;
-            }
-          }
-          if (canForm) {
-            totalPackPrice += getPackPrice(pack, days);
-            for (const [type, required] of Object.entries(requiredCounts)) {
-              usedTypes[type] = (usedTypes[type] || 0) + required;
-            }
-          }
-        }
-      }
-      
-      // Items sueltos (no en packs)
-      let loosePrice = 0;
-      for (const [type, count] of Object.entries(typeCounts)) {
-        const usedCount = usedTypes[type] || 0;
-        const remaining = count - usedCount;
-        if (remaining > 0) {
-          loosePrice += remaining * getTariffPrice(type, days);
-        }
-      }
-      
-      return totalPackPrice + loosePrice;
-    }
-    
-    // Fallback: usar tarifas individuales
-    return normalizedTypes.reduce((sum, type) => sum + getTariffPrice(type, days), 0);
+  // Usar la función compartida de cálculo de tarifas
+  const calculateTariffPriceLocal = (itemTypes, days) => {
+    return calculateTariffPriceFn(itemTypes, days, addItemsPacks, addItemsTariffs);
   };
 
   const openChangeModal = async (rental) => {
