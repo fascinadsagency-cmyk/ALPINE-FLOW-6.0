@@ -110,7 +110,8 @@ export default function Layout() {
             <img src="/logo-white.png" alt="SkiFlow Rental" className="h-8 w-auto object-contain" />
           </div>
 
-          {/* Store Logo */}
+          {/* Store Logo - hide for super_admin (no store assigned) */}
+          {user?.store_name ? (
           <div className={`flex items-center justify-center gap-2 px-6 py-3 ${darkMode ? 'border-b border-slate-700' : 'border-b border-white/20 bg-white/5'}`}>
             <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-white/10 overflow-hidden">
               {user?.store_logo ? (
@@ -120,9 +121,10 @@ export default function Layout() {
               )}
             </div>
             <span className={`text-xs font-medium ${darkMode ? 'text-slate-300' : 'text-white/80'}`}>
-              {user?.store_name || 'Mi Tienda'}
+              {user.store_name}
             </span>
           </div>
+          ) : null}
 
           {/* Navigation - tabindex=-1 to prevent Tab jumping to sidebar during form editing */}
           <nav className="flex-1 space-y-1 p-4 overflow-y-auto" role="navigation" aria-label="Main navigation">
