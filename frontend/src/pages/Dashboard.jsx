@@ -554,7 +554,7 @@ export default function Dashboard() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <CardTitle className="text-lg flex items-center gap-2">
                 <Trophy className="h-5 w-5 text-purple-500" />
-                Rendimiento de Inventario
+                {t('dashboard.inventoryPerformance')}
               </CardTitle>
               
               <div className="flex flex-col sm:flex-row gap-2">
@@ -569,14 +569,14 @@ export default function Dashboard() {
                       <CalendarRange className="h-4 w-4 mr-2" />
                       {customDateActive && dateRange?.from && dateRange?.to
                         ? `${format(dateRange.from, 'dd/MM/yy', {locale: es})} - ${format(dateRange.to, 'dd/MM/yy', {locale: es})}`
-                        : "Rango Personalizado"
+                        : t('dashboard.customRange')
                       }
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0" align="end">
                     <div className="p-4 border-b">
-                      <p className="font-medium text-sm">Selecciona un rango de fechas</p>
-                      <p className="text-xs text-slate-500 mt-1">Analiza el rendimiento histórico</p>
+                      <p className="font-medium text-sm">{t('dashboard.selectDateRange')}</p>
+                      <p className="text-xs text-slate-500 mt-1">{t('dashboard.analyzeHistory')}</p>
                     </div>
                     <CalendarComponent
                       mode="range"
@@ -593,7 +593,7 @@ export default function Dashboard() {
                         className="flex-1"
                         disabled={!dateRange?.from || !dateRange?.to}
                       >
-                        Aplicar Filtro
+                        {t('dashboard.applyFilter')}
                       </Button>
                       {customDateActive && (
                         <Button 
