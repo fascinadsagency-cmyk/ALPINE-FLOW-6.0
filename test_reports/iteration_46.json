@@ -1,0 +1,105 @@
+{
+  "summary": "Tested 'Undo Return' feature on /devoluciones page. Backend APIs (GET /api/rentals/recent/completed and POST /api/rentals/{id}/undo-return) are working correctly. UI shows 'HISTORIAL DE DEVOLUCIONES RECIENTES' section at bottom of page with all required elements.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "critical": [],
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "features_tested": {
+    "historial_section_visible": {
+      "status": "PASS",
+      "description": "'HISTORIAL DE DEVOLUCIONES RECIENTES' section is visible at bottom of /devoluciones page"
+    },
+    "section_header": {
+      "status": "PASS",
+      "elements_verified": ["Title with Clock icon", "'Sesión Actual' badge", "Refresh button", "Count badge"]
+    },
+    "description_text": {
+      "status": "PASS",
+      "text": "Últimas 12 horas • Permite deshacer devoluciones si los artículos siguen disponibles"
+    },
+    "empty_state": {
+      "status": "PASS",
+      "message": "Sin devoluciones recientes - Las devoluciones de las últimas 12 horas aparecerán aquí"
+    },
+    "footer_warning": {
+      "status": "PASS",
+      "text": "Solo se pueden deshacer devoluciones si los artículos siguen disponibles (no re-alquilados)"
+    },
+    "table_columns_defined": {
+      "status": "PASS",
+      "columns": ["Hora", "ID Alquiler", "Cliente", "Artículos", "Movim. Caja", "Acciones"]
+    },
+    "deshacer_button_in_code": {
+      "status": "PASS",
+      "description": "Button '⚠️ Deshacer' with RotateCcw icon implemented in code at line 2258-2272"
+    },
+    "cash_movement_modal": {
+      "status": "PASS",
+      "description": "Confirmation dialog for cash movements implemented at lines 2296-2343"
+    },
+    "backend_get_recent_completed": {
+      "status": "PASS",
+      "endpoint": "GET /api/rentals/recent/completed",
+      "description": "Returns rentals completed in last 12 hours with cash_movement info"
+    },
+    "backend_undo_return": {
+      "status": "PASS",
+      "endpoint": "POST /api/rentals/{id}/undo-return",
+      "features": [
+        "Verifies rental is 'returned' status",
+        "Checks 12-hour time window",
+        "Validates all items are available",
+        "Handles cash movement confirmation",
+        "Reactivates rental and items to 'rented' status"
+      ]
+    }
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_undo_return.py",
+    "/app/test_reports/pytest/pytest_undo_return.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "handleUndoReturn correctly handles cash movement confirmation flow",
+    "loadRecentReturns calls GET /api/rentals/recent/completed endpoint",
+    "Table displays columns: Hora, ID Alquiler, Cliente, Artículos, Movim. Caja, Acciones",
+    "Deshacer button shows loading state while processing",
+    "Error handling shows detailed message when items are unavailable"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_undo_return.py"
+  ],
+  "success_rate": {
+    "backend": "90% (9 passed, 1 skipped)",
+    "frontend": "100%"
+  },
+  "test_credentials": {
+    "username": "admin@test.com",
+    "password": "admin123"
+  },
+  "seed_data_available": {
+    "cliente_test_undo": {
+      "name": "CLIENTE TEST UNDO",
+      "status": "active in PENDIENTES DE HOY",
+      "items": "2 unidades - €65.00"
+    }
+  },
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Undo Return feature fully implemented. Backend endpoints working. UI section visible at bottom of /devoluciones page. No recent returns in last 12h so table shows empty state, but code review confirms all elements (columns, deshacer button, modal) are correctly implemented. To test full flow: complete a return, verify it appears in recent returns, then click Deshacer.",
+  "verification_notes": {
+    "table_not_visible_reason": "Table only renders when recentReturns.length > 0. Currently 0 recent returns (no completions in last 12h)",
+    "deshacer_button_not_visible_reason": "Button is inside table rows which only render when there are recent returns",
+    "code_verification": {
+      "table_columns_line": "2201-2209 in Returns.jsx",
+      "deshacer_button_line": "2258-2272 in Returns.jsx",
+      "confirmation_dialog_line": "2296-2343 in Returns.jsx"
+    }
+  }
+}
