@@ -692,8 +692,9 @@ async def login(user: UserLogin):
         db_user.get("role", "employee"),
         db_user.get("store_id")  # Can be None for SUPER_ADMIN
     )
-    # Get store info
-    store = await db.stores.find_one({"store_id": db_user.get("store_id")}, {"_id": 0, "name": 1, "company_logo": 1}) if db_user.get("store_id") else None
+    # Get store info (not for super_admin - they shouldn't see any specific store)
+    is_super_admin = db_user.get("role") == "super_admin"
+    store = await db.stores.find_one({"store_id": db_user.get("store_id")}, {"_id": 0, "name": 1, "company_logo": 1}) if db_user.get("store_id") and not is_super_admin else None
     
     return TokenResponse(
         access_token=token,
@@ -712,8 +713,9 @@ async def login(user: UserLogin):
 async def get_me(current_user: CurrentUser = Depends(get_current_user)):
     # Get full user data including photo
     user_doc = await db.users.find_one({"id": current_user.user_id}, {"_id": 0, "password": 0, "hashed_password": 0})
-    # Get store info
-    store = await db.stores.find_one({"store_id": current_user.store_id}, {"_id": 0, "name": 1, "company_logo": 1}) if current_user.store_id else None
+    # Get store info (not for super_admin - they shouldn't see any specific store)
+    is_super_admin = current_user.role == "super_admin"
+    store = await db.stores.find_one({"store_id": current_user.store_id}, {"_id": 0, "name": 1, "company_logo": 1}) if current_user.store_id and not is_super_admin else None
     return {
         "id": current_user.user_id,
         "username": current_user.username,
