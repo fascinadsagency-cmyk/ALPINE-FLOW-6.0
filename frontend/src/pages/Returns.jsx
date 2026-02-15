@@ -1095,14 +1095,6 @@ export default function Returns() {
       barcodeRef.current.focus();
     }
     loadPendingReturns();
-    loadItemTypes();
-    
-    // Check URL filter
-    const filterParam = searchParams.get('filter');
-    if (filterParam) {
-      setTypeFilter(filterParam);
-    }
-    
     // Auto-refresh every 30 seconds
     const interval = setInterval(() => {
       loadPendingReturns();
@@ -1122,17 +1114,6 @@ export default function Returns() {
       }, 50);
     }
   }, [activeSwapIndex]);
-
-  const loadItemTypes = async () => {
-    try {
-      const response = await axios.get(`${API}/item-types`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-      });
-      setItemTypes(response.data || []);
-    } catch (error) {
-      console.error("Error loading item types:", error);
-    }
-  };
 
   const loadPendingReturns = async () => {
     try {
@@ -1242,28 +1223,6 @@ export default function Returns() {
     if (isToday) return 'Hoy';
     return date.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
   };
-
-  const clearFilter = () => {
-    setTypeFilter("");
-    setSearchParams({});
-  };
-
-  const getTypeLabel = (typeValue) => {
-    const found = itemTypes.find(t => t.value === typeValue);
-    return found ? found.label : typeValue;
-  };
-
-  // Filter rentals by item type
-  const filterRentalsByType = (rentals) => {
-    if (!typeFilter) return rentals;
-    
-    return rentals.filter(rental => 
-      rental.items?.some(item => item.item_type === typeFilter)
-    );
-  };
-
-  const filteredToday = filterRentalsByType(pendingReturns.today || []);
-  const filteredOtherDays = filterRentalsByType(pendingReturns.other_days || []);
 
   const handleBarcodeScan = async (e) => {
     if (e.key !== 'Enter' || !barcodeInput.trim()) return;
@@ -2134,28 +2093,6 @@ export default function Returns() {
               )}
             </CardContent>
           </Card>
-        </div>
-        
-        {/* Filtro por tipo */}
-        <div className="mt-6 flex items-center gap-4">
-          <Filter className="h-5 w-5 text-slate-400" />
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-48">
-              <SelectValue placeholder="Filtrar por tipo" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos los tipos</SelectItem>
-              {itemTypes.map(type => (
-                <SelectItem key={type.id || type.value} value={type.value}>{type.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {typeFilter && typeFilter !== "all" && (
-            <Button variant="ghost" size="sm" onClick={() => setTypeFilter("all")}>
-              <X className="h-4 w-4 mr-1" />
-              Limpiar filtro
-            </Button>
-          )}
         </div>
         
         {/* ============ SECCIÓN DE SEGURIDAD: HISTORIAL DE DEVOLUCIONES RECIENTES ============ */}
