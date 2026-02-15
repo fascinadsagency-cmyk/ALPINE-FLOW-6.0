@@ -670,7 +670,7 @@ export default function Dashboard() {
                 ) : (
                   <div className="text-center py-8 text-slate-500">
                     <Package className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                    <p>Sin datos para este período</p>
+                    <p>{t('dashboard.noData')}</p>
                   </div>
                 )}
               </TabsContent>
@@ -703,7 +703,7 @@ export default function Dashboard() {
                 ) : (
                   <div className="text-center py-8 text-slate-500">
                     <DollarSign className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                    <p>Sin datos para este período</p>
+                    <p>{t('dashboard.noData')}</p>
                   </div>
                 )}
               </TabsContent>
@@ -718,7 +718,7 @@ export default function Dashboard() {
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2 text-orange-800">
                 <AlertCircle className="h-5 w-5" />
-                Stock Parado
+                {t('dashboard.staleStock')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -730,7 +730,7 @@ export default function Dashboard() {
                       <div className="flex items-center justify-between mt-1">
                         <p className="text-xs text-slate-500">{item.item_type} • {item.size}</p>
                         <Badge variant="outline" className="text-orange-600 border-orange-300 text-xs">
-                          +{item.days_idle}d sin alquilar
+                          +{item.days_idle}d {t('dashboard.idle')}
                         </Badge>
                       </div>
                     </div>
@@ -738,7 +738,7 @@ export default function Dashboard() {
                 </div>
               ) : (
                 <p className="text-sm text-orange-700 text-center py-4">
-                  ¡Todo el stock tiene rotación!
+                  {t('dashboard.allStockRotating')}
                 </p>
               )}
             </CardContent>
@@ -750,7 +750,7 @@ export default function Dashboard() {
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2 text-red-800">
                   <AlertTriangle className="h-5 w-5" />
-                  Alertas Urgentes
+                  {t('dashboard.urgentAlerts')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -759,7 +759,7 @@ export default function Dashboard() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Clock className="h-4 w-4 text-red-500" />
-                        <span className="font-medium text-red-800">Alquileres vencidos</span>
+                        <span className="font-medium text-red-800">{t('dashboard.expiredRentals')}</span>
                       </div>
                       <Badge className="bg-red-500 text-white">{overdueAlerts.length}</Badge>
                     </div>
@@ -769,7 +769,7 @@ export default function Dashboard() {
                       className="mt-2 w-full justify-between text-red-700"
                       onClick={() => navigate("/devoluciones")}
                     >
-                      Ver devoluciones
+                      {t('dashboard.viewReturns')}
                       <ChevronRight className="h-4 w-4" />
                     </Button>
                   </div>
@@ -780,7 +780,7 @@ export default function Dashboard() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Wrench className="h-4 w-4 text-amber-500" />
-                        <span className="font-medium text-amber-800">Mantenimiento</span>
+                        <span className="font-medium text-amber-800">{t('dashboard.maintenance')}</span>
                       </div>
                       <Badge className="bg-amber-500 text-white">
                         {maintenanceAlerts.reduce((sum, a) => sum + a.count, 0)}
@@ -792,7 +792,7 @@ export default function Dashboard() {
                       className="mt-2 w-full justify-between text-amber-700"
                       onClick={() => navigate("/mantenimiento?view=fleet")}
                     >
-                      Ver equipos
+                      {t('dashboard.viewEquipment')}
                       <ChevronRight className="h-4 w-4" />
                     </Button>
                   </div>
