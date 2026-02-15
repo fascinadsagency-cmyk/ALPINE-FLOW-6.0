@@ -66,7 +66,6 @@ const PAYMENT_METHODS = [
 ];
 
 export default function Returns() {
-  const [searchParams, setSearchParams] = useSearchParams();
   const [barcodeInput, setBarcodeInput] = useState("");
   const [rental, setRental] = useState(null);
   const [scannedBarcodes, setScannedBarcodes] = useState([]);
