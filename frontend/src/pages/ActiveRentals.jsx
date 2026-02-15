@@ -1096,6 +1096,18 @@ export default function ActiveRentals() {
   // Calculate delta for single item swap using tariffs
   const calculateChangeItemSwapDelta = async (oldItem, newItem) => {
     try {
+      // CRITICAL FIX: If both items are the same type, delta is 0 (size/technical swap)
+      // This prevents incorrect charges when swapping items of the same category (e.g., different boot sizes)
+      const oldType = oldItem.item_type?.toLowerCase()?.trim();
+      const newType = newItem.item_type?.toLowerCase()?.trim();
+      
+      if (oldType === newType) {
+        // Same item type = technical swap (size change, etc.) = no price difference
+        console.log(`[Swap] Same type detected: "${oldType}" - Delta: €0.00`);
+        return 0;
+      }
+      
+      // Different types - calculate price difference using tariffs
       const tariffsRes = await axios.get(`${API}/tariffs`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
@@ -1105,14 +1117,16 @@ export default function ActiveRentals() {
       const daysToCharge = Math.max(1, changeDaysRemaining);
       const dayField = daysToCharge <= 10 ? `day_${daysToCharge}` : 'day_11_plus';
 
-      const oldTariff = tariffs.find(t => t.item_type?.toLowerCase() === oldItem.item_type?.toLowerCase());
+      const oldTariff = tariffs.find(t => t.item_type?.toLowerCase() === oldType);
       const oldPrice = oldTariff?.[dayField] || oldItem.unit_price || 0;
 
-      const newTariff = tariffs.find(t => t.item_type?.toLowerCase() === newItem.item_type?.toLowerCase());
+      const newTariff = tariffs.find(t => t.item_type?.toLowerCase() === newType);
       const newPrice = newTariff?.[dayField] || newItem.rental_price || 0;
 
+      console.log(`[Swap] Different types: "${oldType}" (€${oldPrice}) → "${newType}" (€${newPrice}) - Delta: €${newPrice - oldPrice}`);
       return newPrice - oldPrice;
-    } catch {
+    } catch (error) {
+      console.error('[Swap] Error calculating delta:', error);
       return 0;
     }
   };
