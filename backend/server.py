@@ -8380,6 +8380,17 @@ async def save_settings(settings: BusinessSettings, current_user: CurrentUser = 
     return {"success": True, "message": "Configuración guardada"}
 
 
+@api_router.put("/settings/return-grace-hour")
+async def update_return_grace_hour(body: dict = Body(...), current_user: CurrentUser = Depends(get_current_user)):
+    """Update the return grace hour for the current store"""
+    hour = body.get("return_grace_hour", "10:00")
+    await db.stores.update_one(
+        {"store_id": current_user.store_id},
+        {"$set": {"settings.return_grace_hour": hour}}
+    )
+    return {"success": True, "return_grace_hour": hour}
+
+
 # ==================== PLAN & TRIAL MANAGEMENT ROUTES ====================
 
 class PlanStatusResponse(BaseModel):
