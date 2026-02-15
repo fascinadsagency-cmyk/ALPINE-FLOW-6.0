@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 import sys
 
 # Configuration
-BACKEND_URL = "https://tariff-swap-bug.preview.emergentagent.com/api"
+BACKEND_URL = "https://filter-removal-ui.preview.emergentagent.com/api"
 TEST_DATE = "2026-01-29"
 
 class CashNoRestrictionsTest:
