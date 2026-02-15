@@ -1,0 +1,81 @@
+{
+  "summary": "Tested 'Return Grace Hour' feature for morning returns. All backend API tests pass (6/6). Frontend UI tests confirm grace hour control is visible and functional on /devoluciones page. The grace hour calculation logic in calculateSettlement correctly applies the grace period - if current time is before the configured grace hour, today doesn't count as an extra rental day.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "features_tested": {
+    "get_settings_returns_grace_hour": {
+      "status": "PASS",
+      "endpoint": "GET /api/settings",
+      "description": "Returns 'return_grace_hour' field (default '10:00')"
+    },
+    "put_settings_return_grace_hour": {
+      "status": "PASS",
+      "endpoint": "PUT /api/settings/return-grace-hour",
+      "description": "Updates grace hour and persists it in store settings"
+    },
+    "grace_hour_persistence": {
+      "status": "PASS",
+      "description": "GET /api/settings returns updated grace hour after PUT"
+    },
+    "grace_hour_ui_control": {
+      "status": "PASS",
+      "selector": "data-testid='grace-hour-control'",
+      "description": "Grace hour control visible on Devoluciones page"
+    },
+    "grace_hour_select_dropdown": {
+      "status": "PASS",
+      "selector": "data-testid='grace-hour-select'",
+      "description": "Shows correct value from backend and updates on change"
+    },
+    "grace_hour_save_toast": {
+      "status": "PASS",
+      "description": "Toast 'Hora de gracia actualizada: HH:MM' appears on save"
+    },
+    "day_calculation_with_grace_hour": {
+      "status": "PASS",
+      "description": "calculateSettlement in Returns.jsx correctly applies grace hour - if current time < grace hour, effective return date is shifted back one day so today doesn't count as extra rental day",
+      "code_location": "Returns.jsx lines 745-762"
+    }
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_grace_hour.py",
+    "/app/test_reports/pytest/pytest_grace_hour.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Grace hour logic correctly implements: if currentMinutes < graceMinutes, effectiveToday shifts back 1 day",
+    "loadGraceHour fetches from GET /api/settings on component mount",
+    "saveGraceHour calls PUT /api/settings/return-grace-hour and shows toast on success",
+    "Select dropdown has 9 options: 08:00 to 12:00 in 30-minute increments"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_grace_hour.py"
+  ],
+  "success_rate": {
+    "backend": "100% (6 passed)",
+    "frontend": "100%"
+  },
+  "test_credentials": {
+    "username": "admin@test.com",
+    "password": "admin123"
+  },
+  "seed_data_available": {
+    "grace_hour_default": "10:00",
+    "available_options": ["08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00"]
+  },
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Grace hour feature fully tested and working. Backend endpoints (GET /api/settings, PUT /api/settings/return-grace-hour) return and persist grace hour. Frontend UI control on /devoluciones page allows selecting grace hour from 08:00-12:00. The day calculation in calculateSettlement correctly applies grace hour - returns before grace hour don't count today as extra day.",
+  "grace_hour_logic_explanation": {
+    "problem_solved": "Customer rents 1 day (yesterday), returns today early morning. Without grace hour, they'd be charged an extra day. With grace hour, if they return before the configured time (e.g., 10:00), today doesn't count as an extra day.",
+    "implementation": "In calculateSettlement(), if currentMinutes < graceMinutes, effectiveToday is set to yesterday. This means daysUsed calculation excludes today.",
+    "code_snippet": "if (currentMinutes < graceMinutes) { effectiveToday.setDate(effectiveToday.getDate() - 1); }"
+  }
+}
