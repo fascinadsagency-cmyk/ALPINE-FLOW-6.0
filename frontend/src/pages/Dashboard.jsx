@@ -206,10 +206,10 @@ export default function Dashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 relative z-10">
         <div>
           <h1 className={`text-4xl md:text-5xl font-bold mb-2 ${darkMode ? 'text-white' : 'gradient-text'}`} style={{ fontFamily: 'Plus Jakarta Sans', letterSpacing: '-0.02em' }}>
-            Dashboard
+            {t('dashboard.title')}
           </h1>
           <p className={`text-base md:text-lg font-medium ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-            Gestiona tu tienda de alquiler con información en tiempo real
+            {t('dashboard.subtitle')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -220,7 +220,7 @@ export default function Dashboard() {
             onClick={() => navigate("/nuevo-alquiler")}
           >
             <ShoppingCart className="h-5 w-5 mr-2" />
-            NUEVO ALQUILER
+            {t('dashboard.newRental')}
           </Button>
         </div>
       </div>
@@ -242,9 +242,9 @@ export default function Dashboard() {
               <ChevronRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-blue-500 group-hover:translate-x-1 transition-all" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-0.5">Alquileres Activos</p>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-0.5">{t('dashboard.activeRentals')}</p>
               <p className="text-2xl font-black text-slate-900 mb-0.5">{stats.active_rentals || 0}</p>
-              <p className="text-[10px] text-slate-400">En curso ahora mismo</p>
+              <p className="text-[10px] text-slate-400">{t('dashboard.activeRentals.desc')}</p>
             </div>
           </CardContent>
         </Card>
@@ -264,7 +264,7 @@ export default function Dashboard() {
               <ChevronRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-purple-500 group-hover:translate-x-1 transition-all" />
             </div>
             <div className="flex-1">
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-0.5">Devoluciones Pendientes</p>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-0.5">{t('dashboard.pendingReturns')}</p>
               <p className="text-2xl font-black text-slate-900 mb-0.5">{stats.pending_returns || 0}</p>
               <div className="flex items-center gap-2 mt-0.5">
                 {stats.overdue_returns > 0 && (
@@ -275,10 +275,10 @@ export default function Dashboard() {
                 )}
                 <p className="text-[10px] text-slate-400">
                   {stats.overdue_returns === 0 && stats.pending_returns > 0 
-                    ? "Todas para hoy" 
+                    ? t('dashboard.pendingReturns.allToday')
                     : stats.pending_returns === 0 
-                    ? "Sin pendientes" 
-                    : "Hoy + atrasadas"}
+                    ? t('dashboard.pendingReturns.none')
+                    : t('dashboard.pendingReturns.todayAndOverdue')}
                 </p>
               </div>
             </div>
@@ -300,9 +300,9 @@ export default function Dashboard() {
               <ChevronRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-cyan-500 group-hover:translate-x-1 transition-all" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-0.5">Ocupación Stock</p>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-0.5">{t('dashboard.stockOccupation')}</p>
               <p className="text-2xl font-black text-slate-900 mb-0.5">{inventory.occupancy_percent || 0}%</p>
-              <p className="text-[10px] text-slate-400">Material alquilado</p>
+              <p className="text-[10px] text-slate-400">{t('dashboard.rentedMaterial')}</p>
             </div>
           </CardContent>
         </Card>
