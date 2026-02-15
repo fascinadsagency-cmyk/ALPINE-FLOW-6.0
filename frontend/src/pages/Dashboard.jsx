@@ -417,7 +417,7 @@ export default function Dashboard() {
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg flex items-center gap-2">
               <Calendar className="h-5 w-5 text-slate-500" />
-              Vista Semanal de Ocupación
+              {t('dashboard.weeklyOccupation')}
             </CardTitle>
             <div className="flex items-center gap-2 text-xs">
               <span className="flex items-center gap-1">
