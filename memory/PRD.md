@@ -68,6 +68,15 @@ Nueva seccion de seguridad en la pagina de Devoluciones:
   - GET /api/rentals/recent/completed - Obtiene devoluciones recientes
   - POST /api/rentals/{id}/undo-return - Deshace una devolucion
 
+## Hora de Gracia para Devoluciones Matutinas
+Configuracion por tienda de la hora limite para devolver sin recargo al dia siguiente.
+- **Control:** Selector rapido en pagina de Devoluciones (08:00 - 12:00, intervalos de 30 min)
+- **Logica:** Si la hora actual < hora de gracia, el dia de hoy no cuenta como dia extra
+- **Almacenamiento:** stores.settings.return_grace_hour (defecto: "10:00")
+- **Endpoints:**
+  - GET /api/settings - Incluye return_grace_hour
+  - PUT /api/settings/return-grace-hour - Actualiza solo la hora de gracia
+
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
 - [ ] Verificar enlace "Gestion de Tiendas" para super_admin (P2)
