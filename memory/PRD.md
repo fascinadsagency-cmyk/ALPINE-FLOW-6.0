@@ -53,6 +53,7 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
 - [x] Nueva funcionalidad (15/02): Seccion de seguridad "Deshacer Devoluciones" en /devoluciones
 - [x] Limpieza UI (15/02): Eliminado filtro por tipo de articulo en pagina de Devoluciones
 - [x] Nueva funcionalidad (15/02): Hora de gracia para devoluciones matutinas (configurable por tienda, defecto 10:00)
+- [x] Bug fix (15/02): Traduccion completa del Dashboard (todas las cadenas de texto ahora usan el sistema i18n)
 
 ## Sistema de Deshacer Devoluciones
 Nueva seccion de seguridad en la pagina de Devoluciones:
