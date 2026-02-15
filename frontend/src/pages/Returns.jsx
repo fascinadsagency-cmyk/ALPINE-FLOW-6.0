@@ -37,7 +37,6 @@ import {
   MessageCircle,
   ExternalLink,
   Package,
-  Filter,
   ArrowLeftRight,
   ArrowRight,
   Scan,
@@ -74,8 +73,6 @@ export default function Returns() {
   const [loading, setLoading] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [pendingReturns, setPendingReturns] = useState({ today: [], other_days: [] });
-  const [typeFilter, setTypeFilter] = useState(searchParams.get('filter') || "");
-  const [itemTypes, setItemTypes] = useState([]);
   
   // ============ PARTIAL RETURN STATE (for generic items with quantity > 1) ============
   // Map: barcode -> quantity to return
