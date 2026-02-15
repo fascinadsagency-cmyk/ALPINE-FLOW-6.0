@@ -2267,6 +2267,24 @@ export default function Returns() {
             ⚠️ Solo se pueden deshacer devoluciones si los artículos siguen disponibles (no re-alquilados)
           </p>
         </div>
+
+        {/* HORA DE GRACIA - Configuración */}
+        <div className="mt-8 flex items-center justify-center gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 max-w-lg mx-auto" data-testid="grace-hour-control">
+          <Clock className="h-4 w-4 text-amber-600 flex-shrink-0" />
+          <span className="text-sm text-amber-800 font-medium">Devolución matutina sin recargo hasta las</span>
+          <select 
+            value={graceHour}
+            onChange={(e) => saveGraceHour(e.target.value)}
+            disabled={savingGraceHour}
+            className="text-sm font-bold text-amber-900 bg-white border border-amber-300 rounded-lg px-2 py-1 cursor-pointer focus:ring-2 focus:ring-amber-400 focus:outline-none"
+            data-testid="grace-hour-select"
+          >
+            {["08:00","08:30","09:00","09:30","10:00","10:30","11:00","11:30","12:00"].map(h => (
+              <option key={h} value={h}>{h}h</option>
+            ))}
+          </select>
+          {savingGraceHour && <Loader2 className="h-4 w-4 animate-spin text-amber-600" />}
+        </div>
       </div>
 
       {/* ============ DIALOG: CONFIRMAR DESHACER CON MOVIMIENTO DE CAJA ============ */}
