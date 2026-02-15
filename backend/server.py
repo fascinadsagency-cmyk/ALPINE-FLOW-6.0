@@ -692,9 +692,8 @@ async def login(user: UserLogin):
         db_user.get("role", "employee"),
         db_user.get("store_id")  # Can be None for SUPER_ADMIN
     )
-    # Get store info (not for super_admin - they shouldn't see any specific store)
-    is_super_admin = db_user.get("role") == "super_admin"
-    store = await db.stores.find_one({"store_id": db_user.get("store_id")}, {"_id": 0, "name": 1, "company_logo": 1}) if db_user.get("store_id") and not is_super_admin else None
+    # Get store info for ALL users (including super_admin - they have their own dedicated store)
+    store = await db.stores.find_one({"store_id": db_user.get("store_id")}, {"_id": 0, "name": 1, "company_logo": 1}) if db_user.get("store_id") else None
     
     return TokenResponse(
         access_token=token,
