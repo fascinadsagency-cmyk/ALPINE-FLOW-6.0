@@ -22,6 +22,7 @@ Aplicacion SaaS multi-tenant de gestion de alquileres de material deportivo (esq
 - Impersonation de tiendas por super_admin
 - Reportes y estadisticas
 - Desglose de tarifa en modal de cambios (muestra pack, precio original y nuevo)
+- Cambio de articulos del mismo tipo sin coste (cambio de talla)
 
 ## Sistema de Tarifas y Packs
 Las tarifas usan precios escalonados por dia (day_1, day_2, ..., day_10, day_11_plus).
@@ -29,6 +30,10 @@ Los packs agrupan tipos de items (ej: esqui + bota) con precios combinados.
 El calculo de precios para cambios/devoluciones usa las tarifas reales, NO division lineal.
 Funcion compartida en: frontend/src/lib/tariffCalculator.js
 Desglose visual: muestra nombre del pack, precio original y nuevo precio
+
+**Logica de Cambio de Articulos:**
+- Mismo tipo (ej: bota esqui → bota esqui) = Delta €0.00 (cambio tecnico/talla)
+- Diferente tipo (ej: bota esqui → bota infantil) = Calcula diferencia de precio
 
 ## Credenciales de Test
 - admin_master / admin123 (super_admin, store 1)
@@ -44,6 +49,7 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
 - [x] Bug fix: Dias a descontar en alquileres de 1 dia
 - [x] Bug fix CRITICO: Calculo de cobros/devoluciones con tarifas reales de packs
 - [x] Mejora UX: Desglose de tarifa en modal de cambios (pack + precios)
+- [x] Bug fix P0 (15/02): Cambio de articulo del mismo tipo sin coste incorrecto
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
@@ -52,8 +58,8 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
 
 ## Archivos Clave
 - backend/server.py - API principal
-- frontend/src/pages/ActiveRentals.jsx - Alquileres activos y gestion de contrato
-- frontend/src/pages/Returns.jsx - Devoluciones con calculo de liquidacion
+- frontend/src/pages/ActiveRentals.jsx - Alquileres activos y gestion de contrato (linea ~1097: calculateChangeItemSwapDelta)
+- frontend/src/pages/Returns.jsx - Devoluciones con calculo de liquidacion (linea ~557: calculateItemSwapDelta)
 - frontend/src/lib/tariffCalculator.js - Calculo de precios con tarifas escalonadas (compartido)
 - frontend/src/pages/Billing/Billing.jsx - Facturacion
 - frontend/src/components/PlanLimitModal.jsx - Modal de limite de plan
