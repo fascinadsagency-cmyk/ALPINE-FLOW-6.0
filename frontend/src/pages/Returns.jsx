@@ -1089,6 +1089,36 @@ export default function Returns() {
     }
   };
 
+  // ============ HORA DE GRACIA - LOAD & SAVE ============
+  const loadGraceHour = async () => {
+    try {
+      const response = await axios.get(`${API}/settings`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      if (response.data?.return_grace_hour) {
+        setGraceHour(response.data.return_grace_hour);
+      }
+    } catch (error) {
+      console.error("Error loading grace hour:", error);
+    }
+  };
+
+  const saveGraceHour = async (newHour) => {
+    setGraceHour(newHour);
+    setSavingGraceHour(true);
+    try {
+      await axios.put(`${API}/settings/return-grace-hour`, 
+        { return_grace_hour: newHour },
+        { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } }
+      );
+      toast.success(`Hora de gracia actualizada: ${newHour}`);
+    } catch (error) {
+      toast.error("Error al guardar hora de gracia");
+    } finally {
+      setSavingGraceHour(false);
+    }
+  };
+
   useEffect(() => {
     if (barcodeRef.current) {
       barcodeRef.current.focus();
