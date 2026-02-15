@@ -277,9 +277,9 @@ class RentalCreate(BaseModel):
 class RentalResponse(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str
-    customer_id: str
+    customer_id: Optional[str] = ""
     customer_name: str
-    customer_dni: str
+    customer_dni: Optional[str] = ""
     start_date: str
     end_date: str
     days: int
