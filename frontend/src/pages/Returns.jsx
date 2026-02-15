@@ -133,6 +133,13 @@ export default function Returns() {
   const [materialDelta, setMaterialDelta] = useState(0); // + upgrade, - downgrade
   const [totalDelta, setTotalDelta] = useState(0); // Net total
   
+  // ============ HISTORIAL DE DEVOLUCIONES RECIENTES (Undo feature) ============
+  const [recentReturns, setRecentReturns] = useState([]);
+  const [loadingRecentReturns, setLoadingRecentReturns] = useState(false);
+  const [undoingReturn, setUndoingReturn] = useState(null); // rental_id being undone
+  const [showUndoConfirmDialog, setShowUndoConfirmDialog] = useState(false);
+  const [pendingUndoRental, setPendingUndoRental] = useState(null); // rental waiting for cash confirmation
+  
   // Day adjustment
   const [originalDays, setOriginalDays] = useState(0);
   const [newDays, setNewDays] = useState(0);
