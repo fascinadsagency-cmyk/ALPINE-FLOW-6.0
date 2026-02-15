@@ -51,6 +51,7 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
 - [x] Mejora UX: Desglose de tarifa en modal de cambios (pack + precios)
 - [x] Bug fix P0 (15/02): Cambio de articulo del mismo tipo sin coste incorrecto
 - [x] Nueva funcionalidad (15/02): Seccion de seguridad "Deshacer Devoluciones" en /devoluciones
+- [x] Limpieza UI (15/02): Eliminado filtro por tipo de articulo en pagina de Devoluciones
 
 ## Sistema de Deshacer Devoluciones
 Nueva seccion de seguridad en la pagina de Devoluciones:
