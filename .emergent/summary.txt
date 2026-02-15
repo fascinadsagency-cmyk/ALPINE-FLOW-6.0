@@ -1,47 +1,39 @@
 <analysis>Análisis de la sesión y resumen de traspaso para el próximo agente.
 
 **original_problem_statement:**
-El usuario solicitó una serie de mejoras y correcciones críticas:
-1.  **Límites de Plan (URGENTE):** Implementar y hacer cumplir los límites de creación de artículos, clientes y empleados según el plan de la tienda. Al alcanzar el límite, se debe mostrar un modal que incite al upgrade y redirija a la página de facturación.
-2.  **Botón COBRAR:** Restaurar la funcionalidad del botón COBRAR en la página de Alquileres Activos para los alquileres con pago pendiente, asegurando que el cobro se registre correctamente en la caja.
-3.  **Rediseño de Facturación:** Unificar la estética visual de la página de facturación () con la de selección de plan ().
-4.  **Añadir + IVA:** Agregar el texto + IVA de forma discreta a todos los precios de los planes de suscripción en la aplicación.
-5.  **Corrección de UI (Devoluciones):** Arreglar un problema de contraste en el botón Cancelar del modal de devoluciones, donde el texto no era legible al pasar el ratón por encima.
-6.  **Corrección de UI (Ajuste de Fechas):** Permitir aplicar un descuento de 1 día en el modal de ajuste de fechas, incluso para alquileres de un solo día.
-7.  **(Del fork anterior) Bug P0 - Acceso de Admin:** Solucionar un error crítico que impedía al  acceder a las tiendas desde la página de Gestión de Tiendas.
+El usuario ha reportado una serie de problemas y solicitudes de mejora. El más reciente y urgente es un bug de regresión en el que el sistema cobra incorrectamente al cambiar un artículo por otro idéntico (por ejemplo, de diferente talla) en un alquiler activo. Adicionalmente, se han completado varias tareas críticas en esta sesión, incluyendo la corrección de un error en el cálculo de precios por tarifas escalonadas y la implementación de un desglose de cálculo para mayor transparencia.
 
 **PRODUCT REQUIREMENTS:**
-1.  **Plan Limits Enforcement:** El sistema debe bloquear la creación de nuevos recursos (artículos, clientes, usuarios) si la tienda ha alcanzado el límite de su plan actual.
-2.  **Upgrade Flow:** Al bloquearse por un límite, el usuario debe ver un modal informativo con una barra de progreso, una sugerencia de upgrade y un botón que lo lleve directamente a la página de facturación () para cambiar de plan.
-3.  **Visual Consistency:** La sección de planes en la página de facturación debe ser visualmente idéntica a la página de selección de plan.
-4.  **Price Clarity:** Todos los precios de suscripción deben mostrar explícitamente que el IVA no está incluido.
-5.  **UI/UX Fixes:** La interfaz debe ser legible y funcional en todos sus estados, incluyendo hovers en botones y la lógica de los modales de operaciones.
-6.  **Admin Functionality:** Las funcionalidades de administrador (), como la suplantación de tiendas, deben funcionar sin errores.
+1.  **Cálculo de Precios Correcto:** El sistema debe utilizar siempre las tarifas escalonadas (packs y precios individuales) para calcular los importes en todas las operaciones (alquileres, devoluciones, cambios, prórrogas).
+2.  **Cambio de Artículo sin Coste:** El cambio de un artículo por otro de la misma categoría y tarifa (ej. cambio de talla) en un alquiler activo debe ser una operación sin coste para el cliente.
+3.  **Transparencia en la UI:** La interfaz debe mostrar claramente al empleado cómo se calculan los importes, especialmente en créditos y cargos adicionales, para evitar confusiones.
+4.  **Funcionalidad Completa de Devoluciones/Cambios:** El personal de la tienda debe poder realizar todas las operaciones de ajuste de alquiler (descuento de días, cambio de artículos) sin bloqueos funcionales.
 
 **User's preferred language**: Spanish
 
 **what currently exists?**
-La aplicación es funcional. Se ha resuelto el bug crítico de suplantación de identidad (P0 del fork anterior). Se implementó de manera urgente y completa la funcionalidad de límites de plan, tanto en el backend como en el frontend, mostrando un modal que redirige a la página de facturación. Se restauró y verificó la funcionalidad del botón COBRAR para alquileres pendientes. Se rediseñó la página de facturación y se añadió + IVA a todos los precios de planes. También se han corregido varios problemas menores de UI. La última petición del usuario está pendiente de ser abordada.
+La aplicación es un sistema de gestión de alquileres. En esta sesión se han corregido dos bugs importantes: uno que impedía descontar un día en alquileres de un día y otro, más crítico, que calculaba incorrectamente los precios en devoluciones y cambios usando una división lineal en lugar de las tarifas escalonadas (packs). Para solucionar esto último, se creó una función utilitaria compartida () y se refactorizaron los componentes  y . Adicionalmente, se implementó una mejora en la UI para mostrar un desglose detallado del cálculo de precios. Justo al finalizar, el usuario ha reportado un nuevo bug crítico.
 
 **Last working item**:
-- **Last item agent was working:** El agente acababa de recibir la petición para arreglar un bug en el modal de ajustes de fecha para las devoluciones. El problema es que para un alquiler de un solo día, no es posible seleccionar 1 en el campo de días a descontar, impidiendo realizar una devolución/descuento de un día. El agente reconoció la tarea pero no comenzó la implementación.
+- **Last item agent was working:** El agente acababa de recibir un nuevo informe de bug del usuario. Al intentar cambiar un artículo por otro idéntico (ej. una bota por otra de la misma gama pero diferente talla) en la página de Alquileres Activos, el sistema pide un importe cuando no debería, ya que es un cambio y no una adición. El usuario indica que esto funcionaba correctamente antes (es una regresión). El agente reconoció la tarea pero no ha comenzado la implementación.
 - **Status:** NOT STARTED
 - **Agent Testing Done:** N
-- **Which testing method agent to use?** Frontend testing agent. La lógica está en el frontend, y se necesita verificar que el campo numérico ahora permite el valor correcto y que el resto del modal sigue funcionando.
+- **Which testing method agent to use?** Frontend testing agent. Es necesario simular el flujo en la página Alquileres Activos: abrir el modal de gestión de un alquiler, quitar un artículo y añadir otro de la misma categoría, y verificar que el delta o importe a cobrar/devolver es cero.
 - **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1: No se puede descontar 1 día en alquileres de 1 día (P0)**
-    - **Descripción:** En la página de Alquileres Activos, al abrir el modal Ajustes de fecha para una devolución de un alquiler que dura solo un día, el campo para días a descontar está deshabilitado o tiene un máximo de 0, impidiendo hacer la devolución de ese único día.
+- **Issue 1: El cambio de un artículo por otro idéntico calcula un coste incorrecto (P0)**
+    - **Descripción:** En la página de Alquileres Activos, al modificar un contrato para sustituir un artículo por otro de la misma tarifa (ej. cambiar talla), el sistema calcula un importe a pagar en lugar de procesarlo como un cambio sin coste. Es una regresión, ya que antes funcionaba bien.
     - **Attempted fixes:** None.
     - **Next debug checklist:**
-        1.  Localizar el componente del modal de ajuste de fechas. Probablemente se encuentre dentro de  o en un componente hijo. Buscar el texto Ajustes de fecha.
-        2.  Revisar la lógica que calcula el atributo  del  para los días a descontar. La lógica actual probablemente es  o similar.
-        3.  Modificar la lógica para que el valor máximo sea la duración total del alquiler (ej. ).
-        4.  Verificar que el cambio no introduce regresiones para alquileres de más de un día.
-    - **Why fix this issue and what will be achieved with the fix?** Es una petición directa del usuario para desbloquear un flujo de negocio legítimo (devolver el importe de un alquiler de un día).
+        1.  Localizar la lógica de gestión de cambios de artículos en , dentro del modal Gestión de Contrato Completo.
+        2.  Analizar la función que recalcula el precio total cuando cambia la lista de artículos ( o similar).
+        3.  La causa probable es que la lógica actual suma el precio del nuevo artículo sin restar el precio del artículo que se ha quitado.
+        4.  La solución podría implicar comparar las tarifas de los artículos eliminados con las de los añadidos. Si un artículo de Tarifa A se quita y otro de Tarifa A se añade, el cambio de precio debería ser cero.
+        5.  Verificar que el añadir un artículo de una tarifa diferente sí recalcula el precio correctamente (evitar regresiones).
+    - **Why fix this issue and what will be achieved with the fix?** Desbloquea un flujo de negocio esencial (cambio de tallas) y corrige un error de facturación que afecta directamente al cliente y al operario.
     - **Status:** NOT STARTED
-    - **Is recurring issue?** N
+    - **Is recurring issue?** Y (Es una regresión)
     - **Should Test frontend/backend/both after fix?** Frontend
     - **Blocked on other issue:** No
 
@@ -50,75 +42,55 @@ None.
 
 **Upcoming and Future Tasks**
 - **Future Tasks:**
-  - **Pop-up de Intento de Salida (P2):** Diseñar e implementar un pop-up que aparece cuando el usuario intenta abandonar el sitio. (Heredado de forks anteriores).
-  - **Añadir enlace Gestión de Tiendas (P2):** Aunque el agente anterior reorganizó el menú lateral (lo que pudo haber solucionado el problema), no se verificó explícitamente con el usuario que el enlace Gestión de Tiendas sea visible para el rol . Debería confirmarse.
+  - **Pop-up de Intento de Salida (P2):** Diseñar e implementar un pop-up que aparece cuando el usuario intenta abandonar el sitio (heredado de forks anteriores).
+  - **Añadir enlace Gestión de Tiendas (P2):** Confirmar explícitamente con el usuario que el enlace Gestión de Tiendas es visible y funciona para el rol  tras la reorganización del menú lateral.
 
 **Completed work in this session**
-- **Implementación de Límites de Plan (URGENTE):**
-  - Se añadieron validaciones en los endpoints de backend para , , , , y  que lanzan un error .
-  - Se integró el  en las páginas ,  y .
-  - El modal se activa al recibir el error específico del backend, muestra el límite alcanzado y un botón que redirige a .
-- **Corrección Bug P0 (Impersonation):**
-  - Se modificó el endpoint  para que busque usuarios con rol  o  en la tienda destino, solucionando el bloqueo.
-  - Se implementó una funcionalidad de Volver al Super Admin usando  para guardar el token original y un banner en .
-- **Restauración del Botón COBRAR:**
-  - Se verificó que el código del botón COBRAR ya existía en  y estaba condicionado a .
-  - Se corrigieron datos de prueba inconsistentes en la BD para demostrar que el botón aparece y funciona correctamente.
-  - Se probó el flujo completo: el botón aparece, abre un modal de cobro, la API () procesa el pago y se crea un movimiento de ingreso en la caja.
-- **Rediseño y Ajustes de Precios:**
-  - Se rediseñó la sección de planes en  para que coincida con .
-  - Se añadió el texto  a todos los precios de los planes en  y .
-- **Correcciones de UI:**
-  - Se arregló el contraste del botón Cancelar en el modal de devoluciones en .
-  - Se reorganizó el orden de los ítems en  para mejorar la visibilidad de los enlaces de administrador.
+- **Corrección Bug Crítico - Cálculo de Tarifas:**
+  - Se identificó y corrigió un error en  y  donde los precios se calculaban con una división lineal () en lugar de usar las tarifas escalonadas de los packs.
+  - Se creó un archivo utilitario  con la lógica centralizada () para asegurar consistencia.
+  - Se refactorizaron ambos componentes para usar la nueva función utilitaria.
+  - El testing agent verificó la corrección para descuentos de 1, 2 y 3 días.
+- **Mejora de UI - Desglose de Cálculo:**
+  - Se implementó en el modal de  un desglose de texto que explica el cálculo del crédito. Ejemplo: . Esto aporta transparencia al operario.
+- **Corrección Bug - Descuento en Alquileres de 1 Día:**
+  - Se modificó la lógica en  para permitir que el campo de días a descontar pudiera alcanzar el número total de días del alquiler, desbloqueando las devoluciones de 1 día para alquileres de 1 día.
 
 **Earlier issues found/mentioned but not fixed**
-None in this session.
+None.
 
 **Known issue recurrence from previous fork**
-El tema de problemas de contraste en la UI sigue apareciendo, aunque en esta sesión solo se corrigió un caso puntual solicitado por el usuario. Es un área que requiere atención continua.
+- El problema actual con el cambio de artículos es una **regresión**, lo que significa que una funcionalidad que antes estaba bien se ha roto con cambios recientes.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Validación de Límites de Plan:** El backend ahora usa una función centralizada  que se invoca antes de las operaciones de creación. Si se excede el límite, levanta una  con un  específico ().
-- **Manejo de Errores Específicos en Frontend:** El frontend intercepta las respuestas de error de la API y busca el  específico para activar una UI concreta (el ), en lugar de mostrar un error genérico.
-- **Gestión de Estado de Suplantación (Impersonation):** Se utiliza  para persistir el token del  original. El  gestiona el estado de suplantación y proporciona una función para revertirlo, ofreciendo un flujo de usuario completo.
+- **Refactorización a Utility Function (DRY):** La lógica compleja de cálculo de precios, que era necesaria en dos componentes distintos ( y ), se extrajo a un módulo reutilizable () para evitar duplicación y centralizar la lógica de negocio.
+- **Regresiones:** El último bug reportado es una regresión. Esto subraya la importancia de tener un conjunto de pruebas más amplio que cubra no solo la funcionalidad que se está cambiando, sino también las adyacentes.
 
 **key DB schema**
-- **stores:** 
-- **users:** 
+- **item_types:**  (Contiene la estructura de precios escalonados).
 - **rentals:** 
 
 **changes in tech stack**
 None.
 
 **All files of reference**
--  (Para el bug actual)
-- 
-- 
-- 
-- 
-- 
-- 
+-  (Foco principal del bug actual)
+-  (Lógica de precios a consultar)
+-  (Contexto de cambios recientes)
 
 **Areas that need refactoring**:
-None.
+None. La reciente creación del  fue un paso positivo en la dirección correcta.
 
 **key api endpoints**
-- : Ahora valida el límite de artículos.
-- : Ahora valida el límite de clientes.
-- : Ahora valida el límite de usuarios.
-- : Ahora valida el límite de artículos.
-- : Ahora valida el límite de clientes.
-- : Endpoint para el botón COBRAR.
-- : Endpoint corregido para el flujo de admin.
+- : Recibe del frontend los datos de la modificación del alquiler, incluyendo el nuevo total y la diferencia a cobrar/devolver. Confía en el cálculo del frontend.
 
 **Critical Info for New Agent**
-- **El bug P0 es el de ajuste de fechas.** Es la tarea más inmediata y lo último que pidió el usuario.
-- **Los límites de plan fueron una tarea urgente.** Aunque la implementación principal está hecha, el usuario valora mucho esta funcionalidad. Permanece atento a posibles casos de borde que se hayan podido pasar por alto.
-- **La consistencia de la UI es clave para el usuario.** Presta mucha atención a los detalles visuales y de UX, ya que el usuario los detecta y los reporta con frecuencia.
+- **La prioridad absoluta es el bug P0 del cambio de artículos.** Es una regresión que rompe un flujo de negocio clave. Investiga la lógica de recálculo de precios en  cuando se modifica la lista de artículos en un alquiler existente.
+- **El usuario valora la precisión en los cálculos financieros.** Cualquier cambio en la lógica de precios debe ser testeado exhaustivamente para diferentes escenarios (añadir, quitar, cambiar artículos, cambiar fechas).
+- **La base de datos puede estar vacía en un nuevo fork.** Si no hay datos, puede ser necesario ejecutar el script  para poblarla con datos de prueba.
 
 **documents and test reports created in this job**
 -  (Actualizado)
@@ -126,40 +98,34 @@ None.
 - 
 
 **Last 10 User Messages and any pending HUMAN messages** 
-1.  **User:** Pide poder descontar 1 día en alquileres de 1 día desde el modal de ajuste de fechas. -> **PENDING (CURRENT P0 ISSUE)**
-2.  **User:** Pide ver las pantallas de trial expirado y límites de plan. -> **DONE**
-3.  **User:** Pregunta qué ocurre cuando el plan gratuito expira o se superan los límites. -> **DONE**
-4.  **User:** Pide arreglar el contraste del botón Cancelar en devoluciones. -> **DONE**
-5.  **User:** Reporta que ha desaparecido el botón COBRAR para alquileres pendientes y pide que se restaure. -> **DONE**
-6.  **User:** Pide que se añada + IVA a todos los precios de los planes. -> **DONE**
-7.  **User:** Pide rediseñar la página de facturación para que coincida con la de selección de plan. -> **DONE**
-8.  **User:** Pregunta si los roles de admin/empleado están correctamente restringidos de las funciones del admin master. -> **DONE**
-9.  **User:** URGENTE Y NECESARIO: pide aplicar los límites de cada plan, redirigiendo al upgrade en  al superarlos. Pide ver una demostración y que se testee. -> **DONE**
-10. **User:** Confirma que la redirección del paywall a la página de selección de plan es correcta. -> **DONE**
+1.  **User:** Reporta el bug del cambio de artículo con coste incorrecto. -> **PENDING (CURRENT P0 ISSUE)**
+2.  **User:** Pide implementar la mejora sugerida del desglose de precios. -> **DONE**
+3.  **Agent:** Informa de la finalización de la corrección del cálculo de tarifas y sugiere la mejora del desglose. -> **ACK**
+4.  **Agent/Testing Agent:** Completa y verifica la corrección del cálculo de precios basado en tarifas. -> **DONE**
+5.  **User:** Reporta el bug crítico sobre el cálculo incorrecto de precios (lineal vs. por packs). -> **DONE**
+6.  **Agent/Testing Agent:** Completa y verifica la corrección del bug de descuento de 1 día. -> **DONE**
+7.  **User:** Pide seguir adelante con la tarea de corregir el bug de descuento de 1 día. -> **ACK**
+8.  **Agent:** Presenta el plan para arreglar el bug del descuento de 1 día. -> **ACK**
+9.  **User:** (Inicio de la sesión) Pide arreglar un bug en el modal de ajustes de fecha. -> **DONE**
+10. **User:** (Inicio de la sesión) Pide seguir con la tarea inmediata. -> **ACK**
 
 **Project Health Check:**
-- **Broken:** La funcionalidad de ajuste de fechas para devoluciones está rota para el caso específico de alquileres de un solo día.
+- **Broken:** La funcionalidad de cambiar un artículo por otro de la misma categoría en un alquiler activo está rota (regresión de precios).
 - **Mocked:** None.
 
 **3rd Party Integrations**
 None.
 
 **Testing status**
-- **Testing agent used after significant changes:** YES (para el bug de impersonation y para la validación E2E de los límites de plan).
+- **Testing agent used after significant changes:** YES
 - **Troubleshoot agent used after agent stuck in loop:** NO
 - **Test files created:** None.
-- **Known regressions:** None.
+- **Known regressions:** Sí, el error en el precio al cambiar artículos es una regresión identificada.
 
 **Credentials to test flow:**
-- **Admin (para pruebas y acceso a Gestión de Tiendas):**
-  - **Usuario:** 
-  - **Contraseña:** 
-- **Tienda con plan PRO y datos:**
-  - **Usuario:** 
-  - **Contraseña:** 
-- **Tienda de pruebas (plan Básico):**
-  - **Usuario:** 
-  - **Contraseña:** 
+Las credenciales pueden ser inestables entre forks. Es posible que sea necesario volver a poblar la base de datos con .
+- **Admin:**  / 
+- **Tienda EL ENEBRO:**  / 
 
 **What agent forgot to execute**
-El agente ha sido muy minucioso en esta sesión, abordando incluso casos de borde como la validación de límites en las importaciones masivas. No hay olvidos destacables en la implementación de las tareas solicitadas.</analysis>
+Nada. El agente abordó todas las peticiones del usuario de forma secuencial y efectiva, incluyendo una mejora proactiva que fue bien recibida.</analysis>

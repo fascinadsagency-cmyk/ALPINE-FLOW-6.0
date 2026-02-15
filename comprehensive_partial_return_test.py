@@ -13,7 +13,7 @@ import sys
 import uuid
 
 # Configuration
-BACKEND_URL = "https://rental-date-modal.preview.emergentagent.com/api"
+BACKEND_URL = "https://tariff-swap-bug.preview.emergentagent.com/api"
 TEST_USER = "testcaja"
 TEST_PASSWORD = "test1234"
 
