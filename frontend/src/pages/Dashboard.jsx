@@ -422,15 +422,15 @@ export default function Dashboard() {
             <div className="flex items-center gap-2 text-xs">
               <span className="flex items-center gap-1">
                 <div className="w-3 h-3 rounded bg-cyan-500"></div>
-                Alta disp.
+                {t('dashboard.highAvail')}
               </span>
               <span className="flex items-center gap-1">
                 <div className="w-3 h-3 rounded bg-purple-500"></div>
-                Pocos
+                {t('dashboard.lowAvail')}
               </span>
               <span className="flex items-center gap-1">
                 <div className="w-3 h-3 rounded bg-pink-500"></div>
-                Crítico
+                {t('dashboard.critical')}
               </span>
             </div>
           </div>
@@ -519,21 +519,21 @@ export default function Dashboard() {
                 return (
                   <div className="grid grid-cols-3 gap-4">
                     <div className="text-center p-3 rounded-lg bg-white border border-slate-200">
-                      <p className="text-xs text-slate-500 mb-1">Entregas</p>
+                      <p className="text-xs text-slate-500 mb-1">{t('dashboard.deliveries')}</p>
                       <div className="flex items-center justify-center gap-1">
                         <ArrowUp className="h-5 w-5 text-cyan-500" />
                         <span className="text-2xl font-bold text-cyan-600">{dayData.deliveries}</span>
                       </div>
                     </div>
                     <div className="text-center p-3 rounded-lg bg-white border border-slate-200">
-                      <p className="text-xs text-slate-500 mb-1">Devoluciones</p>
+                      <p className="text-xs text-slate-500 mb-1">{t('dashboard.returnsLabel')}</p>
                       <div className="flex items-center justify-center gap-1">
                         <ArrowDown className="h-5 w-5 text-blue-500" />
                         <span className="text-2xl font-bold text-blue-600">{dayData.returns}</span>
                       </div>
                     </div>
                     <div className="text-center p-3 rounded-lg bg-white border border-slate-200">
-                      <p className="text-xs text-slate-500 mb-1">Disponibilidad Media</p>
+                      <p className="text-xs text-slate-500 mb-1">{t('dashboard.avgAvailability')}</p>
                       <span className="text-2xl font-bold text-slate-700">
                         {Math.round((dayData.categories.SUPERIOR.percentage + dayData.categories.ALTA.percentage + dayData.categories.MEDIA.percentage) / 3)}%
                       </span>
