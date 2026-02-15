@@ -50,6 +50,21 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
 - [x] Bug fix CRITICO: Calculo de cobros/devoluciones con tarifas reales de packs
 - [x] Mejora UX: Desglose de tarifa en modal de cambios (pack + precios)
 - [x] Bug fix P0 (15/02): Cambio de articulo del mismo tipo sin coste incorrecto
+- [x] Nueva funcionalidad (15/02): Seccion de seguridad "Deshacer Devoluciones" en /devoluciones
+
+## Sistema de Deshacer Devoluciones
+Nueva seccion de seguridad en la pagina de Devoluciones:
+- **Ubicacion:** Al final de la pagina, despues de las tablas de "Pendientes de Hoy" y "Otras Devoluciones"
+- **Titulo:** "HISTORIAL DE DEVOLUCIONES RECIENTES (Sesión Actual)"
+- **Ventana temporal:** Ultimas 12 horas
+- **Columnas:** Hora, ID Alquiler, Cliente, Articulos, Movim. Caja, Acciones
+- **Boton "Deshacer":** Reactiva el alquiler si todos los items siguen disponibles
+- **Verificaciones:**
+  - Si hay movimientos de caja asociados, muestra modal de confirmacion
+  - Si algun item ya fue re-alquilado, bloquea la operacion con mensaje de error
+- **Endpoints:**
+  - GET /api/rentals/recent/completed - Obtiene devoluciones recientes
+  - POST /api/rentals/{id}/undo-return - Deshace una devolucion
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
