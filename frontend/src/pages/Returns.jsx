@@ -1143,6 +1143,106 @@ export default function Returns() {
     }
   };
 
+  // ============ HISTORIAL DE DEVOLUCIONES RECIENTES ============
+  const loadRecentReturns = async () => {
+    setLoadingRecentReturns(true);
+    try {
+      const response = await axios.get(`${API}/rentals/recent/completed`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      setRecentReturns(response.data);
+    } catch (error) {
+      console.error("Error loading recent returns:", error);
+    } finally {
+      setLoadingRecentReturns(false);
+    }
+  };
+
+  // Load recent returns on mount and after operations
+  useEffect(() => {
+    loadRecentReturns();
+  }, []);
+
+  const handleUndoReturn = async (rental) => {
+    // If rental had cash movements, show confirmation dialog first
+    if (rental.has_cash_movement && !showUndoConfirmDialog) {
+      setPendingUndoRental(rental);
+      setShowUndoConfirmDialog(true);
+      return;
+    }
+
+    setUndoingReturn(rental.id);
+    try {
+      const response = await axios.post(
+        `${API}/rentals/${rental.id}/undo-return`,
+        { confirm_cash_adjustment: rental.has_cash_movement },
+        { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }}
+      );
+      
+      toast.success(`✅ ${response.data.message}`);
+      
+      // Refresh both lists
+      loadRecentReturns();
+      loadPendingReturns();
+      
+    } catch (error) {
+      const errorDetail = error.response?.data?.detail;
+      
+      if (errorDetail === "CASH_MOVEMENT_WARNING") {
+        // This shouldn't happen with our flow, but handle it
+        setPendingUndoRental(rental);
+        setShowUndoConfirmDialog(true);
+      } else if (typeof errorDetail === 'object' && errorDetail.code === "ITEMS_UNAVAILABLE") {
+        // Show detailed error about unavailable items
+        const itemsList = errorDetail.items.map(i => `• ${i.item_name || i.barcode}: ${i.reason}`).join('\n');
+        toast.error(
+          <div>
+            <strong>⚠️ No se puede deshacer</strong>
+            <p className="mt-1 text-sm">Artículos no disponibles:</p>
+            <pre className="mt-1 text-xs whitespace-pre-wrap">{itemsList}</pre>
+          </div>,
+          { duration: 8000 }
+        );
+      } else {
+        toast.error(`Error: ${errorDetail?.message || errorDetail || 'Error al deshacer devolución'}`);
+      }
+    } finally {
+      setUndoingReturn(null);
+    }
+  };
+
+  const confirmUndoWithCashWarning = async () => {
+    if (!pendingUndoRental) return;
+    
+    setShowUndoConfirmDialog(false);
+    // Call with cash confirmation
+    const rentalWithConfirm = { ...pendingUndoRental, has_cash_movement: true };
+    await handleUndoReturn(rentalWithConfirm);
+    setPendingUndoRental(null);
+  };
+
+  const cancelUndoConfirm = () => {
+    setShowUndoConfirmDialog(false);
+    setPendingUndoRental(null);
+  };
+
+  // Format time for recent returns
+  const formatReturnTime = (dateStr) => {
+    if (!dateStr) return '-';
+    const date = new Date(dateStr);
+    return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const formatReturnDate = (dateStr) => {
+    if (!dateStr) return '-';
+    const date = new Date(dateStr);
+    const today = new Date();
+    const isToday = date.toDateString() === today.toDateString();
+    
+    if (isToday) return 'Hoy';
+    return date.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
+  };
+
   const clearFilter = () => {
     setTypeFilter("");
     setSearchParams({});
