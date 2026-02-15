@@ -322,9 +322,9 @@ export default function Dashboard() {
               <ChevronRight className="h-3.5 w-3.5 text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all" />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-0.5">Clientes del Día</p>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-0.5">{t('dashboard.dailyCustomers')}</p>
               <p className="text-2xl font-black text-slate-900 mb-0.5">{stats.customers_today ?? 0}</p>
-              <p className="text-[10px] text-slate-400">Clientes únicos atendidos</p>
+              <p className="text-[10px] text-slate-400">{t('dashboard.uniqueCustomers')}</p>
             </div>
           </CardContent>
         </Card>
@@ -340,20 +340,20 @@ export default function Dashboard() {
                   <RotateCcw className="h-6 w-6 text-white" />
                 </div>
                 <div>
-                  <span className="text-amber-900 font-bold">Control de Devoluciones</span>
-                  <p className="text-xs font-normal text-amber-700 mt-0.5">Material pendiente por recoger HOY</p>
+                  <span className="text-amber-900 font-bold">{t('dashboard.returnsControl')}</span>
+                  <p className="text-xs font-normal text-amber-700 mt-0.5">{t('dashboard.returnsControl.desc')}</p>
                 </div>
               </CardTitle>
               <div className="flex items-center gap-3">
                 {returnsControl.is_past_closing && returnsControl.total_pending > 0 && (
                   <Badge className="bg-red-500 text-white animate-pulse px-3 py-1.5 font-bold">
                     <AlertTriangle className="h-3 w-3 mr-1" />
-                    ¡RETRASO!
+                    ¡{t('dashboard.delay')}!
                   </Badge>
                 )}
                 <div className={`text-3xl font-bold ${returnsControl.is_past_closing ? 'text-red-600' : 'text-amber-700'}`}>
                   {returnsControl.total_pending}
-                  <span className="text-sm font-normal ml-1">artículos</span>
+                  <span className="text-sm font-normal ml-1">{t('dashboard.items')}</span>
                 </div>
               </div>
             </div>
@@ -380,10 +380,10 @@ export default function Dashboard() {
                     <p className="text-sm font-semibold text-slate-700 group-hover:text-slate-900">
                       {cat.label}
                     </p>
-                    <p className="text-xs text-slate-500 mt-1">por devolver</p>
+                    <p className="text-xs text-slate-500 mt-1">{t('dashboard.toReturn')}</p>
                   </div>
                   <div className="mt-3 flex items-center justify-center gap-1 text-xs text-primary opacity-0 group-hover:opacity-100 transition-opacity">
-                    Ver lista
+                    {t('dashboard.viewList')}
                     <ChevronRight className="h-3 w-3" />
                   </div>
                 </button>
@@ -395,7 +395,7 @@ export default function Dashboard() {
                 <div className="flex items-center gap-2">
                   <AlertCircle className="h-5 w-5 text-red-600" />
                   <span className="text-sm font-medium text-red-800">
-                    Son las {returnsControl.current_hour}:00h y hay material sin devolver
+                    Son las {returnsControl.current_hour}:00h {t('dashboard.overdueWarning')}
                   </span>
                 </div>
                 <Button 
@@ -403,7 +403,7 @@ export default function Dashboard() {
                   className="bg-red-600 hover:bg-red-700"
                   onClick={() => navigate("/devoluciones")}
                 >
-                  Gestionar ahora
+                  {t('dashboard.manageNow')}
                 </Button>
               </div>
             )}
