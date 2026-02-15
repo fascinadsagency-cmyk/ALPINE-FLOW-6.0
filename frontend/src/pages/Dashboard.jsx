@@ -195,9 +195,9 @@ export default function Dashboard() {
   };
 
   const periodLabels = {
-    today: "Hoy",
-    week: "Esta Semana",
-    month: "Este Mes"
+    today: t('dashboard.today'),
+    week: t('dashboard.thisWeek'),
+    month: t('dashboard.thisMonth')
   };
 
   return (
@@ -634,11 +634,11 @@ export default function Dashboard() {
               <TabsList className="grid w-full grid-cols-2 mb-4">
                 <TabsTrigger value="rented" className="flex items-center gap-2">
                   <Zap className="h-4 w-4" />
-                  Más Alquilados
+                  {t('dashboard.mostRented')}
                 </TabsTrigger>
                 <TabsTrigger value="revenue" className="flex items-center gap-2">
                   <DollarSign className="h-4 w-4" />
-                  Más Rentables
+                  {t('dashboard.mostProfitable')}
                 </TabsTrigger>
               </TabsList>
               
@@ -662,7 +662,7 @@ export default function Dashboard() {
                           </p>
                         </div>
                         <Badge className="bg-blue-600 text-white border-0">
-                          {item.rental_count} alquileres
+                          {item.rental_count} {t('dashboard.rentalsCount')}
                         </Badge>
                       </div>
                     ))}
