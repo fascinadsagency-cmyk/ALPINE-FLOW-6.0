@@ -8326,7 +8326,8 @@ async def get_settings(current_user: CurrentUser = Depends(get_current_user)):
         "dark_mode": False,
         "auto_print": False,
         "auto_print_ticket": False,  # Hardware default
-        "quick_scan_mode": False      # Hardware default
+        "quick_scan_mode": False,     # Hardware default
+        "return_grace_hour": "10:00"  # Hora límite devolución matutina sin recargo
     }
     
     # Override with saved settings if exist
@@ -8344,6 +8345,8 @@ async def get_settings(current_user: CurrentUser = Depends(get_current_user)):
                 result["auto_print_ticket"] = store_settings["auto_print_ticket"]
             if "quick_scan_mode" in store_settings:
                 result["quick_scan_mode"] = store_settings["quick_scan_mode"]
+            if "return_grace_hour" in store_settings:
+                result["return_grace_hour"] = store_settings["return_grace_hour"]
     
     return result
 
