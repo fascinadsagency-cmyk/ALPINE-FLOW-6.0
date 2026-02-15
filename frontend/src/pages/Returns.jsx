@@ -1094,6 +1094,7 @@ export default function Returns() {
       barcodeRef.current.focus();
     }
     loadPendingReturns();
+    loadGraceHour();
     // Auto-refresh every 30 seconds
     const interval = setInterval(() => {
       loadPendingReturns();
