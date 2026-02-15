@@ -3996,6 +3996,187 @@ async def get_pending_returns(current_user: CurrentUser = Depends(get_current_us
         "other_days": other_returns
     }
 
+# =================== RECENT RETURNS HISTORY (Last 12 hours) ====================
+@api_router.get("/rentals/recent/completed")
+async def get_recent_completed_returns(current_user: CurrentUser = Depends(get_current_user)):
+    """
+    Get rentals that were returned/completed in the last 12 hours.
+    Used for the undo feature in the Returns page.
+    """
+    # Calculate 12 hours ago
+    twelve_hours_ago = (datetime.now(timezone.utc) - timedelta(hours=12)).isoformat()
+    
+    # Find rentals with status "returned" and actual_return_date in last 12 hours
+    rentals = await db.rentals.find(
+        {
+            **current_user.get_store_filter(),
+            "status": "returned",
+            "actual_return_date": {"$gte": twelve_hours_ago}
+        },
+        {"_id": 0}
+    ).sort("actual_return_date", -1).to_list(50)
+    
+    result = []
+    for rental in rentals:
+        # Check for cash movements related to this rental (deposit return, refunds, etc.)
+        cash_movements = await db.cash_movements.find(
+            {
+                **current_user.get_store_filter(),
+                "reference_id": rental["id"]
+            },
+            {"_id": 0}
+        ).to_list(100)
+        
+        has_cash_movement = len(cash_movements) > 0
+        cash_movement_total = sum(m.get("amount", 0) for m in cash_movements)
+        
+        result.append({
+            **rental,
+            "has_cash_movement": has_cash_movement,
+            "cash_movement_total": cash_movement_total,
+            "cash_movements_count": len(cash_movements)
+        })
+    
+    return result
+
+
+# =================== UNDO RETURN (Reactivate Rental) ====================
+class UndoReturnInput(BaseModel):
+    confirm_cash_adjustment: bool = False  # User confirmed they'll handle cash manually
+
+@api_router.post("/rentals/{rental_id}/undo-return")
+async def undo_rental_return(
+    rental_id: str,
+    undo_input: UndoReturnInput,
+    current_user: CurrentUser = Depends(get_current_user)
+):
+    """
+    Undo a recent return - reactivate the rental.
+    Checks if all items are still available before proceeding.
+    """
+    # Find the rental
+    rental = await db.rentals.find_one(
+        {**current_user.get_store_filter(), "id": rental_id},
+        {"_id": 0}
+    )
+    
+    if not rental:
+        raise HTTPException(status_code=404, detail="Alquiler no encontrado")
+    
+    if rental["status"] != "returned":
+        raise HTTPException(status_code=400, detail="Solo se pueden deshacer devoluciones completadas")
+    
+    # Check if return was within last 12 hours
+    actual_return = rental.get("actual_return_date")
+    if actual_return:
+        return_time = datetime.fromisoformat(actual_return.replace('Z', '+00:00'))
+        hours_since = (datetime.now(timezone.utc) - return_time).total_seconds() / 3600
+        if hours_since > 12:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Solo se pueden deshacer devoluciones de las últimas 12 horas (esta fue hace {hours_since:.1f}h)"
+            )
+    
+    # Check for cash movements
+    cash_movements = await db.cash_movements.find(
+        {**current_user.get_store_filter(), "reference_id": rental_id}
+    ).to_list(100)
+    
+    if cash_movements and not undo_input.confirm_cash_adjustment:
+        raise HTTPException(
+            status_code=400,
+            detail="CASH_MOVEMENT_WARNING"  # Special code for frontend to show confirmation
+        )
+    
+    # CRITICAL: Check if ALL items are available
+    items_to_reactivate = []
+    unavailable_items = []
+    
+    for item in rental.get("items", []):
+        barcode = item.get("barcode")
+        if not barcode:
+            continue
+            
+        db_item = await db.items.find_one(
+            {**current_user.get_store_filter(), "barcode": barcode},
+            {"_id": 0}
+        )
+        
+        if not db_item:
+            unavailable_items.append({"barcode": barcode, "reason": "No encontrado en inventario"})
+            continue
+            
+        if db_item.get("status") != "available":
+            unavailable_items.append({
+                "barcode": barcode, 
+                "reason": f"Estado actual: {db_item.get('status')}",
+                "item_name": db_item.get("name", barcode)
+            })
+            continue
+            
+        items_to_reactivate.append(barcode)
+    
+    if unavailable_items:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "ITEMS_UNAVAILABLE",
+                "message": "No se puede deshacer: algunos artículos ya no están disponibles",
+                "items": unavailable_items
+            }
+        )
+    
+    # All items available - proceed with reactivation
+    # 1. Mark all items as rented again
+    for barcode in items_to_reactivate:
+        await db.items.update_one(
+            {**current_user.get_store_filter(), "barcode": barcode},
+            {"$set": {"status": "rented"}}
+        )
+    
+    # 2. Update rental: reactivate and clear return data
+    update_fields = {
+        "status": "active",
+        "actual_return_date": None,
+        "deposit_status": "held" if rental.get("deposit", 0) > 0 else None,
+        "deposit_returned_at": None
+    }
+    
+    # Reset all items as not returned
+    updated_items = []
+    for item in rental.get("items", []):
+        item["returned"] = False
+        item["returned_quantity"] = 0 if "returned_quantity" in item else None
+        updated_items.append(item)
+    update_fields["items"] = updated_items
+    
+    await db.rentals.update_one(
+        {**current_user.get_store_filter(), "id": rental_id},
+        {"$set": update_fields}
+    )
+    
+    # Log the undo action
+    log_entry = {
+        "id": str(uuid.uuid4()),
+        "store_id": current_user.store_id,
+        "rental_id": rental_id,
+        "action": "undo_return",
+        "performed_by": current_user.username,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "had_cash_movements": len(cash_movements) > 0,
+        "items_reactivated": items_to_reactivate
+    }
+    await db.rental_audit_log.insert_one(log_entry)
+    
+    return {
+        "success": True,
+        "message": f"Devolución deshecha. Alquiler #{rental_id[:8]} reactivado.",
+        "items_reactivated": len(items_to_reactivate),
+        "had_cash_movements": len(cash_movements) > 0,
+        "customer_name": rental.get("customer_name")
+    }
+
+
 @api_router.post("/rentals/{rental_id}/return")
 async def process_return(rental_id: str, return_input: ReturnInput, current_user: CurrentUser = Depends(get_current_user)):
     rental = await db.rentals.find_one({**current_user.get_store_filter(), **{"id": rental_id}}, {"_id": 0})
