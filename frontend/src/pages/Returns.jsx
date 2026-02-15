@@ -2157,7 +2157,190 @@ export default function Returns() {
             </Button>
           )}
         </div>
+        
+        {/* ============ SECCIÓN DE SEGURIDAD: HISTORIAL DE DEVOLUCIONES RECIENTES ============ */}
+        <div className="mt-12 pt-8 border-t-2 border-dashed border-slate-200">
+          <Card className="border-2 border-amber-200 shadow-lg overflow-hidden">
+            <CardHeader className="bg-gradient-to-r from-amber-500 to-orange-500 text-white py-4">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg font-bold flex items-center gap-2">
+                  <Clock className="h-5 w-5" />
+                  HISTORIAL DE DEVOLUCIONES RECIENTES
+                  <Badge variant="outline" className="bg-white/20 text-white border-white/30 text-xs ml-2">
+                    Sesión Actual
+                  </Badge>
+                </CardTitle>
+                <div className="flex items-center gap-2">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="text-white hover:bg-white/20"
+                    onClick={loadRecentReturns}
+                    disabled={loadingRecentReturns}
+                  >
+                    <RefreshCcw className={`h-4 w-4 ${loadingRecentReturns ? 'animate-spin' : ''}`} />
+                  </Button>
+                  <Badge className="bg-white text-amber-700 font-bold text-lg px-3">
+                    {recentReturns.length}
+                  </Badge>
+                </div>
+              </div>
+              <p className="text-amber-100 text-sm mt-1">
+                Últimas 12 horas • Permite deshacer devoluciones si los artículos siguen disponibles
+              </p>
+            </CardHeader>
+            <CardContent className="p-0">
+              {loadingRecentReturns ? (
+                <div className="p-8 text-center">
+                  <Loader2 className="h-8 w-8 animate-spin mx-auto text-amber-500" />
+                  <p className="mt-2 text-slate-500">Cargando historial...</p>
+                </div>
+              ) : recentReturns.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-slate-50 border-b">
+                      <tr>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Hora</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">ID Alquiler</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Cliente</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Artículos</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Movim. Caja</th>
+                        <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600 uppercase">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {recentReturns.map((r) => (
+                        <tr 
+                          key={r.id} 
+                          className={`hover:bg-amber-50/50 transition-colors ${r.has_cash_movement ? 'bg-amber-50/30' : ''}`}
+                        >
+                          <td className="px-4 py-3">
+                            <div className="flex flex-col">
+                              <span className="font-medium text-slate-900">{formatReturnTime(r.actual_return_date)}</span>
+                              <span className="text-xs text-slate-500">{formatReturnDate(r.actual_return_date)}</span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <code className="bg-slate-100 px-2 py-1 rounded text-xs font-mono">
+                              #{r.id?.substring(0, 8)}
+                            </code>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <Avatar className="h-8 w-8 border border-slate-200">
+                                <AvatarFallback className="bg-slate-100 text-slate-600 text-xs">
+                                  {r.customer_name?.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span className="font-medium text-slate-900">{r.customer_name}</span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-1">
+                              <Package className="h-4 w-4 text-slate-400" />
+                              <span className="text-slate-700">{r.items?.length || 0} items</span>
+                              <span className="text-xs text-slate-400 truncate max-w-[120px]" title={r.items?.map(i => i.item_type).join(', ')}>
+                                ({r.items?.slice(0, 2).map(i => i.item_type).join(', ')}{r.items?.length > 2 ? '...' : ''})
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            {r.has_cash_movement ? (
+                              <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">
+                                <DollarSign className="h-3 w-3 mr-1" />
+                                €{r.cash_movement_total?.toFixed(2)}
+                              </Badge>
+                            ) : (
+                              <span className="text-slate-400 text-sm">-</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="border-red-300 text-red-700 hover:bg-red-50 hover:text-red-800"
+                              onClick={() => handleUndoReturn(r)}
+                              disabled={undoingReturn === r.id}
+                            >
+                              {undoingReturn === r.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                              ) : (
+                                <RotateCcw className="h-4 w-4 mr-1" />
+                              )}
+                              <span className="hidden sm:inline">⚠️ Deshacer</span>
+                              <span className="sm:hidden">⚠️</span>
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="p-8 text-center text-slate-400">
+                  <CheckCheck className="h-12 w-12 mx-auto mb-3 text-slate-300" />
+                  <p className="font-medium">Sin devoluciones recientes</p>
+                  <p className="text-sm mt-1">Las devoluciones de las últimas 12 horas aparecerán aquí</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          
+          <p className="mt-3 text-xs text-slate-400 text-center">
+            ⚠️ Solo se pueden deshacer devoluciones si los artículos siguen disponibles (no re-alquilados)
+          </p>
+        </div>
       </div>
+
+      {/* ============ DIALOG: CONFIRMAR DESHACER CON MOVIMIENTO DE CAJA ============ */}
+      <Dialog open={showUndoConfirmDialog} onOpenChange={setShowUndoConfirmDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-amber-700">
+              <AlertTriangle className="h-5 w-5" />
+              Atención: Movimientos de Caja
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="py-4 space-y-4">
+            <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+              <p className="text-amber-800 font-medium">
+                Esta devolución implicó movimientos de dinero:
+              </p>
+              {pendingUndoRental && (
+                <div className="mt-2 flex items-center gap-2">
+                  <Badge className="bg-amber-200 text-amber-900">
+                    €{pendingUndoRental.cash_movement_total?.toFixed(2)}
+                  </Badge>
+                  <span className="text-sm text-amber-700">
+                    ({pendingUndoRental.cash_movements_count} movimiento{pendingUndoRental.cash_movements_count > 1 ? 's' : ''})
+                  </span>
+                </div>
+              )}
+            </div>
+            
+            <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-red-800 text-sm">
+                <strong>⚠️ Importante:</strong> Recuerda ajustar el dinero en caja manualmente si es necesario 
+                (devolver el efectivo recibido, anular el cargo en tarjeta, etc.)
+              </p>
+            </div>
+          </div>
+          
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={cancelUndoConfirm}>
+              Cancelar
+            </Button>
+            <Button 
+              variant="destructive"
+              onClick={confirmUndoWithCashWarning}
+            >
+              <RotateCcw className="h-4 w-4 mr-2" />
+              Entendido, Deshacer Devolución
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Refund Dialog */}
       <Dialog open={showRefundDialog} onOpenChange={setShowRefundDialog}>
