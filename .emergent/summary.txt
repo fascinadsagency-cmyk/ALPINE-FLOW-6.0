@@ -1,44 +1,40 @@
 <analysis>Análisis de la sesión y resumen de traspaso para el próximo agente.
 
 **original_problem_statement:**
-El usuario ha solicitado varias funcionalidades y correcciones. La primera fue un bug de regresión crítico donde cambiar un artículo por otro del mismo tipo (ej. cambio de talla) generaba un coste incorrecto. Una vez resuelto, el usuario solicitó una nueva funcionalidad de seguridad: una sección en la página de Devoluciones para ver las devoluciones recientes y poder deshacer una devolución, reactivando el alquiler. Finalmente, el usuario ha pedido eliminar un filtro de la página de Devoluciones que considera inútil.
+El usuario ha reportado y solicitado varias funcionalidades y correcciones a lo largo de la sesión. Las tareas completadas incluyen: eliminar un filtro de la UI, implementar una hora de gracia para las devoluciones, corregir un bug de internacionalización en el dashboard y arreglar un fallo que impedía cargar los alquileres activos. El problema actual y más crítico es que la cuenta  está mostrando incorrectamente los datos y la marca de una tienda específica (EL ENEBRO). El usuario ha aclarado que el  no debe ver datos de ninguna tienda en su panel principal, sino que debe estar asociado a su propia tienda de pruebas aislada, llamada Gestión Central Pruebas.
 
 **PRODUCT REQUIREMENTS:**
-1.  **Cambio de Artículo sin Coste (Resuelto):** El cambio de un artículo por otro de la misma categoría y tarifa debe ser una operación sin coste.
-2.  **Funcionalidad de Deshacer Devolución (Implementado):**
-    *   Mostrar un historial de devoluciones completadas en las últimas 12 horas en la página de Devoluciones.
-    *   Añadir un botón Deshacer Devolución.
-    *   La acción debe verificar que los artículos del alquiler original siguen disponibles en stock.
-    *   Si un artículo ya fue alquilado de nuevo, la acción se bloquea con un error claro.
-    *   Si están disponibles, el alquiler se reactiva (estado: ), los artículos se marcan como , y la fecha de devolución se resetea.
-    *   Si la devolución original implicó un movimiento de caja (ej. devolución de fianza), se debe mostrar un modal de advertencia para que el operario ajuste la caja manualmente.
-3.  **Limpieza de UI (En curso):** Eliminar el filtro por tipo de artículo de la página de Devoluciones, ya que no aporta valor.
+1.  **Aislamiento de Datos para Super Admin:** El panel de control del  debe estar completamente aislado de los datos de las tiendas de los inquilinos. No debe mostrar datos de EL ENEBRO ni de ninguna otra tienda.
+2.  **Tienda de Pruebas para Super Admin:** El usuario  debe estar asociado a una tienda dedicada llamada Gestión Central Pruebas. Todos los datos que vea y genere deben pertenecer a esta tienda.
+3.  **Funcionalidad de Gestión de Tiendas:** El  debe poder acceder a los datos de otras tiendas únicamente a través de una funcionalidad explícita de Gestión de Tiendas, no por defecto en su panel principal.
 
 **User's preferred language**: Spanish
 
 **what currently exists?**
-La aplicación es un sistema de gestión de alquileres. En esta sesión se ha corregido un bug de regresión crítico que calculaba un coste incorrecto al sustituir artículos del mismo tipo en  y . Además, se ha implementado con éxito una nueva funcionalidad importante en la página de Devoluciones (): una sección de Historial de Devoluciones Recientes que permite al operario deshacer una devolución, reactivando el alquiler correspondiente tras una serie de validaciones de seguridad (disponibilidad de stock y advertencia de caja). Ambas tareas fueron verificadas por el testing agent. El agente ha comenzado a trabajar en la última petición del usuario: eliminar un filtro.
+La aplicación es un sistema de gestión de alquileres multi-tienda. En la sesión actual, se han resuelto varios bugs y se ha añadido una nueva funcionalidad para gestionar una hora de gracia en las devoluciones. El agente ha corregido un bug de internacionalización en el Dashboard, un fallo crítico que impedía la carga de la página de Alquileres Activos y ha intentado solucionar un problema de visualización para el rol . La solución actual para el  (ocultar la marca de la tienda en la UI) fue rechazada por el usuario porque no resuelve el problema de fondo: la filtración de datos de una tienda específica en el panel del administrador maestro.
 
 **Last working item**:
-- **Last item agent was working:** Eliminación de un filtro por tipo de artículo en la página de Devoluciones (). El usuario considera que esta funcionalidad no es útil y estorba. El agente ha comenzado a investigar el código del componente  para localizar y eliminar dicho filtro.
+- **Last item agent was working:** Corregir el problema de visibilidad de datos para el rol . El agente implementó una solución que ocultaba el nombre y el logo de la tienda en la interfaz, pero el usuario ha especificado que la solución real requiere un aislamiento de datos a nivel de backend, asociando al  con una nueva tienda de pruebas (Gestión Central Pruebas).
 - **Status:** IN PROGRESS
-- **Agent Testing Done:** N
-- **Which testing method agent to use?** screenshot tool. Es un cambio menor de UI, un screenshot de la página  después de la modificación será suficiente para verificar que el filtro ha desaparecido.
+- **Agent Testing Done:** Y (El agente verificó su solución parcial, que fue ocultar la marca, pero esta solución ha sido invalidada por el usuario).
+- **Which testing method agent to use?** backend testing agent and screenshot tool. Se necesita verificar el backend para asegurar que la API filtra los datos correctamente por  y que el  obtiene datos de su nueva tienda. Luego, se usará la herramienta de captura de pantalla para confirmar visualmente que el dashboard del  ya no muestra datos de EL ENEBRO.
 - **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1: Eliminar el filtro por tipo de artículo en la página de Devoluciones (P0)**
-    - **Descripción:** El usuario ha solicitado explícitamente que se elimine el componente de filtro por tipos que se encuentra en la página de , ya que no se utiliza y ocupa espacio en la interfaz.
-    - **Attempted fixes:** El agente ha visualizado el fichero  para identificar el código a eliminar.
+- **Issue 1: Aislamiento de datos y asociación de tienda correcta para el Super Admin (P0)**
+    - **Descripción:** El panel del  está mostrando datos que pertenecen a la tienda EL ENEBRO. El requisito es que el  esté asociado a una tienda de pruebas separada llamada Gestión Central Pruebas y que su panel de control solo muestre datos de esa tienda, garantizando un aislamiento completo.
+    - **Attempted fixes:** El agente modificó el backend para no devolver  y  para el rol  y actualizó la UI para ocultar esa sección si los datos no están presentes. El usuario rechazó esta solución por ser superficial y no resolver el problema de la filtración de datos.
     - **Next debug checklist:**
-        1.  Localizar el bloque de JSX correspondiente al filtro por tipo dentro de .
-        2.  Eliminar el JSX y cualquier estado o lógica asociada (, ) que gestione dicho filtro.
-        3.  Verificar que la eliminación no introduce errores de compilación ni afecta a otras funcionalidades de la página.
-        4.  Realizar una prueba visual con la  para confirmar que el filtro ya no se muestra en la UI.
-    - **Why fix this issue and what will be achieved with the fix?** Cumplir con una petición directa del usuario para simplificar la interfaz y mejorar la experiencia de usuario.
+        1.  Conectarse a la base de datos y verificar si existe una tienda llamada Gestión Central Pruebas. Si no existe, crearla en la colección .
+        2.  Obtener el  de la tienda Gestión Central Pruebas.
+        3.  Actualizar el documento del usuario  en la colección  para que su campo  apunte al  de la nueva tienda.
+        4.  Revisar los endpoints del backend en  que sirven datos al dashboard (ej. alquileres, clientes, stock) para garantizar que siempre filtran los resultados por el  del usuario autenticado.
+        5.  Verificar que el login como  devuelve los datos correctos de la tienda Gestión Central Pruebas.
+        6.  Hacer una captura de pantalla del panel del  para confirmar que ya no se ven los datos de EL ENEBRO.
+    - **Why fix this issue and what will be achieved with the fix?** Es un requisito de seguridad y arquitectura fundamental en una aplicación multi-inquilino. El administrador maestro no debe tener visibilidad de los datos de un inquilino por defecto.
     - **Status:** IN PROGRESS
-    - **Is recurring issue?** N
-    - **Should Test frontend/backend/both after fix?** Frontend
+    - **Is recurring issue?** Y
+    - **Should Test frontend/backend/both after fix?** Both
     - **Blocked on other issue:** No
 
 **In progress Task List**:
@@ -46,52 +42,45 @@ None.
 
 **Upcoming and Future Tasks**
 - **Future Tasks:**
-  - **Pop-up de Intento de Salida (P2):** Diseñar e implementar un pop-up que aparece cuando el usuario intenta abandonar el sitio (heredado de forks anteriores).
-  - **Añadir enlace Gestión de Tiendas (P2):** Confirmar explícitamente con el usuario que el enlace Gestión de Tiendas es visible y funciona para el rol  tras la reorganización del menú lateral.
+  - **Pop-up de Intento de Salida (P2):** Diseñar e implementar un pop-up que aparece cuando el usuario intenta abandonar el sitio.
+  - **Añadir enlace Gestión de Tiendas (P2):** Confirmar con el usuario que el enlace Gestión de Tiendas es visible y funciona para el rol , permitiéndole acceder a otras tiendas de forma explícita.
 
 **Completed work in this session**
-- **Corrección Bug Crítico - Coste en Cambio de Artículos (Regresión):**
-  - Se corrigió un bug en  y  que aplicaba un cargo/abono incorrecto al sustituir un artículo por otro del mismo tipo (ej. cambio de talla).
-  - La solución consistió en añadir una comprobación en las funciones  y  para que el  de precio sea siempre  si los tipos de artículo son idénticos.
-  - Verificado por el testing agent ().
-- **Implementación Feature - Deshacer Devolución:**
-  - Se ha añadido una nueva sección Historial de Devoluciones Recientes al final de la página .
-  - Se crearon dos nuevos endpoints en el backend ():
-    - : Para obtener alquileres devueltos en las últimas 12 horas.
-    - : Para reactivar un alquiler devuelto.
-  - El flujo de deshacer incluye validaciones críticas: comprueba que los artículos no se hayan vuelto a alquilar y muestra una advertencia si la devolución original implicó movimientos de caja.
-  - La UI en  se actualiza en tiempo real.
-  - Verificado por el testing agent ().
+- **Limpieza de UI en Devoluciones:** Se eliminó un filtro por tipo de artículo que no se usaba en .
+- **Feature - Hora de Gracia para Devoluciones:** Se implementó una configuración para definir una hora límite matutina que evita cargos extra por devoluciones hechas al día siguiente. Incluyó cambios en  y , y fue verificado por el testing agent.
+- **Bug Fix - Internacionalización del Dashboard:** Se corrigieron textos que no se traducían en  reemplazando cadenas de texto fijas por llamadas a la función de traducción .
+- **Bug Fix - Caída en Alquileres Activos:** Se solucionó un error 520 del backend que impedía cargar la página de alquileres activos. El problema era un campo  requerido en el modelo Pydantic  que faltaba en algunos documentos de la BD. Se solucionó haciéndolo opcional en .
 
 **Earlier issues found/mentioned but not fixed**
 None.
 
 **Known issue recurrence from previous fork**
-- El bug del cálculo de coste al cambiar artículos era una regresión de una funcionalidad que antes operaba correctamente. Ha sido **solucionado y verificado** en esta sesión.
+- El problema con la vista del  es una recurrencia conceptual. Un intento de solución anterior fue insuficiente, y el problema ha resurgido con requisitos más específicos por parte del usuario.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Reversión de Estado (Undo Pattern):** Se implementó una lógica compleja en el backend para revertir el estado de un alquiler de  a , actualizando el estado de los artículos asociados y manteniendo la integridad de los datos.
-- **Programación Defensiva:** El endpoint de undo verifica la disponibilidad de los artículos en la base de datos antes de proceder, previniendo inconsistencias en el inventario.
-- **Manejo de Casos de Borde Financieros:** El sistema detecta si una operación de undo afecta a transacciones de caja pasadas y alerta al usuario para que realice ajustes manuales, un punto crítico en aplicaciones de punto de venta.
-- **Diagnóstico y Corrección de Regresiones:** El agente identificó la causa de un bug de regresión en la lógica de precios (uso de  vs  como fallback) y aplicó una solución robusta.
+- **Multi-tenancy (Multi-inquilino):** El problema central actual se basa en este concepto. La aplicación debe asegurar que los datos de un inquilino (tienda) no sean visibles para otros, incluido el  en su vista por defecto. La solución pasa por filtrar todas las consultas de datos por el  del usuario.
+- **Validación de Modelos con Pydantic:** Se resolvió un crash del servidor haciendo un campo () opcional () en un modelo de respuesta para manejar datos inconsistentes en la base de datos.
+- **Internacionalización (i18n):** Se utilizó un React Context para gestionar el idioma y una función  para traducir las cadenas de texto de la interfaz de usuario.
 
 **key DB schema**
+- **users:** 
+- **stores:** 
 - **rentals:** 
-- **items:** 
 
 **changes in tech stack**
 None.
 
 **All files of reference**
--  (Fichero a modificar para la tarea actual).
--  (Modificado para la feature de undo).
--  (Modificado para el bug fix).
+-  (Archivo clave para la lógica de negocio y resolución del problema actual).
+-  (Componente afectado por el problema de datos).
+-  (Componente que muestra la marca de la tienda).
+-  (Contexto de traducciones y configuraciones).
 
 **Areas that need refactoring**:
--  es un fichero muy extenso. Aunque funcional, podría beneficiarse de una división en componentes más pequeños para mejorar su mantenibilidad.
+- El fichero  sigue siendo muy grande y podría dividirse en componentes más pequeños para facilitar su mantenimiento.
 
 **key api endpoints**
 - 
@@ -99,26 +88,27 @@ None.
 - 
 
 **Critical Info for New Agent**
-- La tarea inmediata es sencilla: localizar y eliminar el código del filtro de tipos en . Presta atención a no eliminar accidentalmente otra lógica.
-- La funcionalidad de Deshacer Devolución y el bug de cambio de artículos ya están completos y verificados. No es necesario revisarlos a menos que el usuario reporte un nuevo problema.
-- El archivo  es grande. Utiliza la búsqueda para navegarlo eficientemente.
+- **Prioridad Máxima:** La tarea más importante es resolver el problema de aislamiento de datos del . No empieces ninguna otra tarea hasta que esta esté resuelta y verificada.
+- **La Solución NO es en la UI:** El problema no es simplemente ocultar un logo. La solución debe estar en el backend, asegurando que cada consulta a la base de datos esté correctamente filtrada por el  del usuario.
+- **Manipulación de la Base de Datos:** Prepárate para tener que crear una nueva tienda (Gestión Central Pruebas) en la colección  y actualizar el documento del usuario  en la colección  para que apunte al  correcto.
 
 **documents and test reports created in this job**
--  (Actualizado)
-- 
 - 
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Quitar el filtro por tipos que hay en devoluciones. No tiene ninguna función útil. -> **IN PROGRESS**
-2.  **Agent:** Informa de la finalización de la tarea Deshacer Devolución. -> **DONE**
-3.  **User:** Pide añadir la funcionalidad Deshacer Devolución. -> **DONE**
-4.  **Agent:** Informa de la finalización de la corrección del bug de cambio de artículo. -> **DONE**
-5.  **User:** Responde a la pregunta del agente sobre el bug, confirmando que es crítico. -> **ACK**
-6.  **Agent:** Pregunta sobre la prioridad del bug crítico reportado. -> **ACK**
-7.  **User:** Reporta el bug crítico de coste incorrecto al cambiar artículos. -> **DONE**
+1.  **User:** El panel del admin master no debe ser el espejo de EL ENEBRO. Debe tener su propia tienda Gestión Central Pruebas y no mezclar datos. -> **IN PROGRESS**
+2.  **User:** El panel del admin master muestra el nombre y logo de EL ENEBRO, lo cual es incorrecto. -> **IN PROGRESS**
+3.  **User:** La página de Alquileres Activos da error y no carga. -> **DONE**
+4.  **User:** Al cambiar de idioma, el dashboard no traduce las estadísticas. -> **DONE**
+5.  **User:** Mueve el control de la hora de gracia al final de la página. -> **DONE**
+6.  **User:** La hora por defecto debe ser las 10, añádelo como control rápido en devoluciones. -> **DONE**
+7.  **User:** Una devolución por la mañana está cobrando un día extra. Añade una hora de gracia para evitarlo. -> **DONE**
+8.  **Agent:** Informa de la finalización de la tarea de mover el control de la hora de gracia. -> **ACK**
+9.  **Agent:** Finaliza la tarea de arreglar la carga de alquileres activos. -> **ACK**
+10. **Agent:** Finaliza la tarea de internacionalización del dashboard. -> **ACK**
 
 **Project Health Check:**
-- **Broken:** None.
+- **Broken:** La funcionalidad del panel de control para el  está rota desde una perspectiva de integridad de datos y arquitectura multi-inquilino.
 - **Mocked:** None.
 
 **3rd Party Integrations**
@@ -128,11 +118,11 @@ None.
 - **Testing agent used after significant changes:** YES
 - **Troubleshoot agent used after agent stuck in loop:** NO
 - **Test files created:** None.
-- **Known regressions:** Una regresión de cálculo de precios fue identificada y **corregida** en esta sesión.
+- **Known regressions:** El problema de la vista del  es una regresión conceptual sobre un problema que se creía resuelto, ahora con requisitos más detallados.
 
 **Credentials to test flow:**
-- **Admin:**  / 
-- **Nota:** Si la base de datos está vacía en el nuevo fork, puede ser necesario ejecutar  para poblarla con datos de prueba.
+- **Super Admin:**  (password: )
+- **Regular Admin:**  (password: )
 
 **What agent forgot to execute**
-Nada. El agente ha seguido las instrucciones del usuario de forma secuencial y efectiva.</analysis>
+El agente anterior no comprendió la raíz del problema del , implementando una solución cosmética en la UI en lugar de abordar el problema de filtración de datos en el backend, que era la verdadera intención del usuario.</analysis>
