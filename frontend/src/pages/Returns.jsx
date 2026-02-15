@@ -742,14 +742,24 @@ export default function Returns() {
       return null;
     }
     
-    // Calcular días realmente usados
+    // Calcular días realmente usados (con hora de gracia matutina)
     const startDate = new Date(rental.start_date);
+    const now = new Date();
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     startDate.setHours(0, 0, 0, 0);
     
+    // Si estamos antes de la hora de gracia, el día de hoy no cuenta como extra
+    const [graceH, graceM] = graceHour.split(':').map(Number);
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    const graceMinutes = graceH * 60 + (graceM || 0);
+    const effectiveToday = new Date(today);
+    if (currentMinutes < graceMinutes) {
+      effectiveToday.setDate(effectiveToday.getDate() - 1);
+    }
+    
     const msPerDay = 24 * 60 * 60 * 1000;
-    const daysUsed = Math.max(1, Math.ceil((today - startDate) / msPerDay) + 1);
+    const daysUsed = Math.max(1, Math.ceil((effectiveToday - startDate) / msPerDay) + 1);
     const daysPaid = rental.days || 1;
     
     // Tipos de items del alquiler (no devueltos)
