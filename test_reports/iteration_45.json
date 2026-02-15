@@ -1,0 +1,110 @@
+{
+  "summary": "P0 Bug Fix VERIFIED: Same-type item swap now correctly shows Delta: €0.00. The bug where swapping an item for another of the same type (e.g., boot size change) incorrectly calculated a charge has been fixed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "critical": [],
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "features_tested": {
+    "same_type_swap_delta": {
+      "status": "PASS",
+      "description": "Swapping item for same type now shows Delta: €0.00",
+      "test_case": "ERIKA QUIJANO GUERRERO - bota esqui (9999) → bota esqui (3008)",
+      "console_log": "[Swap] Same type detected: \"bota esqui\" - Delta: €0.00",
+      "ui_display": "Delta: +€0.00, SIN DIFERENCIA €0.00",
+      "previous_bug_value": "-€32.50"
+    },
+    "different_type_swap_delta": {
+      "status": "VERIFIED IN CODE",
+      "description": "Different type swaps still calculate price differences correctly",
+      "code_location": "ActiveRentals.jsx lines 1110-1131, Returns.jsx lines 569-591",
+      "logic": "Only when oldType !== newType does the tariff lookup and delta calculation occur"
+    },
+    "cambios_modal": {
+      "status": "PASS",
+      "description": "Gestión de Contrato Completo modal opens and functions correctly",
+      "features": ["Item listing", "Sustituir buttons", "Barcode input", "Delta display", "Confirmar Cambio button"]
+    },
+    "confirmar_cambio_button": {
+      "status": "PASS",
+      "description": "Button appears when there are pending changes (swap registered)",
+      "screenshot_evidence": "05_verification.png shows 'Confirmar Cambio' button visible after swap"
+    }
+  },
+  "code_fix_verification": {
+    "files_with_fix": [
+      {
+        "file": "/app/frontend/src/pages/ActiveRentals.jsx",
+        "function": "calculateChangeItemSwapDelta",
+        "lines": "1097-1133",
+        "fix_logic": "Lines 1099-1108: If oldType === newType, return 0 immediately (same type = no price diff)"
+      },
+      {
+        "file": "/app/frontend/src/pages/Returns.jsx",
+        "function": "calculateItemSwapDelta",
+        "lines": "557-593",
+        "fix_logic": "Lines 559-568: If oldType === newType, return 0 immediately"
+      }
+    ],
+    "fix_code_snippet": "if (oldType === newType) { console.log(`[Swap] Same type detected: \"${oldType}\" - Delta: €0.00`); return 0; }"
+  },
+  "test_evidence": {
+    "console_logs": [
+      "[Swap] Same type detected: \"bota esqui\" - Delta: €0.00"
+    ],
+    "screenshots": [
+      ".screenshots/01_active_rentals.png",
+      ".screenshots/02_modal_opened.png",
+      ".screenshots/03_after_sustituir.png",
+      ".screenshots/04_barcode_entered.png",
+      ".screenshots/05_verification.png"
+    ],
+    "ui_verification": {
+      "item_9999": "bota esqui Talla 26 → 3008",
+      "delta_displayed": "Delta: +€0.00",
+      "total_displayed": "SIN DIFERENCIA €0.00",
+      "confirmar_button": "Visible and enabled"
+    }
+  },
+  "test_report_links": [
+    "/app/frontend/src/pages/ActiveRentals.jsx",
+    "/app/frontend/src/pages/Returns.jsx"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Fix correctly implements early return when same item_type detected",
+    "Console logging added for debugging: [Swap] Same type detected: ... - Delta: €0.00",
+    "Different type swaps continue to calculate correctly using tariff lookup",
+    "Both ActiveRentals.jsx and Returns.jsx have identical fix applied"
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (frontend-only test)",
+    "frontend": "100%"
+  },
+  "test_credentials": {
+    "username": "admin@test.com",
+    "password": "admin123"
+  },
+  "seed_data_used": {
+    "rental": "ERIKA QUIJANO GUERRERO (757190361)",
+    "items": {
+      "J500": "esquí gama media",
+      "9999": "bota esqui (test item)"
+    },
+    "swap_item": "3008 (bota esqui - same type as 9999)"
+  },
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "P0 same-type swap bug is FIXED and VERIFIED. Swapping bota esqui (9999) → bota esqui (3008) now shows Delta: +€0.00 instead of the incorrect -€32.50. The fix adds an early return when oldItem.item_type === newItem.item_type.",
+  "bug_rca": {
+    "root_cause": "The calculateChangeItemSwapDelta function was performing tariff lookup and price calculation even for same-type swaps (size changes), resulting in incorrect delta values",
+    "fix_applied": "Added early return check: if oldType === newType, return 0 immediately without tariff calculation",
+    "regression_prevention": "Console logging added to track same-type vs different-type swaps for debugging"
+  }
+}
