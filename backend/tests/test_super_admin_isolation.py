@@ -101,7 +101,7 @@ class TestSuperAdminDashboard:
         return response.json()["access_token"]
     
     def test_dashboard_returns_isolated_stats(self, super_admin_token):
-        """GET /dashboard with super_admin token should return stats from their isolated store (likely 0 rentals)"""
+        """GET /dashboard with super_admin token should return stats from their isolated store (store_id=4)"""
         headers = {"Authorization": f"Bearer {super_admin_token}"}
         response = requests.get(f"{BASE_URL}/api/dashboard", headers=headers)
         
@@ -109,16 +109,24 @@ class TestSuperAdminDashboard:
         
         data = response.json()
         
-        # Dashboard should return statistics
-        assert "active_rentals" in data or "total_revenue" in data or "overview" in data, \
-            f"Dashboard response missing expected fields: {data}"
+        # Dashboard should return statistics in 'stats' field
+        assert "stats" in data, f"Dashboard response missing 'stats' field: {list(data.keys())}"
         
-        # For an isolated test store with no data, active_rentals should be 0 or very low
-        active_rentals = data.get("active_rentals", data.get("overview", {}).get("active_rentals", 0))
+        stats = data["stats"]
+        active_rentals = stats.get("active_rentals", 0)
         
-        # Log the actual data for verification
+        # CRITICAL: Check recent_activity to ensure all data is from store_id=4 (not store_id=1)
+        recent_activity = data.get("recent_activity", [])
+        for activity in recent_activity:
+            store_id = activity.get("store_id")
+            assert store_id == 4, f"Dashboard shows data from store_id={store_id}, expected store_id=4"
+            
+            # Double check: No EL ENEBRO references
+            activity_str = str(activity)
+            assert EL_ENEBRO_STORE not in activity_str, f"Dashboard should NOT show EL ENEBRO data"
+        
         print(f"✓ Dashboard stats for super_admin: active_rentals={active_rentals}")
-        print(f"  Full response: {data}")
+        print(f"✓ All {len(recent_activity)} recent activities are from store_id=4 (Gestión Central Pruebas)")
 
 
 class TestSuperAdminRentals:
