@@ -36,7 +36,7 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
 - Diferente tipo (ej: bota esqui → bota infantil) = Calcula diferencia de precio
 
 ## Credenciales de Test
-- admin_master / admin123 (super_admin, store 1)
+- admin_master / admin123 (super_admin, store 4 - Gestión Central Pruebas)
 - admin@test.com / admin123 (admin, store 1 - EL ENEBRO)
 
 ## Tareas Completadas (Feb 2026)
