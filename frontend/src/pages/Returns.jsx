@@ -156,6 +156,10 @@ export default function Returns() {
   
   const barcodeRef = useRef(null);
 
+  // ============ HORA DE GRACIA PARA DEVOLUCIONES MATUTINAS ============
+  const [graceHour, setGraceHour] = useState("10:00");
+  const [savingGraceHour, setSavingGraceHour] = useState(false);
+
   // Cargar packs y tarifas cuando se identifica un alquiler
   useEffect(() => {
     if (rental) {
