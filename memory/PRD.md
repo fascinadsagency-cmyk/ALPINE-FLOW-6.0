@@ -108,6 +108,14 @@ Configuracion por tienda de la hora limite para devolver sin recargo al dia sigu
   - CSS @media print: reducido padding para eliminar espacio en blanco superior del ticket
   - Reimpresión desde historial de caja unificada con printMovementTicket
   - Verificado con 11 tests (iteration_54.json) - incluyendo 5 requests paralelos sin duplicados
+- [x] Stripe Billing: Suscripciones anuales con prorrateo (16/02)
+  - Módulo stripe_billing.py: Productos/Precios sincronizados en Stripe al arrancar
+  - Checkout en modo subscription con IVA 21% via Tax Rate de Stripe
+  - Upgrade con prorrateo automático via stripe.Subscription.modify()
+  - Cancelación al final del periodo (cancel_at_period_end)
+  - Webhooks: checkout.session.completed, subscription.updated/deleted, invoice.paid/payment_failed
+  - Frontend: Billing.jsx y PlanSelection.jsx actualizados con desglose IVA y flujo de suscripción
+  - Verificado con 18 tests backend + frontend (iteration_55.json)
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
