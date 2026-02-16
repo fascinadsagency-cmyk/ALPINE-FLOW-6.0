@@ -1,7 +1,7 @@
 """
 Tests for Stripe Billing Module - SkiFlow Rental SaaS
 Tests subscription checkout, status, upgrade, cancel, and webhook endpoints.
-Uses real API (https://item-status-fix.preview.emergentagent.com)
+Uses real API (https://pricing-update-9.preview.emergentagent.com)
 """
 
 import pytest
@@ -9,11 +9,11 @@ import requests
 import os
 
 # Use the production URL from environment
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://item-status-fix.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://pricing-update-9.preview.emergentagent.com').rstrip('/')
 
 # Test credentials
 ADMIN_USER = {"username": "admin@test.com", "password": "admin123"}
-ORIGIN_URL = "https://item-status-fix.preview.emergentagent.com"
+ORIGIN_URL = "https://pricing-update-9.preview.emergentagent.com"
 
 
 @pytest.fixture(scope="module")

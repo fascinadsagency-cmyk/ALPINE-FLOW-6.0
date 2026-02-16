@@ -10,7 +10,7 @@ from datetime import datetime
 import sys
 
 # Configuration
-BACKEND_URL = "https://item-status-fix.preview.emergentagent.com/api"
+BACKEND_URL = "https://pricing-update-9.preview.emergentagent.com/api"
 
 class CrossStoreLeakTester:
     def __init__(self):

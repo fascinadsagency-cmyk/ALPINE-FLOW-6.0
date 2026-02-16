@@ -1,44 +1,55 @@
 <analysis>Análisis de la sesión y resumen de traspaso para el próximo agente.
 
 **original_problem_statement:**
-El usuario ha reportado un nuevo bug: El dashboard muestra que hay artículos en mantenimiento, pero al navegar a la página de Mantenimiento, la lista de artículos está vacía.
+El usuario solicitó una serie de mejoras y nuevas funcionalidades después de que se resolvieran varios bugs iniciales. Las peticiones completadas incluyen: un sistema de numeración de tickets atómico y por tienda para evitar duplicados; una integración completa con Stripe Billing para gestionar suscripciones SaaS anuales con IVA y prorrateo; un panel de superadministrador para gestionar los datos fiscales de la plataforma y visualizar todos los pagos; y la corrección de varios bugs relacionados con la impresión de tickets y el proceso de pago.
 
-Previamente, el usuario reportó un bug crítico donde se podían realizar operaciones financieras (pagos, devoluciones, etc.) sin una sesión de caja abierta, lo que provocaba que el movimiento de dinero no se registrara. Antes de eso, se corrigió otro bug que calculaba un reembolso incorrecto en devoluciones realizadas dentro de la hora de gracia.
+La última petición del usuario, que está en curso, es actualizar la visualización de precios en toda la aplicación para mejorar la claridad y la conversión.
 
 **PRODUCT REQUIREMENTS:**
-1.  **Consistencia de Datos en Mantenimiento:** El número de artículos en mantenimiento que se muestra en el dashboard debe coincidir con la lista de artículos que se muestra en la página de Mantenimiento.
-2.  **Validación de Sesión de Caja (Resuelto):** El sistema NO debe permitir ninguna transacción financiera (cobros, devoluciones, pagos de fianza, extensiones) si no hay una sesión de caja activa para el usuario en la tienda actual. Cualquier intento debe ser bloqueado con un error claro.
-3.  **Corrección de la Lógica de Devolución (Resuelto):** El sistema NO debe calcular un reembolso para devoluciones hechas al día siguiente dentro de la hora de gracia. El saldo a pagar debe ser cero.
+1.  **Consistencia en Precios (En Progreso):** Mostrar los precios de los planes con el 21% de IVA incluido en todas las páginas (Landing, Selección de Plan, Facturación).
+2.  **Llamada a la Acción (En Progreso):** Cambiar el botón Contactar del plan Enterprise por Contratar para permitir el pago directo.
+3.  **Etiqueta de Descuento (En Progreso):** Añadir una etiqueta visual 30% de descuento hasta el 31 de mayo en todos los planes (sin aplicar un descuento programático, ya que los precios actuales ya lo incluyen).
+4.  **Panel de Superadministrador (Resuelto):** Un panel para que el  pueda:
+    *   Editar los datos fiscales de la empresa emisora de las facturas.
+    *   Ver un historial de todos los pagos de todas las tiendas, con estadísticas mensuales.
+    *   Ver la fecha de renovación de la suscripción en la ficha de cada tienda.
+5.  **Facturación B2B (Resuelto):** Las facturas generadas por Stripe deben incluir los datos fiscales tanto del emisor (la plataforma) como del cliente (la tienda).
+6.  **Atomicidad de Tickets (Resuelto):** El número de ticket/factura debe generarse de forma atómica y secuencial por tienda en el backend para evitar duplicados en entornos con múltiples usuarios simultáneos.
+7.  **Suscripciones con Stripe (Resuelto):** Implementar un sistema de cobro de licencias anuales recurrentes usando Stripe Billing, con soporte para upgrades/downgrades prorrateados.
 
 **User's preferred language**: Spanish
 
 **what currently exists?**
-La aplicación es un sistema de gestión de alquileres multi-tienda. En esta sesión, el agente ha corregido con éxito dos bugs críticos:
-1.  **Bug de la Hora de Gracia:** Se solucionó el problema que generaba un reembolso incorrecto en devoluciones tempranas.
-2.  **Bug de Sesión de Caja:** Se implementó una validación robusta en todo el backend y frontend para prevenir transacciones financieras si no hay una sesión de caja abierta, asegurando la integridad de los registros de caja. Esto implicó auditar y refactorizar múltiples endpoints y componentes de la interfaz.
+La aplicación es un sistema de gestión de alquileres que ahora funciona como un modelo SaaS. Las funcionalidades clave implementadas son:
+*   Un sistema de facturación robusto con numeración de tickets atómica por tienda.
+*   Integración completa con Stripe Billing para gestionar suscripciones anuales, incluyendo IVA, upgrades y un portal de cliente.
+*   Un panel de  () con tres pestañas: gestión de tiendas (con fecha de renovación visible), edición de los datos fiscales de la plataforma y un dashboard de pagos con historial y estadísticas.
+*   El sistema está preparado para facturación B2B, utilizando los datos fiscales de la tienda y de la plataforma.
+*   Se han corregido múltiples bugs, incluyendo problemas con la impresión de tickets y errores durante el proceso de pago para usuarios con nombres de usuario no estándar.
 
 **Last working item**:
-- **Last item agent was working:** Investigar un nuevo bug reportado por el usuario donde el dashboard muestra un recuento incorrecto de artículos en mantenimiento en comparación con la página de Mantenimiento. El agente ha confirmado el plan con el usuario para investigar este problema, pero aún no ha comenzado el análisis técnico.
-- **Status:** NOT STARTED
+- **Last item agent was working:** El agente estaba a punto de implementar la última solicitud del usuario: actualizar la visualización de precios en toda la aplicación. Esto incluye mostrar los precios con IVA, añadir una etiqueta de descuento y habilitar el pago directo para el plan Enterprise. El agente ya ha identificado los archivos a modificar (, , ) y ha formulado un plan.
+- **Status:** IN PROGRESS
 - **Agent Testing Done:** N
-- **Which testing method agent to use?** backend testing agent. El agente deberá comparar las respuestas de los endpoints que alimentan el dashboard y la página de mantenimiento.
+- **Which testing method agent to use?** Frontend testing agent. Es necesario verificar visualmente y funcionalmente las páginas ,  y  para asegurar que los precios, la etiqueta de descuento y los botones de contratación se muestran y funcionan correctamente.
 - **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1: Discrepancia en el recuento de artículos en mantenimiento (P0)**
-    - **Descripción:** El widget del dashboard muestra que hay artículos en mantenimiento, pero la página de Mantenimiento está vacía. Esto sugiere que las consultas de datos para estas dos vistas no son consistentes.
-    - **Attempted fixes:** Ninguno.
+- **Issue 1: Implementar actualizaciones de precios y llamada a la acción (P0)**
+    - **Descripción:** Unificar y mejorar la visualización de precios y el flujo de compra en toda la aplicación.
+        1.  Mostrar precios con 21% de IVA incluido en ,  y .
+        2.  Añadir una etiqueta visual 30% de descuento hasta el 31 de mayo en las secciones de planes de las mismas páginas.
+        3.  En , cambiar el botón Contactar del plan Enterprise a Contratar y conectarlo al flujo de pago de Stripe.
+    - **Attempted fixes:** Ninguno. El agente estaba en fase de planificación.
     - **Next debug checklist:**
-        1.  Identificar el endpoint que provee los datos para el dashboard (probablemente algo como  o una ruta similar en ).
-        2.  Identificar el endpoint que lista los artículos en la página de Mantenimiento (probablemente  o similar).
-        3.  Usar  para ejecutar ambas peticiones con las credenciales del usuario .
-        4.  Comparar las consultas a la base de datos (MongoDB) para ambos endpoints en . Prestar especial atención a los filtros ( en pipelines de agregación), específicamente ,  del artículo, o cualquier otro campo relevante.
-        5.  La hipótesis más probable es que una de las consultas carece de un filtro  adecuado o utiliza un criterio de estado () diferente.
-        6.  Alinear los filtros en ambas consultas para que devuelvan datos consistentes.
-    - **Why fix this issue and what will be achieved with the fix?** Corrige una inconsistencia de datos que confunde al usuario y reduce la confianza en la información del dashboard.
-    - **Status:** NOT STARTED
+        1.  Editar  para añadir el cálculo de IVA al precio, la etiqueta de descuento y modificar el botón del plan Enterprise.
+        2.  Editar  para añadir el IVA y la etiqueta de descuento.
+        3.  Editar  para añadir el IVA y la etiqueta de descuento en la sección de comparación de planes.
+        4.  Verificar que la función  se invoca correctamente desde el nuevo botón Contratar.
+    - **Why fix this issue and what will be achieved with the fix?** Para proporcionar transparencia en los precios, estandarizar la experiencia de compra y aumentar la conversión del plan Enterprise al permitir una contratación directa.
+    - **Status:** IN PROGRESS
     - **Is recurring issue?** N
-    - **Should Test frontend/backend/both after fix?** Backend
+    - **Should Test frontend/backend/both after fix?** Frontend
     - **Blocked on other issue:** No
 
 **In progress Task List**:
@@ -46,90 +57,100 @@ None.
 
 **Upcoming and Future Tasks**
 - **Future Tasks:**
-  - **Pop-up de Intento de Salida (P2):** Diseñar e implementar un pop-up que aparece cuando el usuario intenta abandonar el sitio.
-  - **Añadir enlace Gestión de Tiendas (P2):** Confirmar con el usuario que el enlace Gestión de Tiendas es visible y funciona para el rol .
+    - **Pop-up de Intento de Salida (P2):** Diseñar e implementar un pop-up que aparece cuando el usuario intenta abandonar el sitio.
 
 **Completed work in this session**
-- **Bug Fix - Integridad de Sesión de Caja:** Se solucionó un bug crítico que permitía transacciones financieras sin una sesión de caja activa.
-    - Se auditaron y refactorizaron 9 endpoints del backend (, , , , , , , , ) para validar la sesión de caja *antes* de cualquier modificación en la base de datos.
-    - Se creó una utilidad frontend () para verificar el estado de la sesión de caja.
-    - Se añadieron pre-validaciones en el frontend en , , y  para deshabilitar botones y mostrar alertas si no hay una sesión activa, mejorando la UX.
-    - Verificado con éxito usando .
-- **Bug Fix - Reembolso Incorrecto en Hora de Gracia:** Se corrigió el bug que causaba un reembolso erróneo en devoluciones realizadas dentro del período de gracia.
-    - La lógica en  fue refactorizada para calcular los días de retraso () y luego aplicar un descuento por la hora de gracia, en lugar de manipular la fecha de devolución.
-    - Verificado con éxito usando .
+- **Feature - Panel de Superadministrador:** Se implementaron las 3 funcionalidades solicitadas:
+    - Formulario para editar los datos fiscales de la plataforma.
+    - Dashboard de pagos con historial completo y estadísticas.
+    - Visualización de la fecha de renovación de la suscripción en las tarjetas de las tiendas.
+- **Bug Fix - Error de Upgrade en Stripe:** Se corrigió un error que impedía a los usuarios con un nombre de usuario no válido (sin formato de email) realizar upgrades de plan, asegurando que se utilice un email válido para crear el cliente en Stripe.
+- **Feature - Integración de Stripe Billing:** Se implementó un sistema completo de suscripciones SaaS, incluyendo pagos recurrentes anuales, cálculo de IVA del 21%, y upgrades/downgrades prorrateados.
+- **Feature - Atomicidad de Números de Ticket:** Se reemplazó la generación de números de ticket en el frontend por un contador atómico y por tienda en el backend ( en MongoDB), eliminando el riesgo de duplicados.
+- **Bug Fix - Impresión de Tickets:** Se corrigieron múltiples problemas con la impresión, incluyendo el formato, los datos faltantes en las reimpresiones y la consistencia visual.
+- **Bug Fix - Discrepancia en Mantenimiento:** Se corrigió un bug donde el contador de artículos en mantenimiento del dashboard no coincidía con la lista real, alineando las consultas de la base de datos.
 
 **Earlier issues found/mentioned but not fixed**
 None.
 
 **Known issue recurrence from previous fork**
-- **Lógica de la Hora de Gracia:** Este problema fue recurrente en forks anteriores pero ahora parece estar resuelto de manera robusta tras la última corrección.
+None.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Transacciones Atómicas (Simuladas):** La corrección del bug de sesión de caja implementó un patrón clave: validar todas las precondiciones (como la sesión de caja) *antes* de realizar cualquier escritura en la base de datos para evitar estados inconsistentes.
-- **Validación Frontend Proactiva:** Se utiliza un hook y una función de utilidad para verificar el estado del sistema (sesión de caja) antes de permitir que el usuario inicie una acción, en lugar de esperar una respuesta de error del backend.
-- **Lógica de Precios y Fechas:** La lógica de la hora de gracia se ha estabilizado calculando primero el sobrecoste y luego aplicando descuentos en días, en lugar de manipular fechas directamente.
+- **Stripe Billing:** Uso de la biblioteca nativa de Stripe para gestionar suscripciones recurrentes, planes, precios, impuestos (VAT) y portales de cliente.
+- **Atomicidad en MongoDB:** Implementación de un contador a prueba de condiciones de carrera usando  con el operador .
+- **Backend-Driven UI:** La generación de identificadores críticos (números de factura) se ha movido completamente al backend para garantizar la integridad de los datos.
+- **Configuración Dinámica:** Ajustes globales como los datos fiscales de la plataforma se almacenan en la base de datos y son editables a través de la interfaz de superadministrador.
 
 **key DB schema**
-- **cash_sessions:** 
-- **cash_movements:** 
-- **items:** 
+- **counters:**  (Nueva colección para contadores atómicos).
+- **platform_settings:**  (Nueva colección para la configuración global).
+- **stores:** Se añadieron los campos , , .
+- **payments:** Se añadieron campos relacionados con Stripe e IVA: , , , .
 
 **changes in tech stack**
-None.
+- Se añadió la biblioteca  de Python a .
 
 **All files of reference**
--  (Contiene toda la lógica de negocio y los endpoints).
--  (Componente que probablemente consume el dato incorrecto de mantenimiento).
--  (Componente que muestra la lista vacía de mantenimiento).
--  (Nueva utilidad de validación).
--  (Contiene la lógica de la hora de gracia corregida).
+- 
+- 
+- 
+- 
+- 
+- 
 
 **Areas that need refactoring**:
--  y  siguen siendo componentes grandes. La división en subcomponentes más pequeños mejoraría la mantenibilidad.
--  es un archivo monolítico con más de 5000 líneas. Refactorizarlo dividiendo los endpoints en rutas/módulos separados (ej. , ) es crucial para la escalabilidad.
+-  sigue siendo un archivo muy grande. Sería beneficioso continuar la modularización moviendo rutas a archivos dedicados (p. ej., , ).
+- El componente  es grande y complejo. Aunque está organizado en pestañas, la lógica de cada pestaña podría extraerse a subcomponentes.
 
 **key api endpoints**
--  (Utilizado para la validación de sesión de caja).
-- Todos los endpoints que involucran pagos: , , , etc. (Ahora protegidos por la validación de sesión).
+-  (GET, PUT): Gestiona los datos fiscales de la plataforma (solo ).
+-  (GET): Obtiene el historial de todos los pagos (solo ).
+-  (POST): Crea una sesión de pago de Stripe para una nueva suscripción.
+-  (POST): Gestiona el cambio de plan con prorrateo.
+-  (GET): Devuelve el estado de la suscripción de una tienda.
 
 **Critical Info for New Agent**
-- **Prioridad Máxima:** Resolver el bug de la discrepancia en el recuento de artículos en mantenimiento (Issue #1). La clave está en comparar las consultas de los endpoints del dashboard y de la página de mantenimiento en .
-- **No Regresiones:** Asegúrate de que las correcciones de la sesión de caja y la hora de gracia no se vean afectadas. El  es una buena herramienta para verificar esto después de cualquier cambio.
-- **Refactorización del Backend:** Aunque no es la tarea inmediata, ten en cuenta que  es extremadamente grande. Si tocas una sección, considera proponer una pequeña refactorización de esa área como una tarea futura para mejorar la salud del código.
+- La tarea prioritaria (P0) es completar la actualización de la visualización de precios en el frontend.
+- El usuario ha proporcionado claves de Stripe en modo **producción** (, ). Se deben usar desde las variables de entorno () y manejar con cuidado.
+- El 30% de descuento es solo una etiqueta visual. No se debe modificar el precio final que se envía a Stripe, ya que se asume que ya está descontado.
+- Después de implementar los cambios de UI, es crucial usar el  para verificar que los flujos de compra en todas las páginas afectadas funcionan correctamente y que no hay regresiones.
 
 **documents and test reports created in this job**
-- 
-- 
--  (Actualizado con los últimos bugs resueltos).
+- Múltiples informes de prueba en 
+-  (actualizado continuamente)
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Reporta el bug del dashboard vs. la página de mantenimiento. -> **IN PROGRESS (Current P0 issue)**
-2.  **Agent:** Propone un plan para arreglar el bug de la sesión de caja. -> **ACK**
-3.  **User:** Confirma el plan. -> **ACK**
-4.  **User:** Reporta el bug crítico de que las transacciones monetarias se realizan sin sesión de caja. -> **DONE**
-5.  **Agent:** Finaliza la tarea de corrección del bug del reembolso, actualiza el PRD y resume el trabajo. -> **ACK**
-6.  **Agent:** Informa que todos los tests para el bug del reembolso pasaron. -> **ACK**
-7.  **User:** El sistema sugiere un reembolso en devoluciones hechas al día siguiente dentro de la hora de gracia, lo cual es incorrecto. -> **DONE (Original bug report for the grace hour issue)**.
+1.  **User:** Añade en la home, los precios + iva y que se pueda pagar desde la home... (y otros detalles de precios). -> **IN PROGRESS (Current P0 task)**
+2.  **User:** Me gustaria que habilitaras en el panel de super admin una sección para editar esto... (histórico de pagos, fecha renovación). -> **DONE**
+3.  **User:** Luego en la factura a descargar salen los datos fiscales? Recuerda que es un B2B. -> **DONE**
+4.  **User:** Da error cuando le das al UPGRADE. -> **DONE**
+5.  **User:** Confirmo. (plan de implementación de Stripe con IVA). -> **ACK**
+6.  **User:** Pide implementar Stripe Billing con IVA y proporciona claves. -> **DONE**
+7.  **User:** Verificar con testing agent (para el contador atómico). -> **ACK**
+8.  **User:** Pide contador por tienda y atómico. -> **DONE**
+9.  **User:** Necesito asegurar que NUNCA se generen dos tickets con el mismo número. -> **DONE**
+10. **User:** EL formato de los tickets está unificado y funciona la impresión correctamente? -> **ACK**
 
 **Project Health Check:**
-- **Broken:** La información del dashboard es inconsistente, lo que puede llevar a confusión al usuario. El resto de la aplicación, especialmente las funcionalidades financieras, ahora es estable tras las últimas correcciones.
+- **Broken:** La información de precios en las páginas de cara al cliente (landing page, selección de plan) es inconsistente y potencialmente confusa, ya que no muestra el IVA. El flujo de conversión para el plan más caro está roto (botón Contactar en lugar de Contratar).
 
 **3rd Party Integrations**
-None.
+- **Stripe Billing:** Integrado para gestionar suscripciones recurrentes anuales. Requiere claves de API de usuario ( y ).
 
 **Testing status**
-- **Testing agent used after significant changes:** YES (Utilizado con éxito para verificar los arreglos del bug de sesión de caja y el bug de la hora de gracia).
-- **Troubleshoot agent used after agent stuck in loop:** NO
-- **Test files created:** Se creó un archivo de prueba temporal () para validar la lógica de la hora de gracia, pero fue eliminado después de su uso.
-- **Known regressions:** Ninguna. Las correcciones anteriores han sido verificadas y no introdujeron nuevos problemas.
+- **Testing agent used after significant changes:** YES. Se ha utilizado con éxito para validar la atomicidad de los tickets, las funcionalidades del superadministrador y la corrección de bugs de Stripe.
+- **Troubleshoot agent used after agent stuck in loop:** NO.
+- **Test files created:** Ninguno permanente.
+- **Known regressions:** Ninguna.
 
 **Credentials to test flow:**
 - **Super Admin:**  (password: )
 - **Regular Admin:**  (password: )
+- **Tienda para test de bug:**  (asociada al usuario ).
 
 **What agent forgot to execute**
-Nada. El agente abordó y resolvió sistemáticamente los dos bugs críticos reportados por el usuario en esta sesión (reembolso por hora de gracia y validación de sesión de caja) antes de recibir el nuevo informe de bug sobre el mantenimiento.</analysis>
+Nada. El agente ha seguido las instrucciones del usuario de forma sistemática y está actualmente trabajando en la última petición.</analysis>
