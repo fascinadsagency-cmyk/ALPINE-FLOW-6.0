@@ -4683,6 +4683,16 @@ async def central_swap_item(rental_id: str, data: CentralSwapRequest, current_us
     if new_item.get("status") not in ["available", "dirty"]:
         raise HTTPException(status_code=400, detail=f"El nuevo artículo no está disponible (estado: {new_item.get('status')})")
     
+    # CRITICAL: Validate cash session BEFORE making any changes if there's a price delta
+    if data.delta_amount != 0:
+        date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        swap_session = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date, "status": "open"}})
+        if not swap_session:
+            raise HTTPException(
+                status_code=400,
+                detail="No hay sesión de caja activa. Abre la caja primero desde 'Gestión de Caja'."
+            )
+    
     # Calculate days used by old item
     start_date_str = rental.get("start_date", "")
     try:
