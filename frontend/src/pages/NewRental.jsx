@@ -1951,10 +1951,13 @@ export default function NewRental() {
         // Leer como JSON directamente para errores
         try {
           const errorData = await rentalResponse.json();
-          toast.error(errorData.detail || 'Error al crear alquiler');
-        } catch {
-          // Si no es JSON válido, mostrar error genérico
-          toast.error('Error al crear alquiler');
+          console.error('[Rental] Server error response:', rentalResponse.status, errorData);
+          toast.error(errorData.detail || `Error al crear alquiler (${rentalResponse.status})`);
+        } catch (parseErr) {
+          // Si no es JSON válido, mostrar error con status code
+          const textBody = await rentalResponse.text().catch(() => '');
+          console.error('[Rental] Non-JSON error response:', rentalResponse.status, textBody);
+          toast.error(`Error al crear alquiler (${rentalResponse.status})`);
         }
         setProcessingPayment(false);
         return;
