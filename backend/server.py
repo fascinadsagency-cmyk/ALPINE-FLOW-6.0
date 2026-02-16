@@ -3944,6 +3944,22 @@ async def get_pending_returns(current_user: CurrentUser = Depends(get_current_us
     today_returns = []
     other_returns = []
     
+    # Pre-fetch grace hour setting (once, outside the loop)
+    store_settings = await db.stores.find_one(
+        {"store_id": current_user.store_id}, 
+        {"_id": 0, "settings.return_grace_hour": 1}
+    )
+    grace_hour_str = (store_settings or {}).get("settings", {}).get("return_grace_hour", "10:00")
+    grace_h, grace_m = map(int, grace_hour_str.split(":"))
+    grace_minutes = grace_h * 60 + grace_m
+    now_utc = datetime.now(timezone.utc)
+    current_minutes = now_utc.hour * 60 + now_utc.minute
+    today_dt = datetime.fromisoformat(today)
+    
+    # Apply grace hour: if before grace time, effective date is yesterday
+    effective_today_dt = today_dt - timedelta(days=1) if current_minutes < grace_minutes else today_dt
+    effective_today_str = effective_today_dt.strftime("%Y-%m-%d")
+    
     for rental in rentals:
         end_date = rental["end_date"].split("T")[0]  # Get just the date part
         pending_items = []
