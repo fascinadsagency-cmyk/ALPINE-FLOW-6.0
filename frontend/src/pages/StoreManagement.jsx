@@ -732,7 +732,8 @@ export default function StoreManagement() {
         </TabsContent>
 
         {/* ==================== DATOS FISCALES ==================== */}
-        <TabsContent value="fiscal">
+        <TabsContent value="fiscal" className="space-y-6">
+          {/* Datos Fiscales del Emisor */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -792,14 +793,88 @@ export default function StoreManagement() {
                   />
                 </div>
               </div>
-              <div className="mt-6">
-                <Button onClick={saveFiscalData} disabled={savingFiscal} data-testid="save-fiscal-btn">
-                  {savingFiscal ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-                  Guardar Datos Fiscales
-                </Button>
+            </CardContent>
+          </Card>
+
+          {/* Apariencia de Factura */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Palette className="h-5 w-5" />
+                Apariencia de Factura
+              </CardTitle>
+              <CardDescription>
+                Personaliza el aspecto visual de las facturas PDF que Stripe envia a tus clientes.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Brand Color */}
+              <div className="space-y-2 max-w-sm">
+                <Label>Color de Marca</Label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    value={fiscalData.brand_color || "#1e3a8a"}
+                    onChange={(e) => setFiscalData({ ...fiscalData, brand_color: e.target.value })}
+                    className="w-12 h-10 rounded-lg border cursor-pointer"
+                    data-testid="brand-color-picker"
+                  />
+                  <Input
+                    value={fiscalData.brand_color || "#1e3a8a"}
+                    onChange={(e) => setFiscalData({ ...fiscalData, brand_color: e.target.value })}
+                    placeholder="#1e3a8a"
+                    className="w-32 font-mono text-sm"
+                    data-testid="brand-color-input"
+                  />
+                  <div className="flex-1 h-10 rounded-lg border" style={{ backgroundColor: fiscalData.brand_color || "#1e3a8a" }} />
+                </div>
+                <p className="text-xs text-muted-foreground">Se usara en botones y bordes de la factura PDF de Stripe.</p>
+              </div>
+
+              {/* Invoice Logo */}
+              <div className="space-y-2">
+                <Label>Logo de Factura</Label>
+                <div className="flex items-center gap-4">
+                  {fiscalData.invoice_logo ? (
+                    <div className="flex items-center gap-4">
+                      <img src={fiscalData.invoice_logo} alt="Logo factura" className="h-14 max-w-[180px] object-contain rounded border p-2 bg-white" data-testid="invoice-logo-preview" />
+                      <Button variant="outline" size="sm" onClick={() => setFiscalData({ ...fiscalData, invoice_logo: null })} data-testid="remove-invoice-logo">Quitar</Button>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Sin logo configurado</p>
+                  )}
+                  <label className="cursor-pointer">
+                    <input type="file" accept="image/png,image/jpeg,image/jpg" onChange={handleInvoiceLogoUpload} className="hidden" data-testid="invoice-logo-upload" />
+                    <Button variant="outline" size="sm" asChild disabled={uploadingInvoiceLogo}>
+                      <span>{uploadingInvoiceLogo ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Upload className="h-4 w-4 mr-1" />}{fiscalData.invoice_logo ? "Cambiar" : "Subir"} Logo</span>
+                    </Button>
+                  </label>
+                </div>
+                <p className="text-xs text-muted-foreground">JPG o PNG. Max 2MB. Stripe recomienda fondos transparentes. Se sube automaticamente a Stripe.</p>
+              </div>
+
+              {/* Invoice Footer */}
+              <div className="space-y-2 max-w-2xl">
+                <Label>Pie de Pagina / Notas Legales</Label>
+                <textarea
+                  value={fiscalData.invoice_footer || ""}
+                  onChange={(e) => setFiscalData({ ...fiscalData, invoice_footer: e.target.value })}
+                  placeholder="Registro Mercantil de Madrid, Tomo X, Folio Y, Hoja Z..."
+                  className="w-full min-h-[100px] p-3 rounded-lg border bg-background text-sm resize-y"
+                  data-testid="invoice-footer"
+                />
+                <p className="text-xs text-muted-foreground">Este texto aparecera al final de todas las facturas PDF generadas por Stripe.</p>
               </div>
             </CardContent>
           </Card>
+
+          {/* Save button */}
+          <div className="flex justify-end">
+            <Button onClick={saveFiscalData} disabled={savingFiscal} size="lg" data-testid="save-fiscal-btn">
+              {savingFiscal ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+              Guardar Todo
+            </Button>
+          </div>
         </TabsContent>
 
         {/* ==================== PAGOS / ESTADÍSTICAS ==================== */}
