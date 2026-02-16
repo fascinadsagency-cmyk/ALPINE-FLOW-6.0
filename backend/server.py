@@ -4751,7 +4751,8 @@ async def central_swap_item(rental_id: str, data: CentralSwapRequest, current_us
     # CRITICAL: Same item type = free swap (size change, defective item, etc.)
     old_type = (old_item_data.get("item_type") or "").lower().strip()
     new_type = (new_item.get("item_type") or "").lower().strip()
-    if old_type and new_type and old_type == new_type:
+    is_same_type = old_type and new_type and old_type == new_type
+    if is_same_type:
         data.delta_amount = 0
     
     # CRITICAL: Validate cash session BEFORE making any changes if there's a price delta
