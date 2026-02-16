@@ -1,3 +1,10 @@
+/* Quill editor overrides */
+.ql-container { min-height: 300px; font-size: 15px; }
+.ql-editor { min-height: 300px; }
+.ql-toolbar.ql-snow { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+.ql-container.ql-snow { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+
+
 .App-logo {
     height: 40vmin;
     pointer-events: none;
