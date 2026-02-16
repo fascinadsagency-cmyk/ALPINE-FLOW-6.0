@@ -96,9 +96,18 @@ class TestCalculateExtensionActiveItems:
         pending_barcodes = [i["barcode"] for i in rental.get("items", []) 
                            if not i.get("returned", False) and i.get("barcode")]
         
+        # Calculate new end date
+        current_end = rental.get("end_date", "").split("T")[0]
+        if current_end:
+            end_date = datetime.strptime(current_end, "%Y-%m-%d")
+        else:
+            end_date = datetime.now()
+        new_end_date = (end_date + timedelta(days=2)).strftime("%Y-%m-%d")
+        
         # Calculate extension preview
         payload = {
             "barcodes": pending_barcodes,
+            "new_end_date": new_end_date,
             "new_days": current_days + 2,
             "payment_method": "cash"
         }
