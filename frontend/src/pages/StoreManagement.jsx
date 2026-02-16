@@ -310,6 +310,16 @@ export default function StoreManagement() {
             Panel de Super Administrador - {stores.length} tienda{stores.length !== 1 ? 's' : ''} registrada{stores.length !== 1 ? 's' : ''}
           </p>
         </div>
+      </div>
+
+      <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); if (v === 'payments' && allPayments.length === 0) loadPayments(); }} className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="stores"><Store className="h-4 w-4 mr-2" />Tiendas</TabsTrigger>
+          <TabsTrigger value="fiscal"><FileText className="h-4 w-4 mr-2" />Datos Fiscales</TabsTrigger>
+          <TabsTrigger value="payments"><BarChart3 className="h-4 w-4 mr-2" />Pagos</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="stores" className="space-y-4">
 
         <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
           <DialogTrigger asChild>
