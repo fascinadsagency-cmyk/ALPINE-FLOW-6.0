@@ -538,5 +538,16 @@ async def handle_webhook_event(db, payload, sig_header):
                     {"store_id": store["store_id"]},
                     {"$set": {"status": "payment_failed"}},
                 )
+                # Send payment_failed email
+                admin = await db.users.find_one({"store_id": store["store_id"], "role": "admin"})
+                if admin:
+                    amount = f"{(data.amount_due or 0) / 100:,.2f} EUR".replace(",", ".")
+                    await email_service.send_email(db, "payment_failed", admin["username"], {
+                        "shop_name": store.get("name", ""),
+                        "plan_name": store.get("plan_type", "").capitalize(),
+                        "amount_due": amount,
+                        "retry_date": "En los proximos dias",
+                        "update_payment_url": os.environ.get("FRONTEND_URL", "https://skiflowrental.com") + "/facturacion",
+                    })
 
     return {"received": True, "event_type": event_type}
