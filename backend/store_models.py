@@ -15,15 +15,18 @@ class StoreCreate(BaseModel):
     max_customers: int = 10000
 
 class StoreResponse(BaseModel):
-    store_id: Optional[Union[str, int]] = None  # Can be UUID string or integer
-    id: Optional[Union[str, int]] = None  # Also support 'id' field
+    store_id: Optional[Union[str, int]] = None
+    id: Optional[Union[str, int]] = None
     name: str
     status: str
     plan: Optional[str] = None
-    plan_type: Optional[str] = None  # Support both plan and plan_type
+    plan_type: Optional[str] = None
     created_at: str
     settings: Optional[dict] = {}
     contact: Optional[dict] = {}
+    plan_expires_at: Optional[str] = None
+    stripe_subscription_id: Optional[str] = None
+    subscription_cancel_at_period_end: Optional[bool] = None
 
 class StoreUpdate(BaseModel):
     name: Optional[str] = None
