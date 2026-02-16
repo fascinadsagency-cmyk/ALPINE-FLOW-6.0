@@ -260,7 +260,7 @@ export default function PlanSelection() {
               <div key={plan.id} className="relative">
                 {/* Badge para plan recomendado o actual */}
                 {plan.recommended && !isCurrentPlan && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
+                  <div className="absolute -top-3 left-4 z-10">
                     <Badge className="bg-white text-black font-bold px-4 py-1">POPULAR</Badge>
                   </div>
                 )}
