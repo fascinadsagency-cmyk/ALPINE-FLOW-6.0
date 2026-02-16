@@ -34,6 +34,7 @@ export default function StoreManagement() {
   // Fiscal data
   const [fiscalData, setFiscalData] = useState({});
   const [savingFiscal, setSavingFiscal] = useState(false);
+  const [uploadingInvoiceLogo, setUploadingInvoiceLogo] = useState(false);
 
   // Payments
   const [allPayments, setAllPayments] = useState([]);
