@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Store, Plus, Users, Package, ShoppingCart, Building2, TrendingUp, Settings, Loader2, CalendarClock, CreditCard, FileText, Save, BarChart3 } from "lucide-react";
+import { Store, Plus, Users, Package, ShoppingCart, Building2, TrendingUp, Settings, Loader2, CalendarClock, CreditCard, FileText, Save, BarChart3, Mail, Send, Eye, EyeOff, Code } from "lucide-react";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useAuth } from "@/contexts/AuthContext";
 
