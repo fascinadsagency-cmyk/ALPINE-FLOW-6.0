@@ -661,7 +661,7 @@ export default function Returns() {
     
     // Preparar datos para el generador maestro
     const ticketData = {
-      operationNumber: changeRental.operation_number || null,
+      operationNumber: changeRental.operation_number,
       date: new Date().toISOString(),
       customer: changeRental.customer_name,
       dni: changeRental.customer_dni,
