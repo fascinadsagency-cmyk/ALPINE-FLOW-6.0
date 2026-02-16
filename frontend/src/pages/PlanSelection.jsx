@@ -308,8 +308,8 @@ export default function PlanSelection() {
                           {plan.price} €
                         </span>
                       </div>
-                      <p className={`text-sm mt-2 font-medium ${isPro ? 'text-slate-400' : 'text-slate-600'}`}>
-                        Pago anual <span className="text-xs opacity-70">+ IVA</span>
+                      <p className={`text-sm mt-1 font-medium ${isPro ? 'text-slate-400' : 'text-slate-600'}`}>
+                        + IVA (21%) = <strong>{(plan.price * 1.21).toFixed(2)} €</strong>/año
                       </p>
                     </div>
 
