@@ -39,6 +39,18 @@ export default function StoreManagement() {
   const [paymentsSummary, setPaymentsSummary] = useState({});
   const [loadingPayments, setLoadingPayments] = useState(false);
 
+  // Email templates
+  const [emailTemplates, setEmailTemplates] = useState([]);
+  const [loadingEmails, setLoadingEmails] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState(null);
+  const [editSubject, setEditSubject] = useState("");
+  const [editBody, setEditBody] = useState("");
+  const [editActive, setEditActive] = useState(true);
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [testEmail, setTestEmail] = useState("");
+  const [sendingTest, setSendingTest] = useState(false);
+  const [emailLogs, setEmailLogs] = useState([]);
+
   // New store form
   const [newStore, setNewStore] = useState({
     name: "",
