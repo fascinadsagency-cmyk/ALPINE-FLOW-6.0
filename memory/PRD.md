@@ -68,6 +68,11 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
   - Causa raíz: la lógica anterior ajustaba la FECHA de devolución (effectiveReturnDate - 1 día), lo que causaba daysUsed < daysPaid cuando se devolvía en fecha o al día siguiente
   - Solución: ahora se calcula rawDaysOverdue (today vs endDate) y se descuenta 1 día de RETRASO si antes de hora de gracia. No se ajusta la fecha
   - Verificado con 8 casos unitarios + 19 tests E2E (iteration_51.json)
+- [x] Bug fix P0 (16/02): Integridad financiera - Validación de caja abierta en TODOS los endpoints financieros
+  - Backend: 7 endpoints ahora validan sesión de caja ANTES de modificar datos (payment, cash/movements, modify-duration, central-swap, refund, deliver-external-repair, extend-items)
+  - Frontend: Utilidad `requireCashSession()` pre-valida en Returns, ActiveRentals y Maintenance antes de operaciones con dinero
+  - Corregido orden en: central_swap (silenciaba fallo), process_refund/deliver_external_repair/add_items (modificaban datos antes de validar)
+  - Verificado con 10 tests E2E (iteration_52.json)
 
 ## Sistema de Deshacer Devoluciones
 Nueva seccion de seguridad en la pagina de Devoluciones:
