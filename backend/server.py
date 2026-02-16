@@ -9700,6 +9700,32 @@ async def cancel_subscription_endpoint(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@api_router.post("/subscription/downgrade-to-trial")
+async def downgrade_to_trial(current_user: CurrentUser = Depends(require_admin)):
+    """Downgrade a paid plan (without Stripe subscription) to trial."""
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    if not store:
+        raise HTTPException(status_code=404, detail="Tienda no encontrada")
+    if store.get("stripe_subscription_id"):
+        raise HTTPException(status_code=400, detail="Usa la cancelación de suscripción para planes con Stripe")
+    if store.get("plan_type") == "trial":
+        raise HTTPException(status_code=400, detail="Ya estás en modo Trial")
+
+    await db.stores.update_one(
+        {"store_id": current_user.store_id},
+        {"$set": {
+            "plan_type": "trial",
+            "status": "active",
+            "trial_start_date": datetime.now(timezone.utc).isoformat(),
+            "settings.max_items": PLAN_LIMITS["trial"]["max_items"],
+            "settings.max_customers": PLAN_LIMITS["trial"]["max_customers"],
+            "settings.max_users": PLAN_LIMITS["trial"]["max_users"],
+        }}
+    )
+    return {"success": True, "message": "Plan cambiado a Trial."}
+
+
+
 @api_router.get("/subscription/status")
 async def get_subscription_status(
     current_user: CurrentUser = Depends(get_current_user)
