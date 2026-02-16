@@ -1,0 +1,93 @@
+{
+  "summary": "Tested new features: 1) Register with preselected plan from landing - all plan buttons navigate correctly to /register?plan=X, register pages show correct plan info with 14-day trial. 2) Dar de Baja section in /facturacion - visible for paid plans, hidden for trial, confirmation dialog works correctly with all required elements.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "landing_page_plan_buttons": {
+      "status": "ALL PASS",
+      "tests": [
+        {"test": "Basic plan 'CONTRATAR' button navigates to /register?plan=basic", "result": "PASS"},
+        {"test": "Pro plan 'CONTRATAR AHORA' button navigates to /register?plan=pro", "result": "PASS"},
+        {"test": "Enterprise plan 'CONTRATAR' button navigates to /register?plan=enterprise", "result": "PASS"}
+      ]
+    },
+    "register_page_with_plan": {
+      "status": "ALL PASS",
+      "tests": [
+        {"test": "/register?plan=pro shows 'Contratar Plan Pro' title", "result": "PASS"},
+        {"test": "/register?plan=pro shows '1.754,50 EUR/ano (IVA incl.)' price", "result": "PASS"},
+        {"test": "/register?plan=pro shows '14 dias gratis' badge", "result": "PASS"},
+        {"test": "/register?plan=pro submit button says 'Crear Cuenta y Configurar Pago'", "result": "PASS"},
+        {"test": "/register?plan=pro shows Stripe redirect info with 14 days trial info", "result": "PASS"},
+        {"test": "/register (no plan) shows 'Crear Cuenta Gratis' title", "result": "PASS"},
+        {"test": "/register (no plan) shows '15 dias de prueba gratis'", "result": "PASS"},
+        {"test": "/register (no plan) does NOT show Stripe info", "result": "PASS"},
+        {"test": "/register?plan=basic shows 'Contratar Plan Basic' with '1.149,50 EUR/ano'", "result": "PASS"},
+        {"test": "/register?plan=enterprise shows 'Contratar Plan Enterprise' with '2.359,50 EUR/ano'", "result": "PASS"}
+      ]
+    },
+    "billing_dar_de_baja_section": {
+      "status": "ALL PASS",
+      "tests": [
+        {"test": "Dar de Baja section visible for paid plan (Enterprise)", "result": "PASS"},
+        {"test": "Dar de Baja section NOT visible for trial plan", "result": "PASS"},
+        {"test": "Section has red warning styling with AlertTriangle icon", "result": "PASS"},
+        {"test": "Click 'Dar de Baja' button opens confirmation dialog", "result": "PASS"},
+        {"test": "Dialog shows plan name (Enterprise)", "result": "PASS"},
+        {"test": "Dialog shows 'Acceso hasta' field (- for non-Stripe)", "result": "PASS"},
+        {"test": "Dialog shows 'Modo Trial (limitado)' info", "result": "PASS"},
+        {"test": "Dialog has 'Volver' button", "result": "PASS"},
+        {"test": "Dialog has 'Confirmar Baja' button", "result": "PASS"}
+      ]
+    },
+    "backend_api_tests": {
+      "status": "ALL PASS (8/8)",
+      "tests": [
+        {"test": "POST /api/subscription/downgrade-to-trial success for non-trial store without Stripe", "result": "PASS"},
+        {"test": "POST /api/subscription/downgrade-to-trial fails if already trial", "result": "PASS"},
+        {"test": "POST /api/subscription/downgrade-to-trial requires authentication", "result": "PASS"},
+        {"test": "POST /api/subscription/checkout accepts trial_days parameter", "result": "PASS"},
+        {"test": "POST /api/subscription/checkout rejects invalid plan", "result": "PASS"},
+        {"test": "POST /api/subscription/checkout requires authentication", "result": "PASS"},
+        {"test": "GET /api/plan/status returns expected fields", "result": "PASS"},
+        {"test": "GET /api/subscription/status returns has_subscription field", "result": "PASS"}
+      ]
+    }
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_subscription_features.py",
+    "/app/test_reports/pytest/pytest_subscription_features.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_subscription_features.py"
+  ],
+  "success_rate": {
+    "backend": "100% (8/8 tests passed)",
+    "frontend": "100% (all UI tests passed)"
+  },
+  "test_credentials": {
+    "admin": {"username": "admin@test.com", "password": "admin123", "notes": "Has Enterprise plan without Stripe subscription"}
+  },
+  "seed_data_creation": "Restored admin@test.com store to Enterprise plan (without Stripe) for testing Dar de Baja section. Previous backend test execution downgraded it to trial.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All new features verified: 1) Landing page plan buttons correctly navigate to /register?plan=X. 2) Register.jsx shows plan-specific info with 14-day trial when plan is selected. 3) Billing.jsx Dar de Baja section appears for paid plans (not trial), dialog shows all required info. Backend endpoints /subscription/downgrade-to-trial and /subscription/checkout with trial_days working correctly. Note: admin@test.com store was toggled between trial and enterprise during testing - currently on enterprise.",
+  "verified_requirements": {
+    "landing_plan_buttons": "All CONTRATAR buttons navigate to /register?plan=X correctly",
+    "register_plan_info": "Shows plan name, price with IVA, 14-day trial badge, Stripe redirect info",
+    "register_free_trial": "Shows 'Crear Cuenta Gratis' and 15-day trial for no plan selected",
+    "dar_de_baja_visibility": "Only visible for paid plans, hidden for trial",
+    "dar_de_baja_dialog": "Shows plan name, access end date, Modo Trial info, Volver and Confirmar Baja buttons",
+    "downgrade_endpoint": "POST /api/subscription/downgrade-to-trial works for non-trial stores without Stripe",
+    "checkout_trial_days": "POST /api/subscription/checkout accepts trial_days parameter"
+  }
+}
