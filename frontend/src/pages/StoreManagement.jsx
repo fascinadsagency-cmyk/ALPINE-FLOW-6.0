@@ -959,22 +959,59 @@ export default function StoreManagement() {
                 </Button>
               </div>
 
-              {/* Editor de cuerpo HTML */}
+              {/* Logo upload */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2"><Image className="h-4 w-4" />Logo de Cabecera</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-4">
+                    {templateLogo ? (
+                      <div className="flex items-center gap-4">
+                        <img src={templateLogo} alt="Logo cabecera" className="h-12 max-w-[160px] object-contain rounded border p-1 bg-white" data-testid="logo-preview" />
+                        <Button variant="outline" size="sm" onClick={() => setTemplateLogo(null)} data-testid="remove-logo-btn">Quitar</Button>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Sin logo configurado</p>
+                    )}
+                    <label className="cursor-pointer">
+                      <input type="file" accept="image/png,image/jpeg,image/jpg" onChange={handleLogoUpload} className="hidden" data-testid="logo-upload-input" />
+                      <Button variant="outline" size="sm" asChild disabled={uploadingLogo}>
+                        <span>{uploadingLogo ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Upload className="h-4 w-4 mr-1" />}{templateLogo ? "Cambiar" : "Subir"} Logo</span>
+                      </Button>
+                    </label>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">JPG o PNG. Max 2MB. Se mostrara en la cabecera del email.</p>
+                </CardContent>
+              </Card>
+
+              {/* Editor WYSIWYG */}
               <div className="space-y-2">
-                <Label>Cuerpo del mensaje (HTML)</Label>
-                <textarea
-                  value={editBody}
-                  onChange={e => setEditBody(e.target.value)}
-                  className="w-full min-h-[400px] p-4 rounded-lg border bg-background font-mono text-sm resize-y"
-                  data-testid="edit-body"
-                />
+                <Label>Cuerpo del mensaje</Label>
+                <div className="border rounded-lg overflow-hidden bg-white" data-testid="edit-body">
+                  <ReactQuill
+                    theme="snow"
+                    value={editBody}
+                    onChange={setEditBody}
+                    modules={QUILL_MODULES}
+                    style={{ minHeight: "350px" }}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">Usa los botones de la barra para dar formato. Las variables {"{{nombre}}"} se pueden escribir directamente en el texto.</p>
               </div>
 
               {/* Preview */}
               <Card>
-                <CardHeader className="pb-3"><CardTitle className="text-sm">Vista previa</CardTitle></CardHeader>
+                <CardHeader className="pb-3"><CardTitle className="text-sm">Vista previa del email</CardTitle></CardHeader>
                 <CardContent>
-                  <div className="border rounded-lg p-4 bg-white" dangerouslySetInnerHTML={{ __html: editBody }} data-testid="email-preview" />
+                  <div className="border rounded-lg p-6 bg-white max-w-[600px] mx-auto" data-testid="email-preview">
+                    {templateLogo && (
+                      <div style={{ textAlign: "center", marginBottom: "24px" }}>
+                        <img src={templateLogo} alt="Logo" style={{ maxHeight: "60px", maxWidth: "200px" }} />
+                      </div>
+                    )}
+                    <div dangerouslySetInnerHTML={{ __html: editBody }} />
+                  </div>
                 </CardContent>
               </Card>
 
