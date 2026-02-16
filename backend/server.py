@@ -3982,15 +3982,34 @@ async def get_pending_returns(current_user: CurrentUser = Depends(get_current_us
             "items": [{"item_type": t} for t in rental_item_types]  # For filtering
         }
         
-        # Calculate overdue days
+        # Calculate overdue days (respecting grace hour)
         end_dt = datetime.fromisoformat(end_date)
         today_dt = datetime.fromisoformat(today)
-        days_diff = (today_dt - end_dt).days
+        now_utc = datetime.now(timezone.utc)
+        
+        # Get store's grace hour setting
+        store_settings = await db.stores.find_one(
+            {"store_id": current_user.store_id}, 
+            {"_id": 0, "settings.return_grace_hour": 1}
+        )
+        grace_hour_str = (store_settings or {}).get("settings", {}).get("return_grace_hour", "10:00")
+        grace_h, grace_m = map(int, grace_hour_str.split(":"))
+        grace_minutes = grace_h * 60 + grace_m
+        current_minutes = now_utc.hour * 60 + now_utc.minute
+        
+        # Apply grace hour: if before grace time, effective date is yesterday
+        effective_today = today_dt
+        if current_minutes < grace_minutes:
+            effective_today = today_dt - timedelta(days=1)
+        
+        days_diff = (effective_today - end_dt).days
         
         if days_diff > 0:
             rental_info["days_overdue"] = days_diff
         
-        if end_date == today:
+        # Classify as "today" if end_date matches effective today or actual today
+        effective_today_str = effective_today.strftime("%Y-%m-%d")
+        if end_date == today or end_date == effective_today_str:
             today_returns.append(rental_info)
         else:
             other_returns.append(rental_info)
