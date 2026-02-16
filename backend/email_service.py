@@ -1,0 +1,260 @@
+"""
+Email Service Module - SkiFlow Rental
+Handles transactional email sending via Postmark with dynamic templates stored in MongoDB.
+"""
+import os
+import re
+import logging
+from datetime import datetime, timezone
+
+logger = logging.getLogger(__name__)
+
+POSTMARK_SERVER_TOKEN = os.environ.get("POSTMARK_SERVER_TOKEN")
+POSTMARK_FROM_EMAIL = os.environ.get("POSTMARK_FROM_EMAIL", "hola@skiflowrental.com")
+
+# Available variables per template
+TEMPLATE_VARIABLES = {
+    "welcome_saas": ["shop_name", "plan_name", "trial_end_date", "login_url"],
+    "subscription_upgraded": ["shop_name", "old_plan_name", "plan_name", "amount_paid", "next_billing_date"],
+    "invoice_paid": ["shop_name", "plan_name", "amount_paid", "next_billing_date", "invoice_url"],
+    "payment_failed": ["shop_name", "plan_name", "amount_due", "retry_date", "update_payment_url"],
+}
+
+DEFAULT_TEMPLATES = [
+    {
+        "alias": "welcome_saas",
+        "name": "Bienvenida al registrarse (Trial)",
+        "subject": "Bienvenido a SkiFlow Rental, {{shop_name}}!",
+        "body": """<div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+  <div style="text-align: center; margin-bottom: 32px;">
+    <h1 style="color: #1e3a8a; font-size: 28px; margin: 0;">SkiFlow Rental</h1>
+  </div>
+  <h2 style="color: #111; font-size: 22px;">Hola, {{shop_name}}!</h2>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Gracias por registrarte en <strong>SkiFlow Rental</strong>. Tu cuenta esta lista con el plan <strong>{{plan_name}}</strong>.
+  </p>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Tienes acceso completo a todas las funcionalidades hasta el <strong>{{trial_end_date}}</strong>.
+  </p>
+  <div style="text-align: center; margin: 32px 0;">
+    <a href="{{login_url}}" style="background-color: #1e3a8a; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Acceder a mi cuenta</a>
+  </div>
+  <p style="color: #6b7280; font-size: 14px;">Si tienes alguna pregunta, responde a este email y te ayudaremos encantados.</p>
+  <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
+  <p style="color: #9ca3af; font-size: 12px; text-align: center;">SkiFlow Rental - Software de gestion de alquileres</p>
+</div>""",
+        "active": True,
+    },
+    {
+        "alias": "subscription_upgraded",
+        "name": "Confirmacion de cambio de plan",
+        "subject": "Tu plan ha sido actualizado a {{plan_name}}",
+        "body": """<div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+  <div style="text-align: center; margin-bottom: 32px;">
+    <h1 style="color: #1e3a8a; font-size: 28px; margin: 0;">SkiFlow Rental</h1>
+  </div>
+  <h2 style="color: #111; font-size: 22px;">Plan actualizado</h2>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Hola <strong>{{shop_name}}</strong>, tu plan ha sido actualizado de <strong>{{old_plan_name}}</strong> a <strong>{{plan_name}}</strong>.
+  </p>
+  <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 20px; margin: 24px 0;">
+    <p style="color: #166534; font-size: 16px; margin: 0;"><strong>Importe cobrado:</strong> {{amount_paid}}</p>
+    <p style="color: #166534; font-size: 16px; margin: 8px 0 0 0;"><strong>Proxima renovacion:</strong> {{next_billing_date}}</p>
+  </div>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">Ya puedes disfrutar de todas las ventajas de tu nuevo plan.</p>
+  <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
+  <p style="color: #9ca3af; font-size: 12px; text-align: center;">SkiFlow Rental - Software de gestion de alquileres</p>
+</div>""",
+        "active": True,
+    },
+    {
+        "alias": "invoice_paid",
+        "name": "Renovacion anual con factura",
+        "subject": "Factura de renovacion - {{plan_name}} ({{amount_paid}})",
+        "body": """<div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+  <div style="text-align: center; margin-bottom: 32px;">
+    <h1 style="color: #1e3a8a; font-size: 28px; margin: 0;">SkiFlow Rental</h1>
+  </div>
+  <h2 style="color: #111; font-size: 22px;">Renovacion completada</h2>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Hola <strong>{{shop_name}}</strong>, tu suscripcion al plan <strong>{{plan_name}}</strong> ha sido renovada correctamente.
+  </p>
+  <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin: 24px 0;">
+    <p style="color: #334155; font-size: 16px; margin: 0;"><strong>Importe:</strong> {{amount_paid}}</p>
+    <p style="color: #334155; font-size: 16px; margin: 8px 0 0 0;"><strong>Proxima renovacion:</strong> {{next_billing_date}}</p>
+  </div>
+  <div style="text-align: center; margin: 32px 0;">
+    <a href="{{invoice_url}}" style="background-color: #1e3a8a; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Descargar Factura PDF</a>
+  </div>
+  <p style="color: #6b7280; font-size: 14px;">Gracias por confiar en SkiFlow Rental.</p>
+  <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
+  <p style="color: #9ca3af; font-size: 12px; text-align: center;">SkiFlow Rental - Software de gestion de alquileres</p>
+</div>""",
+        "active": True,
+    },
+    {
+        "alias": "payment_failed",
+        "name": "Aviso de fallo de cobro",
+        "subject": "Problema con el pago de tu suscripcion SkiFlow Rental",
+        "body": """<div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+  <div style="text-align: center; margin-bottom: 32px;">
+    <h1 style="color: #1e3a8a; font-size: 28px; margin: 0;">SkiFlow Rental</h1>
+  </div>
+  <h2 style="color: #dc2626; font-size: 22px;">Problema con tu pago</h2>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Hola <strong>{{shop_name}}</strong>, no hemos podido procesar el pago de tu plan <strong>{{plan_name}}</strong>.
+  </p>
+  <div style="background-color: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 20px; margin: 24px 0;">
+    <p style="color: #991b1b; font-size: 16px; margin: 0;"><strong>Importe pendiente:</strong> {{amount_due}}</p>
+    <p style="color: #991b1b; font-size: 16px; margin: 8px 0 0 0;"><strong>Proximo reintento:</strong> {{retry_date}}</p>
+  </div>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Por favor, actualiza tu metodo de pago para evitar la suspension de tu cuenta.
+  </p>
+  <div style="text-align: center; margin: 32px 0;">
+    <a href="{{update_payment_url}}" style="background-color: #dc2626; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Actualizar Metodo de Pago</a>
+  </div>
+  <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
+  <p style="color: #9ca3af; font-size: 12px; text-align: center;">SkiFlow Rental - Software de gestion de alquileres</p>
+</div>""",
+        "active": True,
+    },
+]
+
+
+def _postmark_client():
+    """Get a configured Postmark client."""
+    if not POSTMARK_SERVER_TOKEN:
+        logger.warning("POSTMARK_SERVER_TOKEN not configured")
+        return None
+    from postmarker.core import PostmarkClient
+    return PostmarkClient(server_token=POSTMARK_SERVER_TOKEN)
+
+
+def render_template(template_text, variables: dict) -> str:
+    """Replace {{variable}} placeholders with actual values."""
+    result = template_text
+    for key, value in variables.items():
+        result = result.replace("{{" + key + "}}", str(value) if value else "")
+    return result
+
+
+async def seed_default_templates(db):
+    """Insert default templates if they don't exist yet."""
+    for tpl in DEFAULT_TEMPLATES:
+        existing = await db.email_templates.find_one({"alias": tpl["alias"]})
+        if not existing:
+            await db.email_templates.insert_one({
+                **tpl,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            })
+            logger.info(f"Seeded email template: {tpl['alias']}")
+
+
+async def get_all_templates(db):
+    """Return all email templates."""
+    templates = []
+    async for tpl in db.email_templates.find({}, {"_id": 0}):
+        tpl["variables"] = TEMPLATE_VARIABLES.get(tpl["alias"], [])
+        templates.append(tpl)
+    return templates
+
+
+async def get_template(db, alias: str):
+    """Get a single template by alias."""
+    tpl = await db.email_templates.find_one({"alias": alias}, {"_id": 0})
+    if tpl:
+        tpl["variables"] = TEMPLATE_VARIABLES.get(alias, [])
+    return tpl
+
+
+async def update_template(db, alias: str, subject: str, body: str, active: bool = True):
+    """Update a template's subject and body."""
+    result = await db.email_templates.update_one(
+        {"alias": alias},
+        {"$set": {
+            "subject": subject,
+            "body": body,
+            "active": active,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }}
+    )
+    return result.modified_count > 0
+
+
+async def send_email(db, template_alias: str, recipient_email: str, data_model: dict):
+    """
+    Core send function:
+    1. Load template from DB
+    2. Render subject + body with data_model
+    3. Send via Postmark
+    """
+    template = await get_template(db, template_alias)
+    if not template:
+        logger.error(f"Email template '{template_alias}' not found")
+        return {"success": False, "error": "Template not found"}
+
+    if not template.get("active", True):
+        logger.info(f"Email template '{template_alias}' is disabled, skipping send")
+        return {"success": False, "error": "Template disabled"}
+
+    subject = render_template(template["subject"], data_model)
+    html_body = render_template(template["body"], data_model)
+
+    client = _postmark_client()
+    if not client:
+        logger.error("Postmark client not available — email not sent")
+        return {"success": False, "error": "Postmark not configured"}
+
+    try:
+        response = client.emails.send(
+            From=f"SkiFlow Rental <{POSTMARK_FROM_EMAIL}>",
+            To=recipient_email,
+            Subject=subject,
+            HtmlBody=html_body,
+            Tag=template_alias,
+            TrackOpens=True,
+        )
+        logger.info(f"Email sent: alias={template_alias}, to={recipient_email}, msg_id={response.get('MessageID')}")
+
+        await db.email_logs.insert_one({
+            "template_alias": template_alias,
+            "recipient": recipient_email,
+            "subject": subject,
+            "message_id": response.get("MessageID"),
+            "status": "sent",
+            "sent_at": datetime.now(timezone.utc).isoformat(),
+        })
+
+        return {"success": True, "message_id": response.get("MessageID")}
+
+    except Exception as e:
+        logger.error(f"Postmark send failed: alias={template_alias}, to={recipient_email}, error={e}")
+        await db.email_logs.insert_one({
+            "template_alias": template_alias,
+            "recipient": recipient_email,
+            "subject": subject,
+            "status": "failed",
+            "error": str(e),
+            "sent_at": datetime.now(timezone.utc).isoformat(),
+        })
+        return {"success": False, "error": str(e)}
+
+
+async def send_test_email(db, template_alias: str, recipient_email: str):
+    """Send a test email with sample data for all variables."""
+    sample_data = {
+        "shop_name": "Mi Tienda Demo",
+        "plan_name": "Pro",
+        "old_plan_name": "Basic",
+        "trial_end_date": "1 de marzo de 2026",
+        "login_url": "https://skiflowrental.com/login",
+        "amount_paid": "1.754,50 EUR",
+        "amount_due": "1.754,50 EUR",
+        "next_billing_date": "16 de febrero de 2027",
+        "retry_date": "23 de febrero de 2026",
+        "invoice_url": "https://stripe.com/invoice/example",
+        "update_payment_url": "https://skiflowrental.com/facturacion",
+    }
+    return await send_email(db, template_alias, recipient_email, sample_data)
