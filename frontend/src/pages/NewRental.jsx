@@ -2115,7 +2115,7 @@ export default function NewRental() {
 
     // Use PrintService for non-blocking print (allows scanning while printing)
     PrintService.printRental({
-      operationNumber: completedRental.operation_number || `A${String(Date.now()).slice(-6)}`,
+      operationNumber: completedRental.operation_number,
       date: new Date().toLocaleDateString('es-ES'),
       customer: customer?.name || completedRental.customer_name || '',
       dni: customer?.dni || completedRental.customer_dni || '',
