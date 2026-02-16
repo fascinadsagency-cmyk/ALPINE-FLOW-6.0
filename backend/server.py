@@ -11209,6 +11209,21 @@ async def validate_multitenant_isolation():
     except Exception as e:
         logger.error(f"Error validating multi-tenant isolation: {e}")
 
+    # Start daily trial reminder cron
+    asyncio.create_task(_daily_trial_reminder_cron())
+
+async def _daily_trial_reminder_cron():
+    """Background task that checks for expiring trials every 24 hours."""
+    await asyncio.sleep(60)  # Wait 1 minute after startup
+    while True:
+        try:
+            logger.info("Running daily trial reminder check...")
+            result = await email_service.check_and_send_trial_reminders(db)
+            logger.info(f"Trial reminder cron result: {result}")
+        except Exception as e:
+            logger.error(f"Trial reminder cron error: {e}")
+        await asyncio.sleep(86400)  # 24 hours
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
