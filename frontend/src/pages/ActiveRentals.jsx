@@ -2228,11 +2228,15 @@ export default function ActiveRentals() {
                 <TableBody>
                   {filteredRentals.map((rental) => {
                     const activeItems = rental.items.filter(i => !i.returned);
+                    const returnedItems = rental.items.filter(i => i.returned);
+                    const allItems = rental.items || [];
+                    const isPartial = rental.status === 'partial';
                     // Calcular UNIDADES totales, no líneas
                     const itemCount = activeItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
+                    const totalItemCount = allItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
                     
                     return (
-                      <TableRow key={rental.id} className="hover:bg-slate-50">
+                      <TableRow key={rental.id} className={`hover:bg-slate-50 ${isPartial ? 'bg-amber-50/30' : ''}`}>
                         <TableCell>
                           <div>
                             <button
@@ -2243,10 +2247,15 @@ export default function ActiveRentals() {
                               {rental.customer_name}
                             </button>
                             <p className="text-sm text-slate-500 font-mono">{rental.customer_dni}</p>
+                            {isPartial && (
+                              <Badge className="bg-amber-500 text-white border-0 text-xs mt-1" data-testid={`partial-badge-${rental.id}`}>
+                                Parcialmente Devuelto
+                              </Badge>
+                            )}
                           </div>
                         </TableCell>
                         
-                        {/* COMPACT: Badge with item count + Popover for details */}
+                        {/* COMPACT: Badge with item count + Popover for ALL items with status */}
                         <TableCell className="text-center">
                           <Popover>
                             <PopoverTrigger asChild>
@@ -2256,52 +2265,78 @@ export default function ActiveRentals() {
                                 className="h-auto py-1 px-2 gap-1 hover:bg-slate-100"
                                 data-testid={`items-badge-${rental.id}`}
                               >
-                                <Badge variant="secondary" className="bg-slate-100 text-slate-700 hover:bg-slate-200">
+                                <Badge variant="secondary" className={`hover:bg-slate-200 ${isPartial ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}`}>
                                   <Package className="h-3 w-3 mr-1" />
-                                  {itemCount} art.
+                                  {isPartial ? `${itemCount}/${totalItemCount}` : `${itemCount}`} art.
                                 </Badge>
                                 <Eye className="h-3 w-3 text-slate-400" />
                               </Button>
                             </PopoverTrigger>
-                            <PopoverContent className="w-72 p-0" align="start">
+                            <PopoverContent className="w-80 p-0" align="start">
                               <div className="bg-slate-50 px-3 py-2 border-b">
                                 <p className="text-sm font-semibold text-slate-700">
-                                  Artículos en Alquiler ({itemCount})
+                                  Artículos ({itemCount} pendiente{itemCount !== 1 ? 's' : ''}{isPartial ? ` / ${totalItemCount} total` : ''})
                                 </p>
                               </div>
-                              <div className="p-2 max-h-48 overflow-y-auto">
-                                {activeItems.length === 0 ? (
-                                  <p className="text-sm text-slate-500 p-2">Sin artículos activos</p>
-                                ) : (
-                                  <div className="space-y-1">
-                                    {activeItems.map((item, idx) => (
-                                      <div 
-                                        key={idx} 
-                                        className="flex items-center justify-between p-2 rounded-md bg-white border border-slate-100 hover:border-slate-200"
-                                      >
-                                        <div className="flex items-center gap-2 min-w-0">
-                                          {item.quantity > 1 && (
-                                            <span className="font-bold text-xs text-blue-600 shrink-0">
-                                              {item.quantity}x
-                                            </span>
-                                          )}
-                                          <span className="font-mono text-xs font-medium text-blue-600 shrink-0">
-                                            {item.internal_code || item.barcode?.substring(0, 10)}
+                              <div className="p-2 max-h-60 overflow-y-auto">
+                                <div className="space-y-1">
+                                  {allItems.map((item, idx) => (
+                                    <div 
+                                      key={idx} 
+                                      className={`flex items-center justify-between p-2 rounded-md border ${
+                                        item.returned 
+                                          ? 'bg-slate-50 border-slate-200 opacity-60' 
+                                          : 'bg-white border-slate-100 hover:border-slate-200'
+                                      }`}
+                                      data-testid={`item-row-${item.barcode}`}
+                                    >
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        {item.quantity > 1 && (
+                                          <span className="font-bold text-xs text-blue-600 shrink-0">
+                                            {item.quantity}x
                                           </span>
-                                          <span className="text-xs text-slate-500 truncate">
-                                            {item.item_type}
-                                          </span>
-                                        </div>
+                                        )}
+                                        <span className={`font-mono text-xs font-medium shrink-0 ${item.returned ? 'text-slate-400' : 'text-blue-600'}`}>
+                                          {item.internal_code || item.barcode?.substring(0, 10)}
+                                        </span>
+                                        <span className={`text-xs truncate ${item.returned ? 'text-slate-400' : 'text-slate-500'}`}>
+                                          {item.item_type}
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center gap-1 shrink-0 ml-1">
                                         {item.size && (
-                                          <Badge variant="outline" className="text-xs shrink-0 ml-1">
+                                          <Badge variant="outline" className="text-xs">
                                             {item.size}
                                           </Badge>
                                         )}
+                                        {item.returned ? (
+                                          <Badge className="bg-slate-200 text-slate-600 border-0 text-xs">
+                                            <Check className="h-3 w-3 mr-0.5" /> Devuelto
+                                          </Badge>
+                                        ) : (
+                                          <Badge className="bg-emerald-100 text-emerald-700 border-0 text-xs">
+                                            Alquilado
+                                          </Badge>
+                                        )}
                                       </div>
-                                    ))}
-                                  </div>
-                                )}
+                                    </div>
+                                  ))}
+                                </div>
                               </div>
+                              {isPartial && activeItems.length > 0 && (
+                                <div className="border-t px-3 py-2">
+                                  <Button 
+                                    size="sm" 
+                                    variant="outline"
+                                    className="w-full text-xs h-7 text-amber-700 border-amber-300 hover:bg-amber-50"
+                                    onClick={() => openExtendModal(rental)}
+                                    data-testid={`extend-items-btn-${rental.id}`}
+                                  >
+                                    <CalendarPlus className="h-3 w-3 mr-1" />
+                                    Ampliar artículos pendientes
+                                  </Button>
+                                </div>
+                              )}
                             </PopoverContent>
                           </Popover>
                         </TableCell>
