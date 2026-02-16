@@ -243,7 +243,8 @@ async def send_email(db, template_alias: str, recipient_email: str, data_model: 
     Core send function:
     1. Load template from DB
     2. Render subject + body with data_model
-    3. Send via Postmark
+    3. Inject header logo if present
+    4. Send via Postmark
     """
     template = await get_template(db, template_alias)
     if not template:
@@ -256,6 +257,13 @@ async def send_email(db, template_alias: str, recipient_email: str, data_model: 
 
     subject = render_template(template["subject"], data_model)
     html_body = render_template(template["body"], data_model)
+
+    # Inject header logo if present
+    header_logo = template.get("header_logo")
+    if header_logo:
+        logo_html = f'<div style="text-align:center;margin-bottom:24px;"><img src="{header_logo}" alt="Logo" style="max-height:60px;max-width:200px;" /></div>'
+        # Insert at the beginning of the body content
+        html_body = logo_html + html_body
 
     client = _postmark_client()
     if not client:
