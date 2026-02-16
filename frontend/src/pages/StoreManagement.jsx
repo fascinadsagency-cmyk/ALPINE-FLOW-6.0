@@ -508,6 +508,22 @@ export default function StoreManagement() {
                     </div>
                   </div>
 
+                  {/* Subscription renewal */}
+                  {store.plan_expires_at && (
+                    <div className="pt-3 border-t border-slate-200 dark:border-slate-700 flex items-center gap-2">
+                      <CalendarClock className="h-4 w-4 text-indigo-500" />
+                      <div className="text-xs">
+                        <span className="text-slate-500">Renovación: </span>
+                        <span className="font-semibold text-indigo-600">
+                          {new Date(store.plan_expires_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+                        </span>
+                        {store.subscription_cancel_at_period_end && (
+                          <Badge className="ml-2 text-[10px] bg-amber-100 text-amber-700 border-amber-300">Cancela</Badge>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Actions */}
                   <div className="space-y-2 pt-2">
                     <div className="flex gap-2">
