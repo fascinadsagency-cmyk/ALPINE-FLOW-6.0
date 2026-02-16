@@ -13,7 +13,8 @@ export async function requireCashSession() {
     const response = await axios.get(`${API}/cash/sessions/active`, {
       headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
     });
-    if (response.data?.is_open) return true;
+    // Endpoint returns null or session object
+    if (response.data && response.data.id) return true;
     toast.error("No hay caja abierta. Abre la caja antes de realizar operaciones con cobro.");
     return false;
   } catch {
