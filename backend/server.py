@@ -3801,7 +3801,11 @@ async def get_rentals(
 ):
     query = {**current_user.get_store_filter()}
     if status:
-        query["status"] = status
+        # When querying "active", also include "partial" (partially returned)
+        if status == "active":
+            query["status"] = {"$in": ["active", "partial"]}
+        else:
+            query["status"] = status
     if customer_id:
         query["customer_id"] = customer_id
     
