@@ -584,7 +584,7 @@ export default function Billing() {
       </Dialog>
 
       {/* ==================== DAR DE BAJA ==================== */}
-      {planStatus?.has_subscription && (
+      {planStatus?.plan_type && planStatus.plan_type !== "trial" && (
         <Card className="border-red-200 bg-red-50/30">
           <CardHeader>
             <div className="flex items-center gap-3">
