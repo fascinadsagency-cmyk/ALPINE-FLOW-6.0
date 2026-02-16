@@ -9843,7 +9843,99 @@ async def update_fiscal_data(
         {"_id": "fiscal_data", **current},
         upsert=True
     )
+
+    # Sync branding to Stripe Account
+    try:
+        await _sync_branding_to_stripe(current)
+    except Exception as e:
+        logger.warning(f"Stripe branding sync failed: {e}")
+
     return {k: v for k, v in current.items() if k != "_id"}
+
+
+async def _sync_branding_to_stripe(fiscal_data: dict):
+    """Sync branding settings (color, footer) to the Stripe platform account."""
+    if not stripe_billing.init_stripe():
+        return
+
+    import stripe
+    update_params = {}
+
+    brand_color = fiscal_data.get("brand_color")
+    if brand_color and brand_color.startswith("#"):
+        update_params.setdefault("settings", {}).setdefault("branding", {})["primary_color"] = brand_color
+
+    invoice_footer = fiscal_data.get("invoice_footer")
+    if invoice_footer:
+        update_params.setdefault("settings", {}).setdefault("invoices", {})["default_footer"] = invoice_footer
+
+    invoice_logo_file_id = fiscal_data.get("invoice_logo_stripe_file_id")
+    if invoice_logo_file_id:
+        update_params.setdefault("settings", {}).setdefault("branding", {})["icon"] = invoice_logo_file_id
+
+    if update_params:
+        try:
+            stripe.Account.modify(**update_params)
+            logger.info(f"Stripe branding synced: {list(update_params.get('settings', {}).keys())}")
+        except Exception as e:
+            logger.error(f"Stripe Account.modify failed: {e}")
+            raise
+
+
+@api_router.post("/admin/fiscal-data/upload-logo")
+async def upload_invoice_logo(
+    logo: UploadFile = File(...),
+    current_user: CurrentUser = Depends(require_super_admin)
+):
+    """Upload invoice logo, store it, and upload to Stripe Files API."""
+    if not logo.content_type or not logo.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Solo se permiten imagenes (JPG/PNG)")
+
+    import base64
+    content = await logo.read()
+    if len(content) > 2 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="La imagen no puede superar 2MB")
+
+    # Store as base64 in DB for display
+    b64 = base64.b64encode(content).decode("utf-8")
+    data_uri = f"data:{logo.content_type};base64,{b64}"
+
+    # Upload to Stripe Files API
+    stripe_file_id = None
+    if stripe_billing.init_stripe():
+        import stripe
+        import io
+        try:
+            stripe_file = stripe.File.create(
+                purpose="business_icon",
+                file=io.BytesIO(content),
+                file_name=logo.filename or "logo.png",
+            )
+            stripe_file_id = stripe_file.id
+            logger.info(f"Logo uploaded to Stripe: {stripe_file_id}")
+
+            # Update Stripe account branding icon
+            try:
+                stripe.Account.modify(settings={"branding": {"icon": stripe_file_id}})
+            except Exception as e:
+                logger.warning(f"Stripe Account.modify icon failed: {e}")
+        except Exception as e:
+            logger.warning(f"Stripe File upload failed: {e}")
+
+    # Save in platform_config
+    update_fields = {"invoice_logo": data_uri}
+    if stripe_file_id:
+        update_fields["invoice_logo_stripe_file_id"] = stripe_file_id
+
+    current = await get_platform_fiscal_data()
+    current.update(update_fields)
+    await db.platform_config.replace_one(
+        {"_id": "fiscal_data"},
+        {"_id": "fiscal_data", **current},
+        upsert=True
+    )
+
+    return {"success": True, "logo_url": data_uri, "stripe_file_id": stripe_file_id}
 
 
 # ==================== SUPER ADMIN: EMAIL TEMPLATES ====================
