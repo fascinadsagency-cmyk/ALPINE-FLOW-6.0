@@ -383,11 +383,12 @@ export default function StoreManagement() {
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); if (v === 'payments' && allPayments.length === 0) loadPayments(); }} className="space-y-4">
+      <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); if (v === 'payments' && allPayments.length === 0) loadPayments(); if (v === 'emails' && emailTemplates.length === 0) loadEmailTemplates(); }} className="space-y-4">
         <TabsList>
           <TabsTrigger value="stores"><Store className="h-4 w-4 mr-2" />Tiendas</TabsTrigger>
           <TabsTrigger value="fiscal"><FileText className="h-4 w-4 mr-2" />Datos Fiscales</TabsTrigger>
           <TabsTrigger value="payments"><BarChart3 className="h-4 w-4 mr-2" />Pagos</TabsTrigger>
+          <TabsTrigger value="emails" data-testid="emails-tab"><Mail className="h-4 w-4 mr-2" />Emails</TabsTrigger>
         </TabsList>
 
         <TabsContent value="stores" className="space-y-4">
