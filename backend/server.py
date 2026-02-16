@@ -11509,6 +11509,17 @@ async def validate_multitenant_isolation():
     # Start daily trial reminder cron
     asyncio.create_task(_daily_trial_reminder_cron())
 
+    # Auto-close stale sessions on startup
+    try:
+        closed = await auto_close_stale_sessions()
+        if closed > 0:
+            logger.info(f"Startup: Auto-closed {closed} stale cash sessions")
+    except Exception as e:
+        logger.error(f"Startup auto-close error: {e}")
+    
+    # Start midnight auto-close cron
+    asyncio.create_task(_midnight_auto_close_cron())
+
 async def _daily_trial_reminder_cron():
     """Background task that checks for expiring trials every 24 hours."""
     await asyncio.sleep(60)  # Wait 1 minute after startup
