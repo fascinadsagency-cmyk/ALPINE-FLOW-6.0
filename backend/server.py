@@ -599,6 +599,20 @@ async def register_public(request: PublicRegisterRequest):
         )
     
     logger.info(f"New registration: {email} -> store_id={next_store_id} (trial, selected_plan={selected_plan})")
+
+    # Send welcome email
+    try:
+        plan_label = (selected_plan or "trial").capitalize()
+        from datetime import timedelta
+        trial_end = (datetime.now(timezone.utc) + timedelta(days=15)).strftime("%d de %B de %Y")
+        await email_service.send_email(db, "welcome_saas", email, {
+            "shop_name": request.store_name or email,
+            "plan_name": plan_label,
+            "trial_end_date": trial_end,
+            "login_url": os.environ.get("REACT_APP_BACKEND_URL", "").replace("/api", "") + "/login" if os.environ.get("REACT_APP_BACKEND_URL") else "https://skiflowrental.com/login",
+        })
+    except Exception as e:
+        logger.warning(f"Welcome email failed: {e}")
     
     return {
         "access_token": token,
