@@ -2466,6 +2466,135 @@ export default function ActiveRentals() {
         </CardContent>
       </Card>
 
+      {/* ============ EXTEND ITEMS MODAL ============ */}
+      <Dialog open={extendModalOpen} onOpenChange={(open) => { if (!open) { setExtendModalOpen(false); setExtendRental(null); } }}>
+        <DialogContent className="max-w-lg" data-testid="extend-items-modal">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CalendarPlus className="h-5 w-5 text-amber-500" />
+              Ampliar Duración del Alquiler
+            </DialogTitle>
+            <DialogDescription>
+              {extendRental && (
+                <span>
+                  {extendRental.customer_name} - {(extendRental.items || []).filter(i => !i.returned).length} artículo(s) pendiente(s)
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          {extendRental && (
+            <div className="space-y-4">
+              {/* Current rental info */}
+              <div className="bg-slate-50 rounded-lg p-3 space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-600">Período actual:</span>
+                  <span className="font-medium">{formatDate(extendRental.start_date)} - {formatDate(extendRental.end_date)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-600">Días actuales:</span>
+                  <Badge className="bg-blue-600 text-white border-0">{extendRental.days}d</Badge>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-600">Total actual:</span>
+                  <span className="font-medium">€{extendRental.total_amount?.toFixed(2)}</span>
+                </div>
+              </div>
+
+              {/* Items being extended */}
+              <div>
+                <p className="text-sm font-medium mb-2">Artículos a extender:</p>
+                <div className="space-y-1 max-h-32 overflow-y-auto">
+                  {(extendRental.items || []).map((item, idx) => (
+                    <div key={idx} className={`flex items-center justify-between p-2 rounded text-sm border ${item.returned ? 'bg-slate-50 opacity-50 border-slate-200' : 'bg-white border-emerald-200'}`}>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs text-blue-600">{item.internal_code || item.barcode?.substring(0, 10)}</span>
+                        <span className="text-slate-600">{item.item_type}</span>
+                      </div>
+                      {item.returned ? (
+                        <Badge className="bg-slate-200 text-slate-500 text-xs border-0"><Check className="h-3 w-3 mr-0.5" /> Devuelto</Badge>
+                      ) : (
+                        <Badge className="bg-emerald-100 text-emerald-700 text-xs border-0">Se extiende</Badge>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* New end date */}
+              <div>
+                <Label className="text-sm font-medium">Nueva fecha de fin</Label>
+                <Input
+                  type="date"
+                  value={extendNewEndDate}
+                  min={extendRental.end_date?.split("T")[0]}
+                  onChange={(e) => handleExtendDateChange(e.target.value)}
+                  className="mt-1"
+                  data-testid="extend-new-end-date"
+                />
+                {extendNewDays > 0 && (
+                  <p className="text-xs text-slate-500 mt-1">
+                    Total: {extendNewDays} días (antes: {extendRental.days} días, +{extendNewDays - extendRental.days} días)
+                  </p>
+                )}
+              </div>
+
+              {/* Tariff preview */}
+              {extendPreview && (
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-2" data-testid="extend-tariff-preview">
+                  <p className="text-sm font-semibold text-amber-800">Cálculo según tabla de tarifas:</p>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-600">Tarifa {extendPreview.old_days} días:</span>
+                    <span>€{extendPreview.price_old_days?.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-600">Tarifa {extendPreview.new_days} días:</span>
+                    <span>€{extendPreview.price_new_days?.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm font-bold border-t border-amber-300 pt-2">
+                    <span className="text-amber-800">Cargo adicional:</span>
+                    <span className={extendPreview.difference > 0 ? 'text-red-600' : 'text-emerald-600'}>
+                      €{extendPreview.difference?.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Payment method */}
+              {extendPreview?.difference > 0 && (
+                <div>
+                  <Label className="text-sm font-medium">Método de pago</Label>
+                  <Select value={extendPaymentMethod} onValueChange={setExtendPaymentMethod}>
+                    <SelectTrigger className="mt-1" data-testid="extend-payment-method">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cash">Efectivo</SelectItem>
+                      <SelectItem value="card">Tarjeta</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setExtendModalOpen(false); setExtendRental(null); }}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={processExtension}
+              disabled={extendLoading || !extendPreview || extendNewDays <= (extendRental?.days || 0)}
+              className="bg-amber-500 hover:bg-amber-600 text-white"
+              data-testid="extend-confirm-btn"
+            >
+              {extendLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CalendarPlus className="h-4 w-4 mr-2" />}
+              {extendPreview?.difference > 0 ? `Ampliar y Cobrar €${extendPreview.difference.toFixed(2)}` : 'Ampliar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* ============ UNIVERSAL SWAP/CAMBIOS MODAL ============ */}
       <Dialog open={swapModalOpen} onOpenChange={closeSwapModal}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
