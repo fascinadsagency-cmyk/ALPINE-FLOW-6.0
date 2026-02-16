@@ -1,16 +1,31 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Package, ArrowLeft } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, Zap, Sparkles, Crown, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import axios from "axios";
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+const PLAN_INFO = {
+  basic: { name: "Basic", price: 950, priceIva: "1.149,50", icon: Zap, color: "bg-black" },
+  pro: { name: "Pro", price: 1450, priceIva: "1.754,50", icon: Sparkles, color: "bg-gradient-to-br from-purple-500 to-pink-500" },
+  enterprise: { name: "Enterprise", price: 1950, priceIva: "2.359,50", icon: Crown, color: "bg-black" },
+};
 
 export default function Register() {
   const navigate = useNavigate();
   const { register: registerUser } = useAuth();
+  const [searchParams] = useSearchParams();
+  const selectedPlan = searchParams.get("plan");
+  const planData = selectedPlan ? PLAN_INFO[selectedPlan] : null;
+  const PlanIcon = planData?.icon;
+
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     storeName: "",
@@ -23,41 +38,49 @@ export default function Register() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    // Validations
     if (formData.password !== formData.confirmPassword) {
-      toast.error("Las contraseñas no coinciden");
+      toast.error("Las contrasenas no coinciden");
       return;
     }
-
     if (formData.password.length < 6) {
-      toast.error("La contraseña debe tener al menos 6 caracteres");
+      toast.error("La contrasena debe tener al menos 6 caracteres");
       return;
     }
 
     setLoading(true);
     try {
-      await registerUser({
-        store_name: formData.storeName,
-        username: formData.username,
-        email: formData.email,
-        password: formData.password
-      });
+      const res = await registerUser(formData.email, formData.password, formData.storeName);
       
-      toast.success("¡Cuenta creada exitosamente!");
+      if (selectedPlan && PLAN_INFO[selectedPlan]) {
+        // User selected a plan from landing — redirect to Stripe Checkout with 14-day trial
+        toast.success("Cuenta creada. Redirigiendo a la pasarela de pago...");
+        const token = localStorage.getItem("token");
+        const checkoutRes = await axios.post(
+          `${API}/subscription/checkout`,
+          { 
+            plan_type: selectedPlan,
+            origin_url: window.location.origin,
+            trial_days: 14
+          },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (checkoutRes.data.checkout_url) {
+          window.location.href = checkoutRes.data.checkout_url;
+          return;
+        }
+      }
+      
+      toast.success("Cuenta creada exitosamente!");
       navigate("/");
     } catch (error) {
       toast.error(error.response?.data?.detail || "Error al crear la cuenta");
-      console.error("Registration error:", error);
     } finally {
       setLoading(false);
     }
   };
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   return (
@@ -66,11 +89,9 @@ export default function Register() {
       <div className="p-4 absolute top-0 left-0 z-50">
         <Button 
           variant="ghost" 
-          onClick={() => {
-            console.log('Navigating to landing...');
-            navigate("/landing");
-          }}
+          onClick={() => navigate("/landing")}
           className="gap-2 text-white bg-black/40 hover:bg-black/60 backdrop-blur-sm"
+          data-testid="back-to-landing"
         >
           <ArrowLeft className="h-4 w-4" />
           Volver al inicio
@@ -78,15 +99,12 @@ export default function Register() {
       </div>
       
       <div className="flex-1 flex">
-        {/* Left - Degradado con copy y features */}
+        {/* Left - Gradient panel */}
         <div 
           className="hidden lg:flex lg:w-1/2 relative overflow-hidden"
-          style={{ 
-            background: 'linear-gradient(135deg, #1e3a8a 0%, #7c3aed 50%, #ec4899 100%)'
-          }}
+          style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #7c3aed 50%, #ec4899 100%)' }}
         >
           <div className="relative z-10 flex flex-col justify-between p-12 text-white w-full pt-24">
-            {/* Logo y título arriba */}
             <div>
               <img src="/logo-white.png" alt="SkiFlow Rental" className="h-16 w-auto object-contain mb-8" />
               <h1 className="text-5xl font-black mb-4 leading-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
@@ -99,33 +117,59 @@ export default function Register() {
               </p>
             </div>
             
-            {/* Features abajo */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
-                  <svg className="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
+            {/* Selected plan info or default features */}
+            {planData ? (
+              <div className="space-y-4">
+                <div className="p-5 bg-white/15 backdrop-blur-md rounded-2xl border border-white/20">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className={`h-10 w-10 rounded-xl ${planData.color} flex items-center justify-center`}>
+                      {PlanIcon && <PlanIcon className="h-5 w-5 text-white" />}
+                    </div>
+                    <div>
+                      <p className="font-bold text-lg">Plan {planData.name}</p>
+                      <p className="text-white/70 text-sm">{planData.priceIva} EUR/ano (IVA incl.)</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 mt-3">
+                    <Badge className="bg-emerald-500/30 text-emerald-100 border-emerald-400/30 text-xs">14 dias gratis</Badge>
+                    <span className="text-white/60 text-xs">No se cobra hasta que termine el periodo de prueba</span>
+                  </div>
                 </div>
-                <span className="text-white/90">15 días de prueba gratis</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
-                  <svg className="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                    <Check className="h-5 w-5 text-white" />
+                  </div>
+                  <span className="text-white/90">Todas las funciones desde el dia 1</span>
                 </div>
-                <span className="text-white/90">Sin tarjeta de crédito</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
-                  <svg className="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                    <Check className="h-5 w-5 text-white" />
+                  </div>
+                  <span className="text-white/90">Cancela cuando quieras</span>
                 </div>
-                <span className="text-white/90">Cancela cuando quieras</span>
               </div>
-            </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                    <Check className="h-5 w-5 text-white" />
+                  </div>
+                  <span className="text-white/90">15 dias de prueba gratis</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                    <Check className="h-5 w-5 text-white" />
+                  </div>
+                  <span className="text-white/90">Sin tarjeta de credito</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                    <Check className="h-5 w-5 text-white" />
+                  </div>
+                  <span className="text-white/90">Cancela cuando quieras</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -137,14 +181,26 @@ export default function Register() {
                 <img src="/logo.png" alt="SkiFlow Rental" className="h-12 w-auto object-contain" />
               </div>
               <CardTitle className="text-2xl font-bold" style={{ fontFamily: 'Plus Jakarta Sans' }}>
-                Crear Cuenta Gratis
+                {planData ? `Contratar Plan ${planData.name}` : "Crear Cuenta Gratis"}
               </CardTitle>
               <CardDescription>
-                Empieza tu prueba gratis de 15 días. Sin tarjeta de crédito.
+                {planData 
+                  ? "Crea tu cuenta y configura el pago. No se cobra nada durante los primeros 14 dias."
+                  : "Empieza tu prueba gratis de 15 dias. Sin tarjeta de credito."
+                }
               </CardDescription>
+              
+              {/* Mobile plan badge */}
+              {planData && (
+                <div className="flex justify-center pt-2 lg:hidden">
+                  <Badge className="bg-purple-100 text-purple-800 font-semibold px-4 py-1.5" data-testid="mobile-plan-badge">
+                    Plan {planData.name} - 14 dias gratis
+                  </Badge>
+                </div>
+              )}
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-4" data-testid="register-form">
                 <div className="space-y-2">
                   <Label htmlFor="storeName">Nombre de tu Tienda *</Label>
                   <Input
@@ -157,26 +213,12 @@ export default function Register() {
                     className="h-11"
                     required
                     disabled={loading}
+                    data-testid="register-store-name"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="username">Usuario *</Label>
-                  <Input
-                    id="username"
-                    name="username"
-                    type="text"
-                    placeholder="Tu nombre de usuario"
-                    value={formData.username}
-                    onChange={handleChange}
-                    className="h-11"
-                    required
-                    disabled={loading}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">Email *</Label>
                   <Input
                     id="email"
                     name="email"
@@ -185,39 +227,43 @@ export default function Register() {
                     value={formData.email}
                     onChange={handleChange}
                     className="h-11"
+                    required
                     disabled={loading}
+                    data-testid="register-email"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="password">Contraseña *</Label>
+                  <Label htmlFor="password">Contrasena *</Label>
                   <Input
                     id="password"
                     name="password"
                     type="password"
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder="Minimo 6 caracteres"
                     value={formData.password}
                     onChange={handleChange}
                     className="h-11"
                     required
                     disabled={loading}
                     minLength={6}
+                    data-testid="register-password"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirmar Contraseña *</Label>
+                  <Label htmlFor="confirmPassword">Confirmar Contrasena *</Label>
                   <Input
                     id="confirmPassword"
                     name="confirmPassword"
                     type="password"
-                    placeholder="Repite tu contraseña"
+                    placeholder="Repite tu contrasena"
                     value={formData.confirmPassword}
                     onChange={handleChange}
                     className="h-11"
                     required
                     disabled={loading}
                     minLength={6}
+                    data-testid="register-confirm-password"
                   />
                 </div>
 
@@ -225,22 +271,36 @@ export default function Register() {
                   type="submit" 
                   className="w-full h-11 font-semibold bg-black hover:bg-black/90 text-white" 
                   disabled={loading}
+                  data-testid="register-submit-btn"
                 >
-                  {loading ? "Creando cuenta..." : "Crear Cuenta Gratis"}
+                  {loading ? (
+                    <><Loader2 className="h-4 w-4 animate-spin mr-2" />Creando cuenta...</>
+                  ) : planData ? (
+                    "Crear Cuenta y Configurar Pago"
+                  ) : (
+                    "Crear Cuenta Gratis"
+                  )}
                 </Button>
 
+                {planData && (
+                  <p className="text-xs text-center text-slate-500 bg-slate-50 rounded-lg p-3" data-testid="trial-info-text">
+                    Al completar el registro, seras redirigido a Stripe para introducir tus datos de pago. 
+                    <strong> No se realizara ningun cobro hasta pasados los 14 dias de prueba.</strong>
+                  </p>
+                )}
+
                 <p className="text-sm text-center text-slate-600">
-                  ¿Ya tienes cuenta?{" "}
+                  Ya tienes cuenta?{" "}
                   <Link to="/login" className="text-black hover:underline font-medium">
-                    Iniciar Sesión
+                    Iniciar Sesion
                   </Link>
                 </p>
 
                 <p className="text-xs text-center text-slate-500 mt-4">
                   Al crear una cuenta, aceptas nuestros{" "}
-                  <a href="#" className="text-black hover:underline">Términos de Servicio</a>
+                  <a href="#" className="text-black hover:underline">Terminos de Servicio</a>
                   {" "}y{" "}
-                  <a href="#" className="text-black hover:underline">Política de Privacidad</a>
+                  <a href="#" className="text-black hover:underline">Politica de Privacidad</a>
                 </p>
               </form>
             </CardContent>
