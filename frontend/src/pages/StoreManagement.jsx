@@ -321,6 +321,7 @@ export default function StoreManagement() {
 
         <TabsContent value="stores" className="space-y-4">
 
+        <div>
         <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
           <DialogTrigger asChild>
             <Button className="bg-primary hover:bg-primary/90">
