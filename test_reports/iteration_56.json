@@ -1,0 +1,123 @@
+{
+  "summary": "Tested 3 new super admin features: fiscal data management, payments history with stats, and subscription renewal date in store cards. Also verified Stripe bug fix for non-email usernames. All 10 backend tests PASSED. All frontend UI elements verified working.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "backend_tests": {
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "tests": [
+        "TestSuperAdminAuth::test_super_admin_login - PASSED",
+        "TestFiscalDataEndpoints::test_get_fiscal_data_super_admin - PASSED (returns company_name, cif, address, email, phone)",
+        "TestFiscalDataEndpoints::test_get_fiscal_data_requires_super_admin - PASSED (403 for regular admin)",
+        "TestFiscalDataEndpoints::test_put_fiscal_data_and_verify - PASSED (data persists)",
+        "TestFiscalDataEndpoints::test_put_fiscal_data_requires_super_admin - PASSED (403 for regular admin)",
+        "TestPaymentsEndpoint::test_get_payments_super_admin - PASSED (returns payments, monthly_stats, summary)",
+        "TestPaymentsEndpoint::test_get_payments_requires_super_admin - PASSED (403 for regular admin)",
+        "TestStoresEndpoint::test_get_stores_returns_subscription_fields - PASSED (model includes plan_expires_at, subscription_cancel_at_period_end)",
+        "TestSubscriptionCheckoutBugFix::test_checkout_with_non_email_username - PASSED (no email validation error)",
+        "TestDashboardRegression::test_dashboard_returns_data - PASSED"
+      ]
+    },
+    "frontend_tests": {
+      "store_management_tabs": {
+        "status": "PASSED",
+        "checks": [
+          "3 tabs visible: Tiendas, Datos Fiscales, Pagos",
+          "Tabs switch correctly between content"
+        ]
+      },
+      "datos_fiscales_tab": {
+        "status": "PASSED",
+        "checks": [
+          "Form with 5 fields: company_name (Razón Social), cif (CIF/NIF), address (Dirección Fiscal), email (Email de Facturación), phone (Teléfono)",
+          "Save button present and functional",
+          "Data pre-populated from backend: 'Test Company S.L.', 'B99999999' visible"
+        ]
+      },
+      "pagos_tab": {
+        "status": "PASSED",
+        "checks": [
+          "4 summary cards: Ingresos Totales (1450,00 €), Base Imponible (1450,00 €), IVA Recaudado (0,00 €), Pagos Totales (1)",
+          "Ingresos Mensuales table with Mes, Pagos, Base, IVA, Total columns",
+          "Historial de Pagos table with Factura, Fecha, Tienda, Plan, Base, IVA, Total, Estado columns",
+          "Shows EL ENEBRO payment: ALF-2026-0001-0001, Pro plan, 1450,00 €, Pagado"
+        ]
+      },
+      "tiendas_tab": {
+        "status": "PASSED",
+        "checks": [
+          "Store cards display: EL ENEBRO, PRUEBA, PRUEBA 2, Gestión Central Pruebas, PRUEBAS LIMITES, PRUEBAS TRIAL",
+          "Plan badges: ENTERPRISE, PRO, TRIAL, BASIC",
+          "Renewal date section shows when plan_expires_at exists (verified with test data: '16 de febrero de 2027')",
+          "CalendarClock icon displayed next to renewal date"
+        ]
+      }
+    }
+  },
+  "features_verified": {
+    "fiscal_data_get": {
+      "endpoint": "GET /api/admin/fiscal-data",
+      "status": "WORKING",
+      "auth": "super_admin only (403 for regular admin)"
+    },
+    "fiscal_data_put": {
+      "endpoint": "PUT /api/admin/fiscal-data",
+      "status": "WORKING",
+      "auth": "super_admin only",
+      "persistence": "VERIFIED - data persists on reload"
+    },
+    "payments_history": {
+      "endpoint": "GET /api/admin/payments",
+      "status": "WORKING",
+      "response_fields": ["payments", "monthly_stats", "summary (total_revenue, total_base, total_iva, total_payments)"],
+      "auth": "super_admin only (403 for regular admin)"
+    },
+    "stores_subscription_fields": {
+      "endpoint": "GET /api/stores",
+      "status": "WORKING",
+      "new_fields": ["plan_expires_at", "subscription_cancel_at_period_end"],
+      "note": "Fields are in StoreResponse model. Null when no Stripe subscription exists."
+    },
+    "stripe_bug_fix": {
+      "issue": "Stores with non-email usernames couldn't create Stripe subscriptions",
+      "fix": "get_or_create_stripe_customer now validates email and falls back to store contact email",
+      "status": "VERIFIED - prueba_2_admin checkout works without email validation error"
+    },
+    "dashboard_regression": {
+      "endpoint": "GET /api/dashboard",
+      "status": "PASSING"
+    }
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_admin_features_iter56.py",
+    "/app/test_reports/pytest/pytest_admin_iter56.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_admin_features_iter56.py"
+  ],
+  "success_rate": {
+    "backend": "100% (10/10 passed)",
+    "frontend": "100% (all checks passed)"
+  },
+  "test_credentials": {
+    "super_admin": {"username": "admin_master", "password": "admin123"},
+    "admin": {"username": "admin@test.com", "password": "admin123"},
+    "prueba2_admin": {"username": "prueba_2_admin", "password": "admin123"}
+  },
+  "seed_data_creation": "Temporarily added plan_expires_at to EL ENEBRO store to verify renewal date display, then cleaned up",
+  "retest_needed": false,
+  "main_agent_can_self_test": false,
+  "context_for_next_testing_agent": "Super admin features fully tested. Fiscal data endpoints (GET/PUT /api/admin/fiscal-data), payments history (/api/admin/payments), and subscription renewal date in store cards all working. Stores without Stripe subscriptions won't show renewal dates (expected). prueba_2_admin can create checkout sessions despite non-email username.",
+  "notes": "Renewal date only displays when store has active Stripe subscription (plan_expires_at field populated). Current test stores don't have subscriptions via Stripe checkout, so they don't show renewal dates. This is expected behavior."
+}
