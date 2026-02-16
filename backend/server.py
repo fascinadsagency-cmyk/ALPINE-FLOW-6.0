@@ -7031,7 +7031,10 @@ async def get_dashboard(current_user: CurrentUser = Depends(get_current_user)):
             "$match": {
                 **current_user.get_store_filter(),
                 "$expr": {
-                    "$gte": ["$days_used", "$maintenance_interval"]
+                    "$and": [
+                        {"$gt": ["$maintenance_interval", 0]},
+                        {"$gte": ["$days_used", "$maintenance_interval"]}
+                    ]
                 },
                 "status": {"$in": ["available", "rented"]}
             }
