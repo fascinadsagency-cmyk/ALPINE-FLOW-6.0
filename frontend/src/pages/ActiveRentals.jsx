@@ -4124,9 +4124,9 @@ export default function ActiveRentals() {
           {/* Success State */}
           {changeComplete && (
             <div className="py-8 text-center">
-              <CheckCircle className={`h-16 w-16 mx-auto mb-4 ${changeDiscountDays > 0 ? 'text-amber-500' : 'text-emerald-500'}`} />
+              <CheckCircle className={`h-16 w-16 mx-auto mb-4 ${changeDiscountDays > 0 && changePaymentMethod === "pending" ? 'text-amber-500' : 'text-emerald-500'}`} />
               <h3 className="text-xl font-semibold text-slate-900 mb-2">
-                {changeDiscountDays > 0 ? '¡Crédito Registrado!' : '¡Cambios Procesados!'}
+                {changeDiscountDays > 0 && changePaymentMethod === "pending" ? '¡Crédito Registrado!' : '¡Cambios Procesados!'}
               </h3>
               <p className="text-slate-600 mb-4">
                 {changeItems.filter(i => i.isSwapping).length > 0 && 
@@ -4134,13 +4134,23 @@ export default function ActiveRentals() {
                 {changeItems.filter(i => i.isSwapping).length > 0 && changeAdjustDate && changeDateDelta !== 0 && ' + '}
                 {changeAdjustDate && changeDateDelta !== 0 && 'ajuste de fecha aplicado'}
               </p>
-              {changeDiscountDays > 0 && (
+              {changeDiscountDays > 0 && changePaymentMethod === "pending" && (
                 <div className="bg-amber-500/10 border border-amber-200 rounded-lg p-4 mb-4 max-w-md mx-auto">
                   <p className="text-amber-800 font-medium">
-                    💳 Crédito pendiente: €{changeRefundAmount.toFixed(2)}
+                    Crédito pendiente: €{changeRefundAmount.toFixed(2)}
                   </p>
                   <p className="text-amber-700 text-sm mt-1">
                     Se abonará automáticamente en la devolución final del equipo.
+                  </p>
+                </div>
+              )}
+              {changeDiscountDays > 0 && changePaymentMethod !== "pending" && (
+                <div className="bg-emerald-500/10 border border-emerald-200 rounded-lg p-4 mb-4 max-w-md mx-auto">
+                  <p className="text-emerald-800 font-medium">
+                    €{changeRefundAmount.toFixed(2)} abonado al cliente
+                  </p>
+                  <p className="text-emerald-700 text-sm mt-1">
+                    Método: {changePaymentMethod === 'cash' ? 'Efectivo' : 'Tarjeta'}
                   </p>
                 </div>
               )}
