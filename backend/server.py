@@ -4995,6 +4995,14 @@ async def modify_rental_duration(rental_id: str, data: ModifyDurationRequest, cu
         # Store chargeable days for reference
         if data.chargable_days is not None:
             update_fields["chargable_days"] = data.chargable_days
+    elif data.discount_days and data.discount_days > 0:
+        # Discount days applied but refund processed immediately (not deferred)
+        update_fields["pending_refund"] = 0  # Ensure no pending refund
+        update_fields["discount_days"] = data.discount_days
+        update_fields["discount_reason"] = f"Ajuste de {data.discount_days} día(s) - abonado inmediatamente"
+        update_fields["discount_date"] = datetime.now(timezone.utc).isoformat()
+        if data.chargable_days is not None:
+            update_fields["chargable_days"] = data.chargable_days
     
     # If 0 days (same day return), mark all items as returned and update inventory
     if data.new_days == 0:
