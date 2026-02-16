@@ -62,6 +62,9 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
   - Extensión de items pendientes con cálculo de tarifas escalonadas (no multiplicación simple)
   - Endpoints: POST /api/rentals/{id}/extend-items, POST /api/rentals/{id}/calculate-extension
   - Devoluciones muestra sección "Ya devueltos" dimmed para items previamente devueltos
+- [x] Bug fix P0 (16/02): Hora de gracia matutina no se respetaba
+  - Frontend: calculateSettlement ahora compara effectiveReturnDate vs endDate (no start+days)
+  - Backend: days_overdue en pending returns ahora aplica grace hour antes de calcular
 
 ## Sistema de Deshacer Devoluciones
 Nueva seccion de seguridad en la pagina de Devoluciones:
