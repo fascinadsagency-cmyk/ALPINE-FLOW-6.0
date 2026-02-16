@@ -763,6 +763,13 @@ export default function ActiveRentals() {
 
   const processExtension = async () => {
     if (!extendRental || !extendPreview) return;
+    
+    // Validate cash session before financial operation
+    if (extendPreview.difference > 0) {
+      const cashOk = await requireCashSession();
+      if (!cashOk) return;
+    }
+    
     setExtendLoading(true);
     try {
       const pendingBarcodes = (extendRental.items || []).filter(i => !i.returned).map(i => i.barcode);
