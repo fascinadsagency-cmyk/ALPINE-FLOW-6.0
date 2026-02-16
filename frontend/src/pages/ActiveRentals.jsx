@@ -912,35 +912,64 @@ export default function ActiveRentals() {
     const typeCounts = {};
     normalizedTypes.forEach(t => { typeCounts[t] = (typeCounts[t] || 0) + 1; });
     
-    // Buscar el pack que coincida
-    for (const pack of addItemsPacks) {
+    const usedTypes = {};
+    const breakdowns = [];
+    
+    // Buscar todos los packs que coincidan (de mayor a menor)
+    const sortedPacks = [...addItemsPacks].sort((a, b) => (b.items?.length || 0) - (a.items?.length || 0));
+    
+    for (const pack of sortedPacks) {
       if (!pack.items || pack.items.length === 0) continue;
       const requiredCounts = {};
       pack.items.forEach(t => { requiredCounts[t.toLowerCase()] = (requiredCounts[t.toLowerCase()] || 0) + 1; });
-      let matches = true;
-      for (const [type, req] of Object.entries(requiredCounts)) {
-        if ((typeCounts[type] || 0) < req) { matches = false; break; }
-      }
-      if (matches) {
-        const getPrice = (d) => {
-          if (!d || d <= 0) return 0;
-          if (d <= 10 && pack[`day_${d}`]) return pack[`day_${d}`];
-          if (d > 10 && pack.day_11_plus) {
-            const base = pack.day_10 || pack.day_9 || pack.day_8 || pack.day_7 || 0;
-            return base + (d - 10) * pack.day_11_plus;
+      
+      // Intentar formar todas las instancias posibles de este pack
+      let canForm = true;
+      while (canForm) {
+        for (const [type, req] of Object.entries(requiredCounts)) {
+          const available = (typeCounts[type] || 0) - (usedTypes[type] || 0);
+          if (available < req) { canForm = false; break; }
+        }
+        if (canForm) {
+          const getPrice = (d) => {
+            if (!d || d <= 0) return 0;
+            if (d <= 10 && pack[`day_${d}`]) return pack[`day_${d}`];
+            if (d > 10 && pack.day_11_plus) {
+              const base = pack.day_10 || pack.day_9 || pack.day_8 || pack.day_7 || 0;
+              return base + (d - 10) * pack.day_11_plus;
+            }
+            return pack.day_1 || 0;
+          };
+          breakdowns.push({
+            packName: pack.name,
+            originalPrice: getPrice(originalDays),
+            newPrice: newDays > 0 ? getPrice(newDays) : 0,
+            originalDays,
+            newDays
+          });
+          for (const [type, req] of Object.entries(requiredCounts)) {
+            usedTypes[type] = (usedTypes[type] || 0) + req;
           }
-          return pack.day_1 || 0;
-        };
-        return {
-          packName: pack.name,
-          originalPrice: getPrice(originalDays),
-          newPrice: newDays > 0 ? getPrice(newDays) : 0,
-          originalDays,
-          newDays
-        };
+        }
       }
     }
-    return null;
+    
+    if (breakdowns.length === 0) return null;
+    
+    // Si solo hay 1 pack, devolver formato simple
+    if (breakdowns.length === 1) return breakdowns[0];
+    
+    // Si hay múltiples, devolver resumen
+    const totalOriginal = breakdowns.reduce((sum, b) => sum + b.originalPrice, 0);
+    const totalNew = breakdowns.reduce((sum, b) => sum + b.newPrice, 0);
+    return {
+      packName: `${breakdowns.length} packs`,
+      packs: breakdowns,
+      originalPrice: totalOriginal,
+      newPrice: totalNew,
+      originalDays,
+      newDays
+    };
   };
 
   const openChangeModal = async (rental) => {
