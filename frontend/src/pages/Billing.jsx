@@ -95,6 +95,7 @@ export default function Billing() {
       ]);
       
       setBillingData(billingRes.data);
+      setBillingLocked(billingRes.data.billing_locked || false);
       setPayments(paymentsRes.data?.payments || paymentsRes.data || []);
       // Merge plan status with subscription data
       setPlanStatus({ ...planRes.data, ...subRes.data });
