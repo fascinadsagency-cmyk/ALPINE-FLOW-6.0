@@ -4218,6 +4218,7 @@ async def process_return(rental_id: str, return_input: ReturnInput, current_user
                 # Mark as fully returned only if all units are returned
                 if new_returned_qty >= total_qty:
                     item["returned"] = True
+                    item["return_date"] = datetime.now(timezone.utc).isoformat()
                     returned_items.append(item)
                 else:
                     # Partial return - item stays in pending
