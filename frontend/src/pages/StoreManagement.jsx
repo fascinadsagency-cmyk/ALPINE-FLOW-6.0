@@ -27,6 +27,17 @@ export default function StoreManagement() {
   const [selectedStore, setSelectedStore] = useState(null);
   const [storeStats, setStoreStats] = useState({});
   const [planLimits, setPlanLimits] = useState({});
+  const [activeTab, setActiveTab] = useState("stores");
+
+  // Fiscal data
+  const [fiscalData, setFiscalData] = useState({});
+  const [savingFiscal, setSavingFiscal] = useState(false);
+
+  // Payments
+  const [allPayments, setAllPayments] = useState([]);
+  const [monthlyStats, setMonthlyStats] = useState([]);
+  const [paymentsSummary, setPaymentsSummary] = useState({});
+  const [loadingPayments, setLoadingPayments] = useState(false);
 
   // New store form
   const [newStore, setNewStore] = useState({
