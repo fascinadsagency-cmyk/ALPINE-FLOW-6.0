@@ -7861,6 +7861,7 @@ async def create_cash_movement(movement: CashMovementCreate, current_user: Curre
     
     doc = {
         "id": movement_id,
+        "store_id": current_user.store_id,
         "operation_number": operation_number,
         "session_id": active_session["id"],
         "movement_type": movement.movement_type,
