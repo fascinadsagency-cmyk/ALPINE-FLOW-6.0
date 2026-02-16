@@ -4235,6 +4235,7 @@ async def process_return(rental_id: str, return_input: ReturnInput, current_user
             else:
                 # REGULAR ITEM: Full return only (no partial)
                 item["returned"] = True
+                item["return_date"] = datetime.now(timezone.utc).isoformat()
                 returned_items.append(item)
                 
                 # Update status and days used
