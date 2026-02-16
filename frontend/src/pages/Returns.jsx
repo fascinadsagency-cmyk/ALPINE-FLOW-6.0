@@ -1823,7 +1823,7 @@ export default function Returns() {
                               toast.info(`${item.item_type || item.brand} desmarcado`);
                             } else {
                               setScannedBarcodes(prev => [...prev, item.barcode]);
-                              toast.success(`${item.item_type || item.brand} marcado ✓`);
+                              toast.success(`${item.item_type || item.brand} marcado`);
                             }
                           }
                           // For partial items, clicking opens quantity controls (handled by UI)
