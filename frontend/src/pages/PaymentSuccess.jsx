@@ -39,7 +39,7 @@ export default function PaymentSuccess() {
     try {
       const token = localStorage.getItem("token");
       const response = await axios.get(
-        `${API}/plan/checkout/status/${sessionId}`,
+        `${API}/subscription/verify/${sessionId}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
