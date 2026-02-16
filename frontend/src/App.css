@@ -177,7 +177,7 @@ input, select, textarea, button, [tabindex], a {
         width: 80mm !important;
         max-width: 80mm !important;
         margin: 0 !important;
-        padding: 2mm !important;
+        padding: 0mm 1mm !important;
     }
     
     /* Forzar ancho del contenedor del ticket */
