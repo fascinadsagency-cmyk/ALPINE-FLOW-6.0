@@ -10687,7 +10687,14 @@ logger = logging.getLogger(__name__)
 
 @app.on_event("startup")
 async def startup_db_indexes():
-    """Create database indexes for performance optimization"""
+    """Create database indexes and sync Stripe products"""
+    try:
+        # Sync Stripe products and prices on startup
+        await stripe_billing.sync_products_and_prices(db)
+        logger.info("Stripe products synced on startup")
+    except Exception as e:
+        logger.warning(f"Stripe sync skipped: {e}")
+    
     try:
         # Customer indexes for fast search and filtering (multi-tenant aware)
         # Note: DNI uniqueness is enforced per store via unique_dni_per_store index
