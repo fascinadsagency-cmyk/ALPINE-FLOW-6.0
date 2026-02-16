@@ -5333,7 +5333,9 @@ async def calculate_extension_price(rental_id: str, data: ExtendItemsRequest, cu
         "price_new_days": price_new,
         "difference": round(price_new - price_old, 2),
         "current_total": rental["total_amount"],
-        "new_total": round(rental["total_amount"] + (price_new - price_old), 2)
+        "new_total": round(rental["total_amount"] + (price_new - price_old), 2),
+        "active_items": len(active_item_types),
+        "total_items": len(rental["items"])
     }
 
 
