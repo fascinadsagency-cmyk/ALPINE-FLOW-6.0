@@ -5533,6 +5533,16 @@ async def process_refund(rental_id: str, refund: RefundRequest, current_user: Cu
     if refund.refund_amount > rental["paid_amount"]:
         raise HTTPException(status_code=400, detail="El reembolso no puede superar el importe pagado")
     
+    # Validate active cash session FIRST (before any data changes)
+    date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    active_session = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date, "status": "open"}})
+    
+    if not active_session:
+        raise HTTPException(
+            status_code=400,
+            detail="No hay sesión de caja activa. Abre la caja primero desde 'Gestión de Caja'."
+        )
+    
     # Get customer info
     customer = await db.customers.find_one({**current_user.get_store_filter(), **{"id": rental["customer_id"]}}, {"_id": 0})
     customer_name = customer["name"] if customer else rental.get("customer_name", "Cliente")
@@ -5561,16 +5571,6 @@ async def process_refund(rental_id: str, refund: RefundRequest, current_user: Cu
             }
         }
     )
-    
-    # Validate active cash session FIRST
-    date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    active_session = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date, "status": "open"}})
-    
-    if not active_session:
-        raise HTTPException(
-            status_code=400,
-            detail="No hay sesión de caja activa. Abre la caja primero desde 'Gestión de Caja'."
-        )
     
     # Create NEGATIVE cash movement (refund)
     refund_movement_id = str(uuid.uuid4())
