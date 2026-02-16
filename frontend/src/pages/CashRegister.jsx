@@ -388,36 +388,8 @@ export default function CashRegister() {
   };
 
   const reprintHistoryTicket = async (movement) => {
-    try {
-      // Get settings for ticket
-      const settings = getStoredSettings();
-      
-      // Prepare ticket data
-      const ticketData = {
-        type: movement.type === 'income' ? 'sale' : 'refund',
-        operationNumber: movement.operation_number || `M-${movement.id?.substring(0,8)}`,
-        date: movement.created_at,
-        customerName: movement.customer_name || 'Cliente',
-        customerDni: movement.customer_dni || '-',
-        items: movement.items || [{ 
-          name: movement.concept || movement.description || 'Movimiento',
-          subtotal: movement.amount,
-          days: 1
-        }],
-        subtotal: movement.amount,
-        total: movement.amount,
-        paymentMethod: movement.payment_method,
-        paidAmount: movement.amount,
-        notes: movement.notes,
-        isReprint: true
-      };
-      
-      await printTicket(ticketData, settings);
-      toast.success("Ticket reimpreso correctamente");
-    } catch (error) {
-      console.error("Error reprinting ticket:", error);
-      toast.error("Error al reimprimir ticket");
-    }
+    // Reutilizar la misma lógica que printMovementTicket para consistencia total
+    await printMovementTicket(movement);
   };
 
   const createMovement = async () => {
