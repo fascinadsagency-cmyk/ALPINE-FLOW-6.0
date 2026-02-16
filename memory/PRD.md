@@ -55,6 +55,13 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
 - [x] Nueva funcionalidad (15/02): Hora de gracia para devoluciones matutinas (configurable por tienda, defecto 10:00)
 - [x] Bug fix (15/02): Traduccion completa del Dashboard (todas las cadenas de texto ahora usan el sistema i18n)
 - [x] Bug fix P0 (15/02): Aislamiento de datos del super_admin - admin_master ahora asociado a "Gestión Central Pruebas" (store_id=4), no ve datos de EL ENEBRO
+- [x] Feature P0 (16/02): Escenario "Familia Fragmentada" - Devoluciones parciales con persistencia en Alquileres Activos
+  - Estado híbrido: partial/active/completed basado en agregación de items
+  - Badge "Parcialmente Devuelto" con contador X/Y artículos
+  - Popover muestra estado individual por item (Devuelto/Alquilado)
+  - Extensión de items pendientes con cálculo de tarifas escalonadas (no multiplicación simple)
+  - Endpoints: POST /api/rentals/{id}/extend-items, POST /api/rentals/{id}/calculate-extension
+  - Devoluciones muestra sección "Ya devueltos" dimmed para items previamente devueltos
 
 ## Sistema de Deshacer Devoluciones
 Nueva seccion de seguridad en la pagina de Devoluciones:
