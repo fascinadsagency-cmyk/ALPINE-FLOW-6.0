@@ -4327,6 +4327,9 @@ async def process_return(rental_id: str, return_input: ReturnInput, current_user
     # Add actual_return_date when fully returned
     if new_status == "returned":
         update_fields["actual_return_date"] = datetime.now(timezone.utc).isoformat()
+        # Clear pending_refund (credit already applied in settlement)
+        if rental.get("pending_refund", 0) > 0:
+            update_fields["pending_refund"] = 0
     
     # ============ GESTIÓN DE DEPÓSITO ============
     deposit_amount = rental.get("deposit", 0)
