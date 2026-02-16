@@ -9532,6 +9532,198 @@ async def upgrade_plan(
     }
 
 
+# ==================== STRIPE BILLING / SUBSCRIPTIONS ====================
+
+class SubscriptionCheckoutRequest(BaseModel):
+    plan_type: str
+    origin_url: str
+
+class SubscriptionUpgradeRequest(BaseModel):
+    new_plan_type: str
+
+@api_router.post("/subscription/checkout")
+async def create_subscription_checkout(
+    request: SubscriptionCheckoutRequest,
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """Create a Stripe Checkout Session in subscription mode with 21% IVA."""
+    if request.plan_type not in ["basic", "pro", "enterprise"]:
+        raise HTTPException(status_code=400, detail="Plan inválido")
+
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    store_name = store.get("name", "") if store else ""
+
+    # Validate limits before checkout
+    plan_info = PLAN_LIMITS[request.plan_type]
+    store_filter = current_user.get_store_filter()
+    current_items = await db.items.count_documents(store_filter)
+    current_customers = await db.customers.count_documents(store_filter)
+
+    errors = []
+    if plan_info["max_items"] != 999999 and current_items > plan_info["max_items"]:
+        errors.append(f"Tu inventario ({current_items}) supera el límite del plan ({plan_info['max_items']})")
+    if plan_info["max_customers"] != 999999 and current_customers > plan_info["max_customers"]:
+        errors.append(f"Tus clientes ({current_customers}) superan el límite del plan ({plan_info['max_customers']})")
+    if errors:
+        raise HTTPException(status_code=400, detail={"message": "Datos superan límites", "errors": errors})
+
+    try:
+        result = await stripe_billing.create_subscription_checkout(
+            db,
+            current_user.store_id,
+            request.plan_type,
+            current_user.username,
+            store_name,
+            request.origin_url,
+        )
+
+        # Record pending transaction
+        await db.payment_transactions.insert_one({
+            "id": str(uuid.uuid4()),
+            "session_id": result["session_id"],
+            "store_id": current_user.store_id,
+            "user_id": current_user.user_id,
+            "username": current_user.username,
+            "plan_type": request.plan_type,
+            "plan_name": plan_info["name"],
+            "amount": float(plan_info["price"]),
+            "iva_rate": stripe_billing.IVA_RATE,
+            "currency": "EUR",
+            "payment_status": "pending",
+            "type": "subscription",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+
+        return result
+    except Exception as e:
+        logger.error(f"Subscription checkout error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/subscription/verify/{session_id}")
+async def verify_subscription_checkout(
+    session_id: str,
+    current_user: CurrentUser = Depends(get_current_user)
+):
+    """Verify a subscription checkout session and activate the plan."""
+    try:
+        result = await stripe_billing.verify_checkout_session(db, session_id)
+
+        # Update transaction record
+        if result.get("payment_status") == "paid":
+            await db.payment_transactions.update_one(
+                {"session_id": session_id},
+                {"$set": {
+                    "payment_status": "paid",
+                    "paid_at": datetime.now(timezone.utc).isoformat(),
+                    "stripe_subscription_id": result.get("subscription_id"),
+                }}
+            )
+
+        return result
+    except Exception as e:
+        logger.error(f"Subscription verify error: {e}")
+        return {"status": "pending", "payment_status": "pending", "message": "Verificando..."}
+
+
+@api_router.post("/subscription/upgrade")
+async def upgrade_subscription(
+    request: SubscriptionUpgradeRequest,
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """Upgrade subscription with automatic Stripe proration."""
+    if request.new_plan_type not in ["basic", "pro", "enterprise"]:
+        raise HTTPException(status_code=400, detail="Plan inválido")
+
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    current_plan = store.get("plan_type", "trial") if store else "trial"
+
+    if current_plan == request.new_plan_type:
+        raise HTTPException(status_code=400, detail="Ya estás en este plan")
+
+    # Validate limits for the new plan
+    plan_info = PLAN_LIMITS[request.new_plan_type]
+    store_filter = current_user.get_store_filter()
+    current_items = await db.items.count_documents(store_filter)
+    current_customers = await db.customers.count_documents(store_filter)
+
+    errors = []
+    if plan_info["max_items"] != 999999 and current_items > plan_info["max_items"]:
+        errors.append(f"Tu inventario ({current_items}) supera el límite del plan ({plan_info['max_items']})")
+    if plan_info["max_customers"] != 999999 and current_customers > plan_info["max_customers"]:
+        errors.append(f"Tus clientes ({current_customers}) superan el límite del plan ({plan_info['max_customers']})")
+    if errors:
+        raise HTTPException(status_code=400, detail={"message": "Datos superan límites", "errors": errors})
+
+    try:
+        result = await stripe_billing.upgrade_subscription(db, current_user.store_id, request.new_plan_type)
+        return {
+            "success": True,
+            "message": f"Plan actualizado a {plan_info['name']}. Prorrateo aplicado automáticamente.",
+            **result,
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Upgrade error: {e}")
+        raise HTTPException(status_code=500, detail=f"Error al actualizar: {str(e)}")
+
+
+@api_router.post("/subscription/cancel")
+async def cancel_subscription_endpoint(
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """Cancel subscription at end of billing period."""
+    try:
+        result = await stripe_billing.cancel_subscription(db, current_user.store_id)
+        return {
+            "success": True,
+            "message": "Suscripción cancelada. Seguirá activa hasta el fin del periodo.",
+            **result,
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Cancel error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/subscription/status")
+async def get_subscription_status(
+    current_user: CurrentUser = Depends(get_current_user)
+):
+    """Get current subscription status from Stripe."""
+    try:
+        result = await stripe_billing.get_subscription_status(db, current_user.store_id)
+        # Add billing config info for frontend display
+        config = await stripe_billing.get_billing_config(db)
+        if config:
+            result["plans_config"] = {
+                k: {"base_price": v["base_price"]}
+                for k, v in config.get("plans", {}).items()
+            }
+            result["iva_rate"] = stripe_billing.IVA_RATE
+        return result
+    except Exception as e:
+        logger.error(f"Subscription status error: {e}")
+        return {"has_subscription": False, "plan_type": "trial", "status": "unknown"}
+
+
+@api_router.post("/webhook/stripe-billing")
+async def stripe_billing_webhook(request: Request):
+    """Handle Stripe webhook events for subscriptions."""
+    stripe_billing.init_stripe()
+    body = await request.body()
+    sig = request.headers.get("Stripe-Signature", "")
+
+    try:
+        result = await stripe_billing.handle_webhook_event(db, body, sig)
+        return result
+    except Exception as e:
+        logger.error(f"Billing webhook error: {e}")
+        return {"status": "error", "message": str(e)}
+
+
 # ==================== BILLING ROUTES (ADMIN ONLY) ====================
 
 # Platform fiscal data (AlpineFlow SaaS)
