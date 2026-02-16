@@ -9900,6 +9900,35 @@ async def send_trial_reminders(current_user: CurrentUser = Depends(require_super
     return result
 
 
+@api_router.post("/admin/email-templates/{alias}/upload-logo")
+async def upload_template_logo(
+    alias: str,
+    logo: UploadFile = File(...),
+    current_user: CurrentUser = Depends(require_super_admin)
+):
+    """Upload a header logo for an email template."""
+    if not logo.content_type or not logo.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Solo se permiten imagenes (JPG/PNG)")
+
+    import base64
+    content = await logo.read()
+    if len(content) > 2 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="La imagen no puede superar 2MB")
+
+    b64 = base64.b64encode(content).decode("utf-8")
+    data_uri = f"data:{logo.content_type};base64,{b64}"
+
+    result = await db.email_templates.update_one(
+        {"alias": alias},
+        {"$set": {"header_logo": data_uri, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Template no encontrada")
+
+    return {"success": True, "logo_url": data_uri}
+
+
+
 
 # ==================== SUPER ADMIN: ALL PAYMENTS + STATS ====================
 
