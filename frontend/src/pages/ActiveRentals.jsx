@@ -1725,7 +1725,24 @@ export default function ActiveRentals() {
     if (!swapRental || !oldItem || !newItem) return;
 
     try {
-      // Get tariffs to calculate proper prices
+      // CRITICAL: Same item type = technical swap (size change, defect, etc.) = NO charge
+      const oldType = oldItem.item_type?.toLowerCase()?.trim();
+      const newType = newItem.item_type?.toLowerCase()?.trim();
+      
+      if (oldType === newType) {
+        console.log(`[Swap] Same type detected: "${oldType}" - Delta: €0.00 (free swap)`);
+        setSwapDelta({
+          oldPrice: 0,
+          newPrice: 0,
+          delta: 0,
+          days: parseInt(swapNewDays) || swapDaysRemaining,
+          isEqual: true
+        });
+        setCombinedDelta(dateDelta);
+        return;
+      }
+
+      // Different types - calculate price difference using tariffs
       const tariffsRes = await axios.get(`${API}/tariffs`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
@@ -1733,13 +1750,13 @@ export default function ActiveRentals() {
 
       const days = parseInt(swapNewDays) || swapDaysRemaining;
 
-      // Get price for old item (value not used = remaining value)
-      const oldTariff = tariffs.find(t => t.item_type?.toLowerCase() === oldItem.item_type?.toLowerCase());
+      // Get price for old item
+      const oldTariff = tariffs.find(t => t.item_type?.toLowerCase() === oldType);
       const oldDayField = days <= 10 ? `day_${days}` : 'day_11_plus';
       const oldPriceForDays = oldTariff?.[oldDayField] || oldItem.unit_price || 0;
 
       // Get price for new item
-      const newTariff = tariffs.find(t => t.item_type?.toLowerCase() === newItem.item_type?.toLowerCase());
+      const newTariff = tariffs.find(t => t.item_type?.toLowerCase() === newType);
       const newDayField = days <= 10 ? `day_${days}` : 'day_11_plus';
       const newPriceForDays = newTariff?.[newDayField] || newItem.rental_price || 0;
 
