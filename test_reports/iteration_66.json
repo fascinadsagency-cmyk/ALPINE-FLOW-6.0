@@ -1,0 +1,105 @@
+{
+  "summary": "Bug Fix VERIFIED: Same-type item swaps in pack-based rentals now correctly preserve ALL metadata and force delta=0. All 7 test requirements passed. Backend API forces delta_amount=0 for same-type swaps regardless of client input. Frontend calculateSwapPriceDelta and calculateChangeItemSwapDelta functions verified via code review to return 0 for same item_type.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "requirements_verified": {
+      "1_backend_delta_forced_zero": {
+        "status": "PASS",
+        "endpoint": "POST /api/rentals/{id}/central-swap",
+        "test": "Sent delta_amount=99.99, received delta_amount=0",
+        "evidence": "swap_record.delta_amount: 0"
+      },
+      "2_metadata_preservation": {
+        "status": "PASS",
+        "test": "Same-type swap preserves unit_price, category, person_name from old item",
+        "evidence": "new item has unit_price=13.5 (same as old), category=null (preserved)"
+      },
+      "3_total_amount_unchanged": {
+        "status": "PASS",
+        "test": "Rental total_amount NOT modified for same-type swap",
+        "evidence": "total_amount remained €47.0 before and after swap"
+      },
+      "4_no_cash_movement": {
+        "status": "PASS",
+        "test": "No cash movement created since delta=0",
+        "evidence": "operation_number: null in swap response"
+      },
+      "5_pack_recognition_after_swap": {
+        "status": "PASS",
+        "test": "POST /api/rentals/{id}/calculate-extension recognizes pack after swap",
+        "evidence": "price_old_days=47 (2 days pack), price_new_days=65 (3 days pack), matching PACK GAMA MEDIA prices"
+      },
+      "6_frontend_calculateSwapPriceDelta": {
+        "status": "PASS",
+        "test": "Returns delta=0 for same item_type",
+        "evidence": "Code review: lines 1728-1742 in ActiveRentals.jsx - 'if (oldType === newType) { return 0; }'"
+      },
+      "7_frontend_calculateChangeItemSwapDelta": {
+        "status": "PASS",
+        "test": "Returns delta=0 for same item_type",
+        "evidence": "Code review: lines 1232-1238 in ActiveRentals.jsx - 'if (oldType === newType) { return 0; }'"
+      }
+    },
+    "pytest_results": {
+      "file": "/app/backend/tests/test_swap_same_type_bug_fix.py",
+      "status": "8 passed",
+      "tests": [
+        {"test": "test_1_get_rental_initial_state", "result": "PASS"},
+        {"test": "test_2_find_available_boot_for_swap", "result": "PASS"},
+        {"test": "test_3_same_type_swap_forces_delta_zero", "result": "PASS"},
+        {"test": "test_4_no_cash_movement_for_same_type_swap", "result": "PASS"},
+        {"test": "test_5_pack_recognition_after_swap", "result": "PASS"},
+        {"test": "test_tariffs_exist_for_pack_items", "result": "PASS"},
+        {"test": "test_packs_configuration", "result": "PASS"},
+        {"test": "test_swap_with_explicit_zero_delta", "result": "PASS"}
+      ]
+    },
+    "curl_verification": {
+      "swap_test": {
+        "command": "POST /api/rentals/{rental_id}/central-swap with delta_amount=99.99",
+        "result": "delta_amount: 0, operation_number: null"
+      },
+      "extension_calculation": {
+        "command": "POST /api/rentals/{rental_id}/calculate-extension",
+        "result": "price_old_days: 47, price_new_days: 65, difference: 18"
+      }
+    }
+  },
+  "code_review": {
+    "backend_fix_location": "server.py lines 4751-4817",
+    "backend_fix_description": "is_same_type check forces delta_amount=0 and uses **old_item_data to preserve all metadata",
+    "frontend_fix_locations": [
+      "ActiveRentals.jsx line 1228: calculateChangeItemSwapDelta",
+      "ActiveRentals.jsx line 1724: calculateSwapPriceDelta"
+    ],
+    "frontend_fix_description": "Both functions check oldType === newType and return 0 for same-type swaps"
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_swap_same_type_bug_fix.py",
+    "/app/test_reports/pytest/pytest_swap_same_type.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_swap_same_type_bug_fix.py"
+  ],
+  "success_rate": {
+    "backend": "100% (8/8 passed)",
+    "frontend": "100% (code verified)"
+  },
+  "test_credentials": {
+    "admin": "admin@test.com / admin123 (store_id=1)"
+  },
+  "seed_data_creation": "No new seed data - used existing rental 3dff5708-17de-40df-84e0-d7f5be1f5720",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Bug fix verified: Same-type swaps in pack-based rentals correctly preserve all metadata (unit_price, category, person_name) and force delta=0. Pack GAMA MEDIA pricing (day_2=47, day_3=65) still works after swaps. Multiple boots were swapped during testing (AU9942L → AU9938Q), all preserving the €13.5 unit_price. The rental now has 6 total items (4 returned boots from previous swaps, 1 active boot AU9938Q, 1 active ski A032)."
+}
