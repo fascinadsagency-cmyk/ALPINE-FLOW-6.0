@@ -11532,6 +11532,25 @@ async def _daily_trial_reminder_cron():
             logger.error(f"Trial reminder cron error: {e}")
         await asyncio.sleep(86400)  # 24 hours
 
+async def _midnight_auto_close_cron():
+    """Background task that auto-closes stale cash sessions at midnight UTC."""
+    # Calculate seconds until next midnight UTC
+    now = datetime.now(timezone.utc)
+    tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=10, microsecond=0)
+    initial_delay = (tomorrow - now).total_seconds()
+    
+    logger.info(f"Midnight auto-close cron: first run in {initial_delay:.0f}s")
+    await asyncio.sleep(initial_delay)
+    
+    while True:
+        try:
+            logger.info("Running midnight auto-close of stale cash sessions...")
+            closed = await auto_close_stale_sessions()
+            logger.info(f"Midnight auto-close: {closed} sessions closed")
+        except Exception as e:
+            logger.error(f"Midnight auto-close cron error: {e}")
+        await asyncio.sleep(86400)  # 24 hours
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
