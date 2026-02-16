@@ -8289,6 +8289,7 @@ async def close_cash_register(closing: CashClosingCreate, current_user: CurrentU
     closing_id = str(uuid.uuid4())
     closing_doc = {
         "id": closing_id,
+        "store_id": active_session.get("store_id"),
         "date": closing.date,
         "session_id": active_session["id"],
         "opening_balance": opening_balance,
