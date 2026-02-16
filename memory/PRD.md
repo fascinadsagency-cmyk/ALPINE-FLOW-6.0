@@ -140,6 +140,11 @@ Configuracion por tienda de la hora limite para devolver sin recargo al dia sigu
 - [x] Hooks automáticos: email de bienvenida al registrarse, invoice_paid y payment_failed en Stripe webhooks
 - [x] Plantilla trial_ending_reminder + cron diario automático + trigger manual para super_admin
 - [x] Verificado con testing agent: 100% tests pasados (iteration_59.json)
+- [x] Blindaje facturación (16/02): Stripe Checkout con tax_id_collection, billing_address_collection, customer_update
+- [x] Webhook sincroniza datos fiscales de Stripe Customer → stores + billing_locked=true
+- [x] Backend rechaza PUT /billing/data con 403 si billing_locked=true
+- [x] Frontend: inputs disabled + mensaje candado cuando billing_locked=true
+- [x] Verificado con testing agent: 100% tests pasados (iteration_60.json)
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
