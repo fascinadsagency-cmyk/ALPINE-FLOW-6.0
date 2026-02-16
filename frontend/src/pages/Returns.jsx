@@ -749,18 +749,35 @@ export default function Returns() {
     today.setHours(0, 0, 0, 0);
     startDate.setHours(0, 0, 0, 0);
     
+    // Parse end_date del alquiler
+    const endDate = new Date(rental.end_date);
+    endDate.setHours(0, 0, 0, 0);
+    
     // Si estamos antes de la hora de gracia, el día de hoy no cuenta como extra
     const [graceH, graceM] = graceHour.split(':').map(Number);
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
     const graceMinutes = graceH * 60 + (graceM || 0);
-    const effectiveToday = new Date(today);
+    const effectiveReturnDate = new Date(today);
     if (currentMinutes < graceMinutes) {
-      effectiveToday.setDate(effectiveToday.getDate() - 1);
+      effectiveReturnDate.setDate(effectiveReturnDate.getDate() - 1);
     }
     
     const msPerDay = 24 * 60 * 60 * 1000;
-    const daysUsed = Math.max(1, Math.ceil((effectiveToday - startDate) / msPerDay) + 1);
     const daysPaid = rental.days || 1;
+    
+    // Calcular días usados comparando contra end_date (no contra start+days)
+    // Esto maneja correctamente extensiones previas y datos inconsistentes
+    const daysAfterEnd = Math.max(0, Math.ceil((effectiveReturnDate - endDate) / msPerDay));
+    let daysUsed;
+    
+    if (daysAfterEnd > 0) {
+      // DEVOLUCIÓN TARDÍA: daysPaid + días extra después de end_date
+      daysUsed = daysPaid + daysAfterEnd;
+    } else {
+      // EN FECHA O ANTICIPADA: contar desde start, pero nunca más que daysPaid
+      const daysFromStart = Math.max(1, Math.ceil((effectiveReturnDate - startDate) / msPerDay) + 1);
+      daysUsed = Math.min(daysFromStart, daysPaid);
+    }
     
     // Tipos de items del alquiler (no devueltos)
     const allPendingItems = rental.items.filter(i => !i.returned);
