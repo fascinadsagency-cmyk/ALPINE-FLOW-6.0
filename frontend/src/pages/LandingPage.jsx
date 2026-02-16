@@ -350,9 +350,10 @@ export default function LandingPage() {
               </div>
 
               <Button 
-                onClick={() => navigate("/register")} 
+                onClick={() => navigate("/register?plan=basic")} 
                 variant="outline" 
                 className="w-full mb-8 font-bold border-2 border-black text-black hover:bg-black hover:text-white rounded-full py-6"
+                data-testid="basic-plan-cta"
               >
                 CONTRATAR
               </Button>
@@ -478,7 +479,7 @@ export default function LandingPage() {
               </div>
 
               <Button 
-                onClick={() => navigate("/register")} 
+                onClick={() => navigate("/register?plan=enterprise")} 
                 variant="outline" 
                 className="w-full mb-8 font-bold border-2 border-black text-black hover:bg-black hover:text-white rounded-full py-6"
                 data-testid="enterprise-plan-cta"
