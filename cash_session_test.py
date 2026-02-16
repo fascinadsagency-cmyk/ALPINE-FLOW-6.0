@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 import sys
 
 # Configuration
-BACKEND_URL = "https://pricing-update-9.preview.emergentagent.com/api"
+BACKEND_URL = "https://payment-options-ui-1.preview.emergentagent.com/api"
 TEST_DATE = "2026-01-29"
 
 class CashSessionTester:

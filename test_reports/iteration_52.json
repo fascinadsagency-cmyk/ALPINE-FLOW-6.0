@@ -91,6 +91,6 @@
   "test_environment": {
     "server_time": "~09:20 UTC",
     "test_date": "2026-02-16",
-    "api_url": "https://pricing-update-9.preview.emergentagent.com"
+    "api_url": "https://payment-options-ui-1.preview.emergentagent.com"
   }
 }

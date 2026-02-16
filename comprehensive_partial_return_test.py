@@ -13,7 +13,7 @@ import sys
 import uuid
 
 # Configuration
-BACKEND_URL = "https://pricing-update-9.preview.emergentagent.com/api"
+BACKEND_URL = "https://payment-options-ui-1.preview.emergentagent.com/api"
 TEST_USER = "testcaja"
 TEST_PASSWORD = "test1234"
 

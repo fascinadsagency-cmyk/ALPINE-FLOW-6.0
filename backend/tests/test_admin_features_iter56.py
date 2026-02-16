@@ -223,7 +223,7 @@ class TestSubscriptionCheckoutBugFix:
             f"{BASE_URL}/api/subscription/checkout",
             json={
                 "plan_type": "basic",
-                "origin_url": "https://pricing-update-9.preview.emergentagent.com"
+                "origin_url": "https://payment-options-ui-1.preview.emergentagent.com"
             },
             headers={"Authorization": f"Bearer {token}"}
         )
