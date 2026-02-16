@@ -753,29 +753,34 @@ export default function Returns() {
     const endDate = new Date(rental.end_date);
     endDate.setHours(0, 0, 0, 0);
     
-    // Si estamos antes de la hora de gracia, el día de hoy no cuenta como extra
+    // Hora de gracia: se aplica como descuento a días de RETRASO, no ajustando la fecha
     const [graceH, graceM] = graceHour.split(':').map(Number);
     const currentMinutes = now.getHours() * 60 + now.getMinutes();
     const graceMinutes = graceH * 60 + (graceM || 0);
-    const effectiveReturnDate = new Date(today);
-    if (currentMinutes < graceMinutes) {
-      effectiveReturnDate.setDate(effectiveReturnDate.getDate() - 1);
-    }
+    const isBeforeGrace = currentMinutes < graceMinutes;
     
     const msPerDay = 24 * 60 * 60 * 1000;
     const daysPaid = rental.days || 1;
     
-    // Calcular días usados comparando contra end_date (no contra start+days)
-    // Esto maneja correctamente extensiones previas y datos inconsistentes
-    const daysAfterEnd = Math.max(0, Math.ceil((effectiveReturnDate - endDate) / msPerDay));
-    let daysUsed;
+    // Paso 1: Calcular días de retraso BRUTOS (hoy vs endDate, sin gracia)
+    const rawDaysOverdue = Math.max(0, Math.ceil((today - endDate) / msPerDay));
     
-    if (daysAfterEnd > 0) {
-      // DEVOLUCIÓN TARDÍA: daysPaid + días extra después de end_date
-      daysUsed = daysPaid + daysAfterEnd;
+    // Paso 2: Aplicar hora de gracia al retraso (no a la fecha)
+    // Si estamos antes de la hora de gracia, descontar 1 día de retraso
+    let daysOverdue = rawDaysOverdue;
+    if (isBeforeGrace && rawDaysOverdue > 0) {
+      daysOverdue = rawDaysOverdue - 1;
+    }
+    daysOverdue = Math.max(0, daysOverdue);
+    
+    // Paso 3: Calcular días usados
+    let daysUsed;
+    if (daysOverdue > 0) {
+      // DEVOLUCIÓN TARDÍA: daysPaid + días extra de retraso
+      daysUsed = daysPaid + daysOverdue;
     } else {
-      // EN FECHA O ANTICIPADA: contar desde start, pero nunca más que daysPaid
-      const daysFromStart = Math.max(1, Math.ceil((effectiveReturnDate - startDate) / msPerDay) + 1);
+      // EN FECHA O ANTICIPADA: contar desde start usando fecha actual
+      const daysFromStart = Math.max(1, Math.ceil((today - startDate) / msPerDay) + 1);
       daysUsed = Math.min(daysFromStart, daysPaid);
     }
     
