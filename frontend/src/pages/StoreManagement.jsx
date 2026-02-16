@@ -52,6 +52,8 @@ export default function StoreManagement() {
   const [testEmail, setTestEmail] = useState("");
   const [sendingTest, setSendingTest] = useState(false);
   const [emailLogs, setEmailLogs] = useState([]);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [templateLogo, setTemplateLogo] = useState(null);
 
   // New store form
   const [newStore, setNewStore] = useState({
