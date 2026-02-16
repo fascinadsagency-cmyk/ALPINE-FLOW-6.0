@@ -4181,8 +4181,11 @@ export default function ActiveRentals() {
                   ) : (
                     <Zap className="h-4 w-4 mr-2" />
                   )}
-                  {changeDiscountDays > 0 ? `Registrar Crédito €${changeRefundAmount.toFixed(2)}` :
-                   changeTotalDelta > 0 ? `Cobrar €${changeTotalDelta.toFixed(2)}` :
+                  {changeDiscountDays > 0 && changePaymentMethod === "pending" 
+                    ? `Registrar Crédito €${changeRefundAmount.toFixed(2)}` 
+                    : changeDiscountDays > 0 
+                    ? `Abonar €${changeRefundAmount.toFixed(2)}` 
+                    : changeTotalDelta > 0 ? `Cobrar €${changeTotalDelta.toFixed(2)}` :
                    changeTotalDelta < 0 ? `Abonar €${Math.abs(changeTotalDelta).toFixed(2)}` :
                    'Confirmar Cambio'}
                 </Button>
