@@ -101,6 +101,13 @@ Configuracion por tienda de la hora limite para devolver sin recargo al dia sigu
   - Causa raíz: Dashboard query usaba `$gte: [$days_used, $maintenance_interval]` sin verificar `maintenance_interval > 0`. Items sin esos campos (null >= null = true en MongoDB) se incluían erróneamente como "necesitan mantenimiento"
   - Solución: Añadido `$gt: [$maintenance_interval, 0]` a la consulta del dashboard (misma condición que usa el endpoint fleet)
   - Verificado con 12 tests backend (iteration_53.json)
+- [x] Tickets: Contador atómico por tienda (16/02)
+  - `get_next_operation_number(store_id)` usa `find_one_and_update` + `$inc` atómico de MongoDB
+  - Contador independiente por tienda: clave `operation_number_store_{store_id}` en colección `counters`
+  - Eliminados todos los fallbacks de generación de nº ticket en frontend (Date.now())
+  - CSS @media print: reducido padding para eliminar espacio en blanco superior del ticket
+  - Reimpresión desde historial de caja unificada con printMovementTicket
+  - Verificado con 11 tests (iteration_54.json) - incluyendo 5 requests paralelos sin duplicados
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
