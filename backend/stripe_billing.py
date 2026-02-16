@@ -326,17 +326,26 @@ async def cancel_subscription(db, store_id):
 
     updated = stripe.Subscription.modify(sub_id, cancel_at_period_end=True)
 
+    period_end = datetime.fromtimestamp(updated.current_period_end, tz=timezone.utc)
+
     await db.stores.update_one(
         {"store_id": store_id},
         {"$set": {"subscription_cancel_at_period_end": True}},
     )
 
+    # Send cancellation confirmation email
+    admin = await db.users.find_one({"store_id": store_id, "role": "admin"})
+    if admin:
+        await email_service.send_email(db, "subscription_cancelled", admin["username"], {
+            "shop_name": store.get("name", ""),
+            "plan_name": store.get("plan_type", "").capitalize(),
+            "access_end_date": period_end.strftime("%d de %B de %Y"),
+        })
+
     return {
         "subscription_id": updated.id,
         "cancel_at_period_end": True,
-        "current_period_end": datetime.fromtimestamp(
-            updated.current_period_end, tz=timezone.utc
-        ).isoformat(),
+        "current_period_end": period_end.isoformat(),
     }
 
 
