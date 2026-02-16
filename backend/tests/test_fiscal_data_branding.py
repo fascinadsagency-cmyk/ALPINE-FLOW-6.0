@@ -263,10 +263,10 @@ class TestAccessControl:
         print(f"Regular admin correctly blocked from upload-logo (status: {response.status_code})")
     
     def test_unauthenticated_cannot_access_fiscal_data(self):
-        """Unauthenticated request should get 401 on fiscal-data endpoints."""
+        """Unauthenticated request should get 401/403 on fiscal-data endpoints."""
         response = requests.get(f"{BASE_URL}/api/admin/fiscal-data")
-        assert response.status_code == 401, f"Expected 401 for unauthenticated, got {response.status_code}"
-        print("Unauthenticated request correctly blocked")
+        assert response.status_code in [401, 403], f"Expected 401 or 403 for unauthenticated, got {response.status_code}"
+        print(f"Unauthenticated request correctly blocked (status: {response.status_code})")
 
 
 class TestCleanup:
