@@ -400,7 +400,9 @@ export default function Billing() {
                             <Button 
                               variant="outline"
                               disabled
-                              className={`w-full font-bold rounded-full py-5 opacity-50`}
+                              className={`w-full font-bold rounded-full py-5 opacity-50 ${
+                                isPro ? 'border-white/30 text-white/50' : ''
+                              }`}
                             >
                               PLAN INFERIOR
                             </Button>
