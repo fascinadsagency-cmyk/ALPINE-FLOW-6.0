@@ -588,7 +588,15 @@ async def register_public(request: PublicRegisterRequest):
     # Generate token
     token = create_token(user_id, email, "admin", next_store_id)
     
-    logger.info(f"New registration: {email} -> store_id={next_store_id} (trial)")
+    # Store selected plan if provided (from landing page CTA)
+    selected_plan = getattr(request, 'selected_plan', None)
+    if selected_plan and selected_plan in ["basic", "pro", "enterprise"]:
+        await db.stores.update_one(
+            {"store_id": next_store_id},
+            {"$set": {"selected_plan": selected_plan}}
+        )
+    
+    logger.info(f"New registration: {email} -> store_id={next_store_id} (trial, selected_plan={selected_plan})")
     
     return {
         "access_token": token,
@@ -600,6 +608,7 @@ async def register_public(request: PublicRegisterRequest):
         "store_id": next_store_id,
         "is_new_store": True,
         "requires_setup": True,
+        "selected_plan": selected_plan,
         "message": "¡Cuenta creada! Bienvenido a tu período de prueba de 15 días."
     }
 

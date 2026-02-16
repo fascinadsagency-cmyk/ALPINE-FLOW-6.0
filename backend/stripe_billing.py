@@ -156,7 +156,7 @@ async def get_or_create_stripe_customer(db, store_id, email, store_name):
     return customer.id
 
 
-async def create_subscription_checkout(db, store_id, plan_type, email, store_name, origin_url):
+async def create_subscription_checkout(db, store_id, plan_type, email, store_name, origin_url, trial_period_days=None):
     """Create a Stripe Checkout Session in subscription mode."""
     if not init_stripe():
         raise ValueError("Stripe not configured")
@@ -175,6 +175,15 @@ async def create_subscription_checkout(db, store_id, plan_type, email, store_nam
     success_url = f"{origin_url}/pago-exitoso?session_id={{CHECKOUT_SESSION_ID}}"
     cancel_url = f"{origin_url}/seleccionar-plan"
 
+    subscription_data = {
+        "metadata": {
+            "store_id": str(store_id),
+            "plan_type": plan_type,
+        }
+    }
+    if trial_period_days and trial_period_days > 0:
+        subscription_data["trial_period_days"] = trial_period_days
+
     session = stripe.checkout.Session.create(
         customer=customer_id,
         payment_method_types=["card"],
@@ -192,12 +201,7 @@ async def create_subscription_checkout(db, store_id, plan_type, email, store_nam
             "store_id": str(store_id),
             "plan_type": plan_type,
         },
-        subscription_data={
-            "metadata": {
-                "store_id": str(store_id),
-                "plan_type": plan_type,
-            }
-        },
+        subscription_data=subscription_data,
     )
 
     return {"checkout_url": session.url, "session_id": session.id}
