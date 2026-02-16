@@ -26,6 +26,7 @@ from reportlab.lib.units import cm, mm
 
 # Stripe Integration
 from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
+import stripe_billing
 
 # Multi-tenant imports
 from multitenant import get_current_user, CurrentUser, require_super_admin, require_admin, create_token as mt_create_token
