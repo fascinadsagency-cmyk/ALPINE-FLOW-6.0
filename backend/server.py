@@ -4203,6 +4203,23 @@ async def process_return(rental_id: str, return_input: ReturnInput, current_user
     if not rental:
         raise HTTPException(status_code=404, detail="Rental not found")
     
+    # PRE-CHECK: Validate cash session BEFORE making changes if deposit settlement is needed
+    deposit_amount = rental.get("deposit", 0)
+    if deposit_amount > 0 and not rental.get("deposit_status"):
+        # Check if this return will complete the rental (all items returned)
+        currently_pending = [i for i in rental["items"] if not i.get("returned", False)]
+        returning_now = [i for i in currently_pending if i["barcode"] in return_input.barcodes]
+        will_complete = len(returning_now) >= len(currently_pending)
+        
+        if will_complete:
+            date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            active_session = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date, "status": "open"}})
+            if not active_session:
+                raise HTTPException(
+                    status_code=400,
+                    detail="No hay sesión de caja activa. Se requiere para procesar el depósito. Abre la caja primero."
+                )
+    
     returned_items = []
     pending_items = []
     days = rental["days"]
