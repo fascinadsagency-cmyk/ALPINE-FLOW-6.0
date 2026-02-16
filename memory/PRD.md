@@ -80,6 +80,13 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
   - Returns.jsx: calculo de liquidacion incluye pending_refund
   - Backend: RentalResponse actualizado con campos de descuento
   - Verificado: 6/6 tests backend + todas las verificaciones UI (iteration_62.json)
+- [x] **Bug fix P0 (16/02): Extension de fecha en entrega parcial**
+  - Corregido: Al ampliar fecha en entrega parcial, incluia items devueltos en el calculo
+  - Ahora solo calcula con items activos (no devueltos) usando tarifas de packs
+  - Backend: calculate-extension y extend-items filtran items devueltos
+  - Frontend: Fallback lineal usa activeItemsCost en vez de paid_amount
+  - UI: Indicador "Entrega parcial: X activos de Y total" en modal de cambios
+  - Verificado: 14/14 tests backend (iteration_63.json)
 
 ## Sistema de Deshacer Devoluciones
 Nueva seccion de seguridad en la pagina de Devoluciones:
