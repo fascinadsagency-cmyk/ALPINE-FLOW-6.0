@@ -61,8 +61,51 @@ export default function StoreManagement() {
     if (user) {
       loadStores();
       loadPlanLimits();
+      loadFiscalData();
     }
   }, [user, navigate]);
+
+  const loadFiscalData = async () => {
+    try {
+      const res = await axios.get(`${API}/api/admin/fiscal-data`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      setFiscalData(res.data);
+    } catch (e) {
+      console.error("Error loading fiscal data:", e);
+    }
+  };
+
+  const saveFiscalData = async () => {
+    setSavingFiscal(true);
+    try {
+      const res = await axios.put(`${API}/api/admin/fiscal-data`, fiscalData, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      setFiscalData(res.data);
+      toast.success("Datos fiscales guardados");
+    } catch (e) {
+      toast.error("Error al guardar datos fiscales");
+    } finally {
+      setSavingFiscal(false);
+    }
+  };
+
+  const loadPayments = async () => {
+    setLoadingPayments(true);
+    try {
+      const res = await axios.get(`${API}/api/admin/payments`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+      });
+      setAllPayments(res.data.payments || []);
+      setMonthlyStats(res.data.monthly_stats || []);
+      setPaymentsSummary(res.data.summary || {});
+    } catch (e) {
+      console.error("Error loading payments:", e);
+    } finally {
+      setLoadingPayments(false);
+    }
+  };
 
   const loadPlanLimits = async () => {
     try {
