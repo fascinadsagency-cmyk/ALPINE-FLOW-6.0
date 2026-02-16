@@ -400,7 +400,7 @@ export default function Billing() {
                           {isCurrentPlan ? (
                             <Button disabled className={`w-full font-bold rounded-full py-5 ${
                               isPro ? 'bg-white/20 text-white/60' : 'bg-slate-100 text-slate-400'
-                            }`}>
+                            }`} data-testid={`plan-btn-current-${plan.id}`}>
                               PLAN ACTUAL
                             </Button>
                           ) : isUpgrade ? (
@@ -410,20 +410,21 @@ export default function Billing() {
                                   ? 'bg-white text-black hover:bg-slate-100' 
                                   : 'bg-black text-white hover:bg-black/90'
                               }`}
-                              onClick={() => handleCalculatePlanChange(plan.id)}
+                              onClick={() => {
+                                setSelectedPlan(plan.id);
+                                setShowChangePlanDialog(true);
+                              }}
+                              data-testid={`plan-btn-upgrade-${plan.id}`}
                             >
-                              SUBIR DE NIVEL
+                              UPGRADE
                             </Button>
                           ) : (
                             <Button 
-                              className={`w-full font-bold rounded-full py-5 ${
-                                isPro 
-                                  ? 'bg-white text-black hover:bg-slate-100' 
-                                  : 'bg-black text-white hover:bg-black/90'
-                              }`}
-                              onClick={() => handleCalculatePlanChange(plan.id)}
+                              variant="outline"
+                              disabled
+                              className={`w-full font-bold rounded-full py-5 opacity-50`}
                             >
-                              CAMBIAR
+                              PLAN INFERIOR
                             </Button>
                           )}
                         </div>
