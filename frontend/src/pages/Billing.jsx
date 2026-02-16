@@ -85,16 +85,18 @@ export default function Billing() {
       const token = localStorage.getItem("token");
       const headers = { Authorization: `Bearer ${token}` };
       
-      const [billingRes, paymentsRes, planRes, plansRes] = await Promise.all([
+      const [billingRes, paymentsRes, planRes, plansRes, subRes] = await Promise.all([
         axios.get(`${API}/billing/data`, { headers }),
         axios.get(`${API}/billing/payments`, { headers }),
         axios.get(`${API}/plan/status`, { headers }),
-        axios.get(`${API}/plan/available`, { headers })
+        axios.get(`${API}/plan/available`, { headers }),
+        axios.get(`${API}/subscription/status`, { headers }).catch(() => ({ data: {} }))
       ]);
       
       setBillingData(billingRes.data);
       setPayments(paymentsRes.data?.payments || paymentsRes.data || []);
-      setPlanStatus(planRes.data);
+      // Merge plan status with subscription data
+      setPlanStatus({ ...planRes.data, ...subRes.data });
       setAvailablePlans(plansRes.data.plans || []);
     } catch (error) {
       console.error("Error fetching billing data:", error);
