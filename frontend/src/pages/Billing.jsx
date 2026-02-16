@@ -680,7 +680,11 @@ export default function Billing() {
 
             <div className="p-4 bg-red-50 border border-red-200 rounded-xl">
               <p className="text-sm text-red-800">
-                <strong>Al confirmar:</strong> Tu suscripcion no se renovara. Seguiras teniendo acceso completo hasta la fecha indicada. No se realizara ningun reembolso por el periodo ya contratado.
+                {planStatus?.has_subscription ? (
+                  <><strong>Al confirmar:</strong> Tu suscripcion no se renovara. Seguiras teniendo acceso completo hasta la fecha indicada. No se realizara ningun reembolso por el periodo ya contratado.</>
+                ) : (
+                  <><strong>Al confirmar:</strong> Tu plan se desactivara y pasaras a modo Trial inmediatamente. Tus datos se conservaran pero las funcionalidades quedaran limitadas.</>
+                )}
               </p>
             </div>
           </div>
@@ -694,14 +698,21 @@ export default function Billing() {
                 setProcessingCancel(true);
                 try {
                   const token = localStorage.getItem("token");
-                  await axios.post(`${API}/subscription/cancel`, {}, {
-                    headers: { Authorization: `Bearer ${token}` }
-                  });
-                  toast.success("Suscripcion cancelada. Activa hasta fin del periodo.");
+                  if (planStatus?.has_subscription) {
+                    await axios.post(`${API}/subscription/cancel`, {}, {
+                      headers: { Authorization: `Bearer ${token}` }
+                    });
+                    toast.success("Suscripcion cancelada. Activa hasta fin del periodo.");
+                  } else {
+                    await axios.post(`${API}/subscription/downgrade-to-trial`, {}, {
+                      headers: { Authorization: `Bearer ${token}` }
+                    });
+                    toast.success("Plan cambiado a Trial.");
+                  }
                   setShowCancelDialog(false);
                   fetchData();
                 } catch (e) {
-                  toast.error("Error al cancelar la suscripcion");
+                  toast.error(e.response?.data?.detail || "Error al cancelar la suscripcion");
                 } finally {
                   setProcessingCancel(false);
                 }
