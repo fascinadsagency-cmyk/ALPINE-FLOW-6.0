@@ -582,6 +582,132 @@ export default function Billing() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ==================== DAR DE BAJA ==================== */}
+      {planStatus?.has_subscription && (
+        <Card className="border-red-200 bg-red-50/30">
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-red-500/20 flex items-center justify-center">
+                <AlertTriangle className="h-5 w-5 text-red-600" />
+              </div>
+              <div>
+                <CardTitle className="text-red-900">Dar de Baja</CardTitle>
+                <CardDescription className="text-red-600/80">Cancelar tu suscripcion anual</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {planStatus.cancel_at_period_end ? (
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl" data-testid="cancel-pending-info">
+                <div className="flex items-start gap-3">
+                  <Clock className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-amber-900">Baja programada</p>
+                    <p className="text-sm text-amber-700 mt-1">
+                      Tu suscripcion se cancelara automaticamente el{" "}
+                      <strong>{planStatus.current_period_end ? new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" }) : "-"}</strong>.
+                      Hasta esa fecha, seguiras teniendo acceso completo a todas las funcionalidades de tu plan <strong className="capitalize">{planStatus.plan_type}</strong>.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-sm text-slate-600">
+                  Si cancelas tu suscripcion, tu plan <strong className="capitalize">{planStatus.plan_type}</strong> seguira activo hasta el final del periodo contratado
+                  {planStatus.current_period_end && (
+                    <> (<strong>{new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" })}</strong>)</>
+                  )}.
+                  Despues de esa fecha, tu cuenta pasara a modo Trial con funcionalidades limitadas.
+                </p>
+                <Button 
+                  variant="outline"
+                  className="border-red-300 text-red-700 hover:bg-red-100 hover:text-red-800 font-semibold"
+                  onClick={() => setShowCancelDialog(true)}
+                  data-testid="dar-de-baja-btn"
+                >
+                  <AlertTriangle className="h-4 w-4 mr-2" />
+                  Dar de Baja
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Cancel Subscription Confirmation Dialog */}
+      <Dialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
+        <DialogContent className="sm:max-w-md" data-testid="cancel-dialog">
+          <DialogHeader>
+            <DialogTitle className="text-red-900 flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-red-600" />
+              Confirmar Baja
+            </DialogTitle>
+            <DialogDescription>
+              Esta accion no se puede deshacer facilmente.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="p-4 bg-slate-50 rounded-xl space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-600">Plan actual</span>
+                <span className="font-bold capitalize">{planStatus?.plan_type}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-600">Acceso hasta</span>
+                <span className="font-bold">
+                  {planStatus?.current_period_end 
+                    ? new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" })
+                    : "-"
+                  }
+                </span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-600">Despues de la baja</span>
+                <span className="font-bold text-amber-700">Modo Trial (limitado)</span>
+              </div>
+            </div>
+
+            <div className="p-4 bg-red-50 border border-red-200 rounded-xl">
+              <p className="text-sm text-red-800">
+                <strong>Al confirmar:</strong> Tu suscripcion no se renovara. Seguiras teniendo acceso completo hasta la fecha indicada. No se realizara ningun reembolso por el periodo ya contratado.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowCancelDialog(false)} data-testid="cancel-dialog-back">
+              Volver
+            </Button>
+            <Button 
+              onClick={async () => {
+                setProcessingCancel(true);
+                try {
+                  const token = localStorage.getItem("token");
+                  await axios.post(`${API}/subscription/cancel`, {}, {
+                    headers: { Authorization: `Bearer ${token}` }
+                  });
+                  toast.success("Suscripcion cancelada. Activa hasta fin del periodo.");
+                  setShowCancelDialog(false);
+                  fetchData();
+                } catch (e) {
+                  toast.error("Error al cancelar la suscripcion");
+                } finally {
+                  setProcessingCancel(false);
+                }
+              }}
+              disabled={processingCancel}
+              className="bg-red-600 hover:bg-red-700 text-white"
+              data-testid="cancel-dialog-confirm"
+            >
+              {processingCancel ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Confirmar Baja
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
