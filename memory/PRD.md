@@ -115,7 +115,14 @@ Configuracion por tienda de la hora limite para devolver sin recargo al dia sigu
   - Cancelación al final del periodo (cancel_at_period_end)
   - Webhooks: checkout.session.completed, subscription.updated/deleted, invoice.paid/payment_failed
   - Frontend: Billing.jsx y PlanSelection.jsx actualizados con desglose IVA y flujo de suscripción
+  - Bug fix: Usernames no-email (ej: prueba_2_admin) ya no crashean al crear Customer en Stripe
   - Verificado con 18 tests backend + frontend (iteration_55.json)
+- [x] Super Admin: Datos Fiscales + Historial Pagos + Renovación (16/02)
+  - Datos Fiscales editables desde panel super admin (Razón Social, CIF, Dirección, Email, Teléfono)
+  - Los datos se guardan en MongoDB y se usan en todas las facturas PDF
+  - Historial de pagos de TODAS las tiendas con resumen (Ingresos, Base, IVA, Total) + estadísticas mensuales
+  - Fecha de próxima renovación de suscripción en cada tarjeta de tienda (con CalendarClock icon)
+  - Verificado con 10 tests backend + frontend UI (iteration_56.json)
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
