@@ -4796,20 +4796,42 @@ async def central_swap_item(rental_id: str, data: CentralSwapRequest, current_us
     )
     
     # Create new item entry for rental (replacing old)
-    new_item_entry = {
-        "item_id": new_item["id"],
-        "barcode": new_item.get("barcode", ""),
-        "internal_code": new_item.get("internal_code", ""),
-        "item_type": new_item.get("item_type", ""),
-        "brand": new_item.get("brand", ""),
-        "model": new_item.get("model", ""),
-        "size": new_item.get("size", ""),
-        "category": "STANDARD",  # All individual items are STANDARD
-        "unit_price": old_item_data.get("unit_price", 0) + data.delta_amount,
-        "returned": False,
-        "swapped_from": data.old_item_barcode,
-        "swapped_at": datetime.now(timezone.utc).isoformat()
-    }
+    if is_same_type:
+        # Same type swap: preserve ALL metadata from old item (pack, price, category, person)
+        # Only update the physical item identifiers
+        new_item_entry = {
+            **old_item_data,
+            "item_id": new_item["id"],
+            "barcode": new_item.get("barcode", ""),
+            "internal_code": new_item.get("internal_code", ""),
+            "brand": new_item.get("brand", ""),
+            "model": new_item.get("model", ""),
+            "size": new_item.get("size", ""),
+            "returned": False,
+            "swapped_from": data.old_item_barcode,
+            "swapped_at": datetime.now(timezone.utc).isoformat()
+        }
+        # Remove old swap/return metadata that doesn't apply to the new item
+        new_item_entry.pop("returned_at", None)
+        new_item_entry.pop("swapped_to", None)
+        new_item_entry.pop("swap_reason", None)
+    else:
+        # Different type swap: create fresh entry with new item's type
+        new_item_entry = {
+            "item_id": new_item["id"],
+            "barcode": new_item.get("barcode", ""),
+            "internal_code": new_item.get("internal_code", ""),
+            "item_type": new_item.get("item_type", ""),
+            "brand": new_item.get("brand", ""),
+            "model": new_item.get("model", ""),
+            "size": new_item.get("size", ""),
+            "category": old_item_data.get("category") or "STANDARD",
+            "unit_price": old_item_data.get("unit_price", 0) + data.delta_amount,
+            "person_name": old_item_data.get("person_name", ""),
+            "returned": False,
+            "swapped_from": data.old_item_barcode,
+            "swapped_at": datetime.now(timezone.utc).isoformat()
+        }
     
     # Mark old item as returned/swapped
     rental["items"][old_item_index] = {
