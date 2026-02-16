@@ -179,7 +179,39 @@ export default function StoreManagement() {
     setEditSubject(tpl.subject);
     setEditBody(tpl.body);
     setEditActive(tpl.active !== false);
+    setTemplateLogo(tpl.header_logo || null);
     setTestEmail("");
+  };
+
+  const handleLogoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !editingTemplate) return;
+    setUploadingLogo(true);
+    try {
+      const formData = new FormData();
+      formData.append("logo", file);
+      const res = await axios.post(`${API}/api/admin/email-templates/${editingTemplate.alias}/upload-logo`, formData, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'multipart/form-data' }
+      });
+      setTemplateLogo(res.data.logo_url);
+      toast.success("Logo subido correctamente");
+    } catch (err) {
+      toast.error(err.response?.data?.detail || "Error al subir el logo");
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const QUILL_MODULES = {
+    toolbar: [
+      [{ 'header': [1, 2, 3, false] }],
+      ['bold', 'italic', 'underline'],
+      [{ 'color': [] }, { 'background': [] }],
+      [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+      [{ 'align': [] }],
+      ['link'],
+      ['clean'],
+    ],
   };
 
   const loadPlanLimits = async () => {
