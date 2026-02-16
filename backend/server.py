@@ -4748,6 +4748,12 @@ async def central_swap_item(rental_id: str, data: CentralSwapRequest, current_us
     if new_item.get("status") not in ["available", "dirty"]:
         raise HTTPException(status_code=400, detail=f"El nuevo artículo no está disponible (estado: {new_item.get('status')})")
     
+    # CRITICAL: Same item type = free swap (size change, defective item, etc.)
+    old_type = (old_item_data.get("item_type") or "").lower().strip()
+    new_type = (new_item.get("item_type") or "").lower().strip()
+    if old_type and new_type and old_type == new_type:
+        data.delta_amount = 0
+    
     # CRITICAL: Validate cash session BEFORE making any changes if there's a price delta
     if data.delta_amount != 0:
         date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
