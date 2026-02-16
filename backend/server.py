@@ -7774,21 +7774,22 @@ async def get_cash_sessions(current_user: CurrentUser = Depends(get_current_user
 
 # ==================== CASH MOVEMENTS ROUTES ====================
 
-async def get_next_operation_number():
+async def get_next_operation_number(store_id: int = None):
     """
     Generate sequential operation number in format AXXXXXX (A + 6 digits).
-    This is a GLOBAL counter for all cash movements (sales, refunds, expenses).
+    Uses MongoDB atomic find_one_and_update with $inc for concurrency safety.
+    Counter is PER-STORE: each store has its own independent sequence.
+    Even if multiple PCs hit this at the same instant, $inc is atomic — no duplicates.
     """
-    # Get or create the counter document
+    counter_id = f"operation_number_store_{store_id}" if store_id else "operation_number"
     counter = await db.counters.find_one_and_update(
-        {"_id": "operation_number"},
+        {"_id": counter_id},
         {"$inc": {"sequence": 1}},
         upsert=True,
         return_document=True
     )
     
     sequence = counter.get("sequence", 1)
-    # Format as A + 6 digits (e.g., A000001, A000042, A123456)
     return f"A{sequence:06d}"
 
 @api_router.post("/cash/movements")
