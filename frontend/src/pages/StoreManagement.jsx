@@ -599,6 +599,211 @@ export default function StoreManagement() {
           </CardContent>
         </Card>
       )}
+
+        </TabsContent>
+
+        {/* ==================== DATOS FISCALES ==================== */}
+        <TabsContent value="fiscal">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Datos Fiscales del Emisor
+              </CardTitle>
+              <CardDescription>
+                Estos datos aparecerán en todas las facturas generadas (sección EMISOR).
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl">
+                <div className="space-y-2">
+                  <Label>Razón Social</Label>
+                  <Input
+                    value={fiscalData.company_name || ""}
+                    onChange={(e) => setFiscalData({ ...fiscalData, company_name: e.target.value })}
+                    placeholder="Mi Empresa S.L."
+                    data-testid="fiscal-company-name"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>CIF / NIF</Label>
+                  <Input
+                    value={fiscalData.cif || ""}
+                    onChange={(e) => setFiscalData({ ...fiscalData, cif: e.target.value })}
+                    placeholder="B12345678"
+                    data-testid="fiscal-cif"
+                  />
+                </div>
+                <div className="md:col-span-2 space-y-2">
+                  <Label>Dirección Fiscal</Label>
+                  <Input
+                    value={fiscalData.address || ""}
+                    onChange={(e) => setFiscalData({ ...fiscalData, address: e.target.value })}
+                    placeholder="Calle Ejemplo 123, 28001 Madrid, España"
+                    data-testid="fiscal-address"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Email de Facturación</Label>
+                  <Input
+                    type="email"
+                    value={fiscalData.email || ""}
+                    onChange={(e) => setFiscalData({ ...fiscalData, email: e.target.value })}
+                    placeholder="facturacion@empresa.es"
+                    data-testid="fiscal-email"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Teléfono</Label>
+                  <Input
+                    value={fiscalData.phone || ""}
+                    onChange={(e) => setFiscalData({ ...fiscalData, phone: e.target.value })}
+                    placeholder="+34 900 123 456"
+                    data-testid="fiscal-phone"
+                  />
+                </div>
+              </div>
+              <div className="mt-6">
+                <Button onClick={saveFiscalData} disabled={savingFiscal} data-testid="save-fiscal-btn">
+                  {savingFiscal ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+                  Guardar Datos Fiscales
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ==================== PAGOS / ESTADÍSTICAS ==================== */}
+        <TabsContent value="payments" className="space-y-6">
+          {loadingPayments ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+            </div>
+          ) : (
+            <>
+              {/* Summary cards */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <Card>
+                  <CardContent className="pt-6 text-center">
+                    <p className="text-sm text-slate-500">Ingresos Totales</p>
+                    <p className="text-2xl font-black text-emerald-600">
+                      {(paymentsSummary.total_revenue || 0).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €
+                    </p>
+                    <p className="text-xs text-slate-400">IVA incluido</p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="pt-6 text-center">
+                    <p className="text-sm text-slate-500">Base Imponible</p>
+                    <p className="text-2xl font-black">
+                      {(paymentsSummary.total_base || 0).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="pt-6 text-center">
+                    <p className="text-sm text-slate-500">IVA Recaudado</p>
+                    <p className="text-2xl font-black text-blue-600">
+                      {(paymentsSummary.total_iva || 0).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="pt-6 text-center">
+                    <p className="text-sm text-slate-500">Pagos Totales</p>
+                    <p className="text-2xl font-black">{paymentsSummary.total_payments || 0}</p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Monthly stats */}
+              {monthlyStats.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <BarChart3 className="h-5 w-5" />
+                      Ingresos Mensuales
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Mes</TableHead>
+                          <TableHead className="text-right">Pagos</TableHead>
+                          <TableHead className="text-right">Base</TableHead>
+                          <TableHead className="text-right">IVA</TableHead>
+                          <TableHead className="text-right">Total</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {monthlyStats.map((m) => (
+                          <TableRow key={m._id}>
+                            <TableCell className="font-medium">{m._id}</TableCell>
+                            <TableCell className="text-right">{m.count}</TableCell>
+                            <TableCell className="text-right">{m.total_base?.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</TableCell>
+                            <TableCell className="text-right">{m.total_iva?.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</TableCell>
+                            <TableCell className="text-right font-bold">{m.total_with_iva?.toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* All payments table */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <CreditCard className="h-5 w-5" />
+                    Historial de Pagos
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {allPayments.length === 0 ? (
+                    <p className="text-center text-slate-500 py-8">No hay pagos registrados</p>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Factura</TableHead>
+                          <TableHead>Fecha</TableHead>
+                          <TableHead>Tienda</TableHead>
+                          <TableHead>Plan</TableHead>
+                          <TableHead className="text-right">Base</TableHead>
+                          <TableHead className="text-right">IVA</TableHead>
+                          <TableHead className="text-right">Total</TableHead>
+                          <TableHead>Estado</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {allPayments.map((p) => (
+                          <TableRow key={p.id}>
+                            <TableCell className="font-mono text-xs">{p.invoice_number || '-'}</TableCell>
+                            <TableCell>{p.date ? new Date(p.date).toLocaleDateString('es-ES') : '-'}</TableCell>
+                            <TableCell className="font-medium">{p.store_name}</TableCell>
+                            <TableCell><Badge variant="outline" className="capitalize">{p.plan || p.plan_name}</Badge></TableCell>
+                            <TableCell className="text-right">{(p.amount || 0).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</TableCell>
+                            <TableCell className="text-right">{(p.iva_amount || 0).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</TableCell>
+                            <TableCell className="text-right font-bold">{(p.total_with_iva || p.amount || 0).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €</TableCell>
+                            <TableCell>
+                              <Badge className={p.status === 'paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}>
+                                {p.status === 'paid' ? 'Pagado' : p.status}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </TabsContent>
+
+      </Tabs>
     </div>
   );
 }
