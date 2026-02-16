@@ -285,5 +285,75 @@ async def send_test_email(db, template_alias: str, recipient_email: str):
         "retry_date": "23 de febrero de 2026",
         "invoice_url": "https://stripe.com/invoice/example",
         "update_payment_url": "https://skiflowrental.com/facturacion",
+        "days_remaining": "3",
+        "plans_url": "https://skiflowrental.com/seleccionar-plan",
     }
     return await send_email(db, template_alias, recipient_email, sample_data)
+
+
+TRIAL_DURATION_DAYS = 15
+
+async def check_and_send_trial_reminders(db, reminder_days=3):
+    """
+    Find stores on trial that expire in `reminder_days` days and send a reminder email.
+    Skips stores that already received a reminder (tracked in email_logs).
+    Returns count of emails sent.
+    """
+    from datetime import timedelta
+    now = datetime.now(timezone.utc)
+    sent_count = 0
+
+    # Find all trial stores
+    trial_stores = []
+    async for store in db.stores.find({"plan_type": "trial", "status": "active"}):
+        trial_start_str = store.get("trial_start_date")
+        if not trial_start_str:
+            continue
+        try:
+            trial_start = datetime.fromisoformat(trial_start_str.replace("Z", "+00:00"))
+        except (ValueError, TypeError):
+            continue
+
+        trial_end = trial_start + timedelta(days=TRIAL_DURATION_DAYS)
+        days_left = (trial_end - now).days
+
+        if days_left <= reminder_days and days_left >= 0:
+            trial_stores.append((store, trial_end, days_left))
+
+    for store, trial_end, days_left in trial_stores:
+        store_id = store["store_id"]
+
+        # Check if reminder was already sent for this store
+        already_sent = await db.email_logs.find_one({
+            "template_alias": "trial_ending_reminder",
+            "recipient": {"$regex": f".*"},  # any recipient
+            "status": "sent",
+            "sent_at": {"$gte": (now - timedelta(days=reminder_days + 1)).isoformat()},
+        })
+        # More precise check: look for this store's admin
+        admin = await db.users.find_one({"store_id": store_id, "role": "admin"})
+        if not admin:
+            continue
+
+        already_sent = await db.email_logs.find_one({
+            "template_alias": "trial_ending_reminder",
+            "recipient": admin["username"],
+            "status": "sent",
+            "sent_at": {"$gte": (now - timedelta(days=reminder_days + 1)).isoformat()},
+        })
+        if already_sent:
+            logger.info(f"Trial reminder already sent for store {store_id}, skipping")
+            continue
+
+        frontend_url = os.environ.get("FRONTEND_URL", "https://skiflowrental.com")
+        result = await send_email(db, "trial_ending_reminder", admin["username"], {
+            "shop_name": store.get("name", ""),
+            "days_remaining": str(days_left),
+            "trial_end_date": trial_end.strftime("%d de %B de %Y"),
+            "plans_url": f"{frontend_url}/seleccionar-plan",
+        })
+        if result.get("success"):
+            sent_count += 1
+
+    logger.info(f"Trial reminder check complete: {sent_count} emails sent, {len(trial_stores)} stores approaching trial end")
+    return {"sent": sent_count, "stores_checked": len(trial_stores)}
