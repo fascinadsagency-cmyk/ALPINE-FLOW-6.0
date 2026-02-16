@@ -346,6 +346,12 @@ export default function Maintenance() {
   const deliverAndCharge = async () => {
     if (!selectedRepair) return;
     
+    // Validate cash session before charging
+    if ((deliveryPrice || 0) > 0) {
+      const cashOk = await requireCashSession();
+      if (!cashOk) return;
+    }
+    
     setProcessingDelivery(true);
     try {
       // First update price if changed
