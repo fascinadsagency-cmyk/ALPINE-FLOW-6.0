@@ -1365,7 +1365,7 @@ export default function ActiveRentals() {
       },
       ticketType: 'swap',
       data: {
-        operationNumber: changeRental.operation_number || `C${String(Date.now()).slice(-6)}`,
+        operationNumber: changeRental.operation_number,
         date: new Date().toLocaleDateString('es-ES'),
         customer: changeRental.customer_name,
         dni: changeRental.customer_dni || '',
@@ -1906,7 +1906,7 @@ export default function ActiveRentals() {
       },
       ticketType: 'swap',
       data: {
-        operationNumber: swapRental.operation_number || `C${String(Date.now()).slice(-6)}`,
+        operationNumber: swapRental.operation_number,
         date: new Date().toLocaleDateString('es-ES'),
         customer: swapRental.customer_name,
         dni: swapRental.customer_dni || '',
