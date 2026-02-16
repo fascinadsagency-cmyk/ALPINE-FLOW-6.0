@@ -891,6 +891,7 @@ export default function Returns() {
       depositOriginal: depositToReturn,
       depositRefund: Math.round(depositRefund * 100) / 100,
       pendingAmount: rental.pending_amount || 0,
+      pendingRefund: pendingRefund,
       rawBalance: Math.round(balance * 100) / 100 // Balance antes de aplicar depósito
     };
     
