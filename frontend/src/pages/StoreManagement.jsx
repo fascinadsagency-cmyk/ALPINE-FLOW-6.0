@@ -119,6 +119,65 @@ export default function StoreManagement() {
     }
   };
 
+  const loadEmailTemplates = async () => {
+    setLoadingEmails(true);
+    try {
+      const headers = { 'Authorization': `Bearer ${localStorage.getItem('token')}` };
+      const [tplRes, logRes] = await Promise.all([
+        axios.get(`${API}/api/admin/email-templates`, { headers }),
+        axios.get(`${API}/api/admin/email-logs?limit=20`, { headers }),
+      ]);
+      setEmailTemplates(tplRes.data.templates || []);
+      setEmailLogs(logRes.data.logs || []);
+    } catch (e) {
+      console.error("Error loading email templates:", e);
+    } finally {
+      setLoadingEmails(false);
+    }
+  };
+
+  const saveTemplate = async () => {
+    if (!editingTemplate) return;
+    setSavingTemplate(true);
+    try {
+      await axios.put(`${API}/api/admin/email-templates/${editingTemplate.alias}`, {
+        subject: editSubject,
+        body: editBody,
+        active: editActive,
+      }, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+      toast.success("Template guardada correctamente");
+      setEditingTemplate(null);
+      loadEmailTemplates();
+    } catch (e) {
+      toast.error("Error al guardar template");
+    } finally {
+      setSavingTemplate(false);
+    }
+  };
+
+  const sendTestEmail = async () => {
+    if (!editingTemplate || !testEmail) return;
+    setSendingTest(true);
+    try {
+      await axios.post(`${API}/api/admin/email-templates/${editingTemplate.alias}/test`, {
+        recipient_email: testEmail,
+      }, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+      toast.success(`Email de prueba enviado a ${testEmail}`);
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Error al enviar email de prueba");
+    } finally {
+      setSendingTest(false);
+    }
+  };
+
+  const openTemplateEditor = (tpl) => {
+    setEditingTemplate(tpl);
+    setEditSubject(tpl.subject);
+    setEditBody(tpl.body);
+    setEditActive(tpl.active !== false);
+    setTestEmail("");
+  };
+
   const loadPlanLimits = async () => {
     try {
       const response = await axios.get(`${API}/api/plans`, {
