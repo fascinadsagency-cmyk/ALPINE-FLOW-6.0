@@ -506,17 +506,28 @@ async def handle_webhook_event(db, payload, sig_header):
             store = await db.stores.find_one({"stripe_subscription_id": sub_id})
             if store:
                 subscription = stripe.Subscription.retrieve(sub_id)
+                period_end = datetime.fromtimestamp(subscription.current_period_end, tz=timezone.utc)
                 await db.stores.update_one(
                     {"store_id": store["store_id"]},
                     {
                         "$set": {
-                            "plan_expires_at": datetime.fromtimestamp(
-                                subscription.current_period_end, tz=timezone.utc
-                            ).isoformat(),
+                            "plan_expires_at": period_end.isoformat(),
                             "status": "active",
                         }
                     },
                 )
+                # Send invoice_paid email
+                admin = await db.users.find_one({"store_id": store["store_id"], "role": "admin"})
+                if admin:
+                    invoice_url = data.hosted_invoice_url or data.invoice_pdf or ""
+                    amount = f"{(data.amount_paid or 0) / 100:,.2f} EUR".replace(",", ".")
+                    await email_service.send_email(db, "invoice_paid", admin["username"], {
+                        "shop_name": store.get("name", ""),
+                        "plan_name": store.get("plan_type", "").capitalize(),
+                        "amount_paid": amount,
+                        "next_billing_date": period_end.strftime("%d de %B de %Y"),
+                        "invoice_url": invoice_url,
+                    })
 
     elif event_type == "invoice.payment_failed":
         sub_id = data.subscription
