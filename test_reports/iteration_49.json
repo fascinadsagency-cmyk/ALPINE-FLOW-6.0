@@ -85,7 +85,7 @@
     "backend": "100%",
     "frontend": "100%"
   },
-  "seed_data_creation": "Used existing partial rental: MARIA ELENA FIORAMONTI (id=6e46977b-e5f9-4ac1-bb10-8d6a9d8c469c)",
+  "seed_data_creation": "Used existing partial rental: MARIA ELENA FIORAMONTI (id=return-logic-repair)",
   "retest_needed": false,
   "main_agent_can_self_test": false,
   "context_for_next_testing_agent": "Partial rental scenario (Familia Fragmentada) is fully implemented and tested. The system correctly: (1) includes partial rentals in active rentals query, (2) calculates extension prices using tariff tables (not linear multiplication), (3) displays 'Parcialmente Devuelto' badge, (4) shows X/Y format for items count, (5) shows returned items in dimmed 'YA DEVUELTOS' section on Returns page, (6) AMPLIAR button and extension modal work correctly with tariff preview"

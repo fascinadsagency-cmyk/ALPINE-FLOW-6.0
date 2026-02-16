@@ -1,37 +1,42 @@
 <analysis>Análisis de la sesión y resumen de traspaso para el próximo agente.
 
 **original_problem_statement:**
-El usuario ha reportado y solicitado varias funcionalidades y correcciones a lo largo de la sesión. Las tareas completadas incluyen: eliminar un filtro de la UI, implementar una hora de gracia para las devoluciones, corregir un bug de internacionalización en el dashboard y arreglar un fallo que impedía cargar los alquileres activos. El problema actual y más crítico es que la cuenta  está mostrando incorrectamente los datos y la marca de una tienda específica (EL ENEBRO). El usuario ha aclarado que el  no debe ver datos de ninguna tienda en su panel principal, sino que debe estar asociado a su propia tienda de pruebas aislada, llamada Gestión Central Pruebas.
+El usuario ha reportado un nuevo bug crítico relacionado con la lógica de la hora de gracia para las devoluciones. Tras un arreglo previo para evitar que se cobrara un día extra en devoluciones matutinas, el sistema ahora sugiere incorrectamente devolver dinero al cliente. Por ejemplo, si un alquiler de 1 día se devuelve al día siguiente dentro del período de gracia, el sistema debería mostrar un saldo de 0, pero en su lugar, calcula que se debe reembolsar el coste de un día.
+
+Anteriormente, el usuario solicitó una refactorización completa de la lógica de devoluciones para soportar devoluciones parciales (escenario Familia Fragmentada), permitiendo que algunos artículos de un alquiler se devuelvan mientras otros se extienden, con un recálculo de tarifas escalonadas.
 
 **PRODUCT REQUIREMENTS:**
-1.  **Aislamiento de Datos para Super Admin:** El panel de control del  debe estar completamente aislado de los datos de las tiendas de los inquilinos. No debe mostrar datos de EL ENEBRO ni de ninguna otra tienda.
-2.  **Tienda de Pruebas para Super Admin:** El usuario  debe estar asociado a una tienda dedicada llamada Gestión Central Pruebas. Todos los datos que vea y genere deben pertenecer a esta tienda.
-3.  **Funcionalidad de Gestión de Tiendas:** El  debe poder acceder a los datos de otras tiendas únicamente a través de una funcionalidad explícita de Gestión de Tiendas, no por defecto en su panel principal.
+1.  **Corrección de la Lógica de Devolución:** El sistema NO debe calcular un reembolso para devoluciones hechas al día siguiente dentro de la hora de gracia. El saldo a pagar debe ser cero.
+2.  **Persistencia de Alquileres Activos:** Un alquiler debe permanecer en la lista de Alquileres Activos mientras al menos un artículo no haya sido devuelto. Debe tener un estado de Parcialmente Devuelto.
+3.  **Flujo de Devolución Parcial:** La interfaz de devoluciones debe permitir seleccionar ítems individuales para devolver.
+4.  **Recálculo de Tarifas en Extensiones:** Al extender la duración de los artículos restantes, el sistema debe calcular el costo adicional basándose en las tarifas escalonadas (ej: Precio(3 días) - Precio(1 día)), no en una simple multiplicación.
 
 **User's preferred language**: Spanish
 
 **what currently exists?**
-La aplicación es un sistema de gestión de alquileres multi-tienda. En la sesión actual, se han resuelto varios bugs y se ha añadido una nueva funcionalidad para gestionar una hora de gracia en las devoluciones. El agente ha corregido un bug de internacionalización en el Dashboard, un fallo crítico que impedía la carga de la página de Alquileres Activos y ha intentado solucionar un problema de visualización para el rol . La solución actual para el  (ocultar la marca de la tienda en la UI) fue rechazada por el usuario porque no resuelve el problema de fondo: la filtración de datos de una tienda específica en el panel del administrador maestro.
+La aplicación es un sistema de gestión de alquileres multi-tienda. En esta sesión, el agente ha completado dos tareas principales:
+1.  Corrigió un problema de aislamiento de datos para el rol , asociándolo a su propia tienda de pruebas.
+2.  Implementó una funcionalidad compleja para devoluciones parciales y extensiones de alquiler con recálculo de tarifas.
+3.  Intentó arreglar un bug con la hora de gracia. El primer intento solucionó el problema de cobros extra, pero introdujo un nuevo bug que calcula reembolsos incorrectos.
 
 **Last working item**:
-- **Last item agent was working:** Corregir el problema de visibilidad de datos para el rol . El agente implementó una solución que ocultaba el nombre y el logo de la tienda en la interfaz, pero el usuario ha especificado que la solución real requiere un aislamiento de datos a nivel de backend, asociando al  con una nueva tienda de pruebas (Gestión Central Pruebas).
-- **Status:** IN PROGRESS
-- **Agent Testing Done:** Y (El agente verificó su solución parcial, que fue ocultar la marca, pero esta solución ha sido invalidada por el usuario).
-- **Which testing method agent to use?** backend testing agent and screenshot tool. Se necesita verificar el backend para asegurar que la API filtra los datos correctamente por  y que el  obtiene datos de su nueva tienda. Luego, se usará la herramienta de captura de pantalla para confirmar visualmente que el dashboard del  ya no muestra datos de EL ENEBRO.
-- **User Testing Done:** N
+- **Last item agent was working:** Corregir un bug donde el sistema sugería un reembolso incorrecto para devoluciones realizadas dentro de la hora de gracia. El agente había identificado que el error estaba en la función  de  y aplicó un fix. También modificó el backend () para que el endpoint de devoluciones pendientes respetara la hora de gracia.
+- **Status:** USER VERIFICATION PENDING (El arreglo fue implementado, pero el usuario ha reportado un nuevo bug relacionado, indicando que el fix actual es incorrecto).
+- **Agent Testing Done:** Y (El agente usó el testing agent, que pasó todos los tests, pero el escenario específico del usuario que causa el bug del reembolso no fue cubierto).
+- **Which testing method agent to use?** Backend testing () y frontend testing (). Es crucial reproducir el escenario exacto del usuario.
+- **User Testing Done:** Y (El usuario probó el arreglo y confirmó que ahora genera un bug de reembolso, lo que invalida la solución actual).
 
 **All Pending/In progress Issue list**:
-- **Issue 1: Aislamiento de datos y asociación de tienda correcta para el Super Admin (P0)**
-    - **Descripción:** El panel del  está mostrando datos que pertenecen a la tienda EL ENEBRO. El requisito es que el  esté asociado a una tienda de pruebas separada llamada Gestión Central Pruebas y que su panel de control solo muestre datos de esa tienda, garantizando un aislamiento completo.
-    - **Attempted fixes:** El agente modificó el backend para no devolver  y  para el rol  y actualizó la UI para ocultar esa sección si los datos no están presentes. El usuario rechazó esta solución por ser superficial y no resolver el problema de la filtración de datos.
+- **Issue 1: Reembolso incorrecto en devoluciones con hora de gracia (P0)**
+    - **Descripción:** El sistema calcula un reembolso cuando un alquiler (ej. 1 día) se devuelve al día siguiente dentro de la hora de gracia (ej. antes de las 10:00). El resultado esperado es un saldo de 0, no un reembolso.
+    - **Attempted fixes:** El agente modificó  para que la  comparara la fecha de devolución efectiva contra la  del alquiler. Esto solucionó el cobro extra pero causó el reembolso incorrecto, porque al ajustar la fecha de devolución al día anterior, los días usados se calculan como .
     - **Next debug checklist:**
-        1.  Conectarse a la base de datos y verificar si existe una tienda llamada Gestión Central Pruebas. Si no existe, crearla en la colección .
-        2.  Obtener el  de la tienda Gestión Central Pruebas.
-        3.  Actualizar el documento del usuario  en la colección  para que su campo  apunte al  de la nueva tienda.
-        4.  Revisar los endpoints del backend en  que sirven datos al dashboard (ej. alquileres, clientes, stock) para garantizar que siempre filtran los resultados por el  del usuario autenticado.
-        5.  Verificar que el login como  devuelve los datos correctos de la tienda Gestión Central Pruebas.
-        6.  Hacer una captura de pantalla del panel del  para confirmar que ya no se ven los datos de EL ENEBRO.
-    - **Why fix this issue and what will be achieved with the fix?** Es un requisito de seguridad y arquitectura fundamental en una aplicación multi-inquilino. El administrador maestro no debe tener visibilidad de los datos de un inquilino por defecto.
+        1.  Revisar la función  en .
+        2.  La lógica de  debe ser corregida. Si la devolución cae dentro del periodo de gracia, los  deben ser 0, y los  deben ser iguales a los . No deben ser menores.
+        3.  La corrección probablemente implica añadir una condición: si la  (calculada con la hora de gracia) es igual o anterior a la  del alquiler, entonces el cargo por retraso es 0 y no se debe calcular un reembolso.
+        4.  Crear un caso de prueba: un alquiler de 1 día (del 1 al 2). Devolverlo el día 3 antes de la hora de gracia. El sistema debe calcular 0€ de diferencia.
+        5.  Verificar que el modal de liquidación () muestra un saldo de 0.
+    - **Why fix this issue and what will be achieved with the fix?** Es un bug financiero crítico que causa pérdidas de ingresos y confusión.
     - **Status:** IN PROGRESS
     - **Is recurring issue?** Y
     - **Should Test frontend/backend/both after fix?** Both
@@ -43,73 +48,78 @@ None.
 **Upcoming and Future Tasks**
 - **Future Tasks:**
   - **Pop-up de Intento de Salida (P2):** Diseñar e implementar un pop-up que aparece cuando el usuario intenta abandonar el sitio.
-  - **Añadir enlace Gestión de Tiendas (P2):** Confirmar con el usuario que el enlace Gestión de Tiendas es visible y funciona para el rol , permitiéndole acceder a otras tiendas de forma explícita.
+  - **Añadir enlace Gestión de Tiendas (P2):** Confirmar con el usuario que el enlace Gestión de Tiendas es visible y funciona para el rol .
 
 **Completed work in this session**
-- **Limpieza de UI en Devoluciones:** Se eliminó un filtro por tipo de artículo que no se usaba en .
-- **Feature - Hora de Gracia para Devoluciones:** Se implementó una configuración para definir una hora límite matutina que evita cargos extra por devoluciones hechas al día siguiente. Incluyó cambios en  y , y fue verificado por el testing agent.
-- **Bug Fix - Internacionalización del Dashboard:** Se corrigieron textos que no se traducían en  reemplazando cadenas de texto fijas por llamadas a la función de traducción .
-- **Bug Fix - Caída en Alquileres Activos:** Se solucionó un error 520 del backend que impedía cargar la página de alquileres activos. El problema era un campo  requerido en el modelo Pydantic  que faltaba en algunos documentos de la BD. Se solucionó haciéndolo opcional en .
+- **Aislamiento de datos para Super Admin:** Resuelto el problema de filtración de datos. El usuario  ahora está correctamente asociado a su tienda Gestión Central Pruebas y ya no ve datos de otras tiendas en su dashboard por defecto. Verificado con .
+- **Feature - Devoluciones Parciales y Extensiones:** Se implementó con éxito la lógica de Familia Fragmentada.
+    - Los alquileres ahora pueden tener un estado .
+    - La página de  muestra los alquileres parciales y el estado individual de cada artículo.
+    - Se añadió un modal de Ampliación que recalcula el precio usando tarifas escalonadas.
+    - La página de  permite la selección de artículos individuales y muestra los ya devueltos.
+    - Verificado con .
+- **Bug Fix - Hora de Gracia (Cobro Extra):** Se arregló el bug que cobraba un día extra en devoluciones matutinas. Sin embargo, esta solución introdujo el bug actual del reembolso.
 
 **Earlier issues found/mentioned but not fixed**
 None.
 
 **Known issue recurrence from previous fork**
-- El problema con la vista del  es una recurrencia conceptual. Un intento de solución anterior fue insuficiente, y el problema ha resurgido con requisitos más específicos por parte del usuario.
+- La lógica de la hora de gracia es recurrente y frágil. El primer intento de arreglo causó un problema de cobro extra. El segundo arreglo causó un problema de reembolso. Requiere una solución robusta que contemple todos los casos límite.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Multi-tenancy (Multi-inquilino):** El problema central actual se basa en este concepto. La aplicación debe asegurar que los datos de un inquilino (tienda) no sean visibles para otros, incluido el  en su vista por defecto. La solución pasa por filtrar todas las consultas de datos por el  del usuario.
-- **Validación de Modelos con Pydantic:** Se resolvió un crash del servidor haciendo un campo () opcional () en un modelo de respuesta para manejar datos inconsistentes en la base de datos.
-- **Internacionalización (i18n):** Se utilizó un React Context para gestionar el idioma y una función  para traducir las cadenas de texto de la interfaz de usuario.
+- **Multi-tenancy:** Corregido para el .
+- **Lógica de Estado Híbrido:** Se introdujo el estado  para alquileres, donde el estado del contenedor principal depende del estado de sus ítems.
+- **Recálculo de Precios Escalados:** La extensión de alquileres consulta una tabla de tarifas para calcular el costo diferencial, en lugar de una simple multiplicación.
+- **Manejo de Fechas y Zonas Horarias (con Bug):** La lógica de la hora de gracia para ajustar la fecha de devolución efectiva es la fuente del problema actual.
 
 **key DB schema**
+- **rentals:** 
 - **users:** 
 - **stores:** 
-- **rentals:** 
 
 **changes in tech stack**
 None.
 
 **All files of reference**
--  (Archivo clave para la lógica de negocio y resolución del problema actual).
--  (Componente afectado por el problema de datos).
--  (Componente que muestra la marca de la tienda).
--  (Contexto de traducciones y configuraciones).
+-  (Archivo clave donde reside el bug actual).
+-  (Lógica de backend para el estado de los alquileres y devoluciones).
+-  (Donde se visualiza el estado de los alquileres parciales).
 
 **Areas that need refactoring**:
-- El fichero  sigue siendo muy grande y podría dividirse en componentes más pequeños para facilitar su mantenimiento.
+-  y  son ficheros muy grandes y complejos que se beneficiarían de una división en componentes más pequeños.
 
 **key api endpoints**
+-  (Nuevo endpoint para extensiones)
 - 
-- 
+-  (Ahora devuelve alquileres con estado 'active' Y 'partial')
 - 
 
 **Critical Info for New Agent**
-- **Prioridad Máxima:** La tarea más importante es resolver el problema de aislamiento de datos del . No empieces ninguna otra tarea hasta que esta esté resuelta y verificada.
-- **La Solución NO es en la UI:** El problema no es simplemente ocultar un logo. La solución debe estar en el backend, asegurando que cada consulta a la base de datos esté correctamente filtrada por el  del usuario.
-- **Manipulación de la Base de Datos:** Prepárate para tener que crear una nueva tienda (Gestión Central Pruebas) en la colección  y actualizar el documento del usuario  en la colección  para que apunte al  correcto.
+- **Prioridad Máxima:** Arreglar el bug del reembolso incorrecto en . La solución NO es revertir el cambio anterior, sino refinarlo.
+- **La Causa del Bug:** El problema está en la función . Al aplicar la hora de gracia, la  puede ser anterior a la  del alquiler, lo que hace que  sea menor que , resultando en un crédito.
+- **La Solución Propuesta:** La lógica debe asegurar que si una devolución está dentro del período de gracia, el cargo por retraso es , pero nunca negativo. El número de  no puede ser inferior al de  en este escenario.
 
 **documents and test reports created in this job**
 - 
+- 
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** El panel del admin master no debe ser el espejo de EL ENEBRO. Debe tener su propia tienda Gestión Central Pruebas y no mezclar datos. -> **IN PROGRESS**
-2.  **User:** El panel del admin master muestra el nombre y logo de EL ENEBRO, lo cual es incorrecto. -> **IN PROGRESS**
-3.  **User:** La página de Alquileres Activos da error y no carga. -> **DONE**
-4.  **User:** Al cambiar de idioma, el dashboard no traduce las estadísticas. -> **DONE**
-5.  **User:** Mueve el control de la hora de gracia al final de la página. -> **DONE**
-6.  **User:** La hora por defecto debe ser las 10, añádelo como control rápido en devoluciones. -> **DONE**
-7.  **User:** Una devolución por la mañana está cobrando un día extra. Añade una hora de gracia para evitarlo. -> **DONE**
-8.  **Agent:** Informa de la finalización de la tarea de mover el control de la hora de gracia. -> **ACK**
-9.  **Agent:** Finaliza la tarea de arreglar la carga de alquileres activos. -> **ACK**
-10. **Agent:** Finaliza la tarea de internacionalización del dashboard. -> **ACK**
+1.  **User:** El sistema sugiere un reembolso en devoluciones hechas al día siguiente dentro de la hora de gracia, lo cual es incorrecto. No se debe devolver dinero en ese caso. -> **IN PROGRESS (Current P0 issue)**
+2.  **User:** El sistema no está respetando la hora de gracia y está cobrando un día extra. -> **DONE (but introduced the refund bug)**
+3.  **Agent:** Informa que todos los tests de la feature de devoluciones parciales han pasado. -> **ACK**
+4.  **User:** Describe un escenario de Familia Fragmentada y solicita la feature de devoluciones parciales y extensiones con recálculo de tarifas. -> **DONE**
+5.  **Agent:** Informa que el problema del  está resuelto y todos los tests han pasado. -> **ACK**
+6.  **User:** Procede con el plan. (Para arreglar lo del super_admin) -> **ACK**
+7.  **Agent:** Propone un plan para arreglar el problema de visibilidad de datos del . -> **ACK**
+8.  **User:** Procede. (Para implementar devoluciones parciales) -> **ACK**
+9.  **Agent:** Propone un plan detallado para implementar las devoluciones parciales y la lógica de extensión. -> **ACK**
+10. **Agent:** Informa que el bug de la hora de gracia (cobro extra) ha sido corregido y verificado. -> **ACK (but later invalidated by user)**
 
 **Project Health Check:**
-- **Broken:** La funcionalidad del panel de control para el  está rota desde una perspectiva de integridad de datos y arquitectura multi-inquilino.
-- **Mocked:** None.
+- **Broken:** La funcionalidad de devoluciones está rota debido a un bug financiero crítico que calcula reembolsos incorrectos.
 
 **3rd Party Integrations**
 None.
@@ -118,11 +128,11 @@ None.
 - **Testing agent used after significant changes:** YES
 - **Troubleshoot agent used after agent stuck in loop:** NO
 - **Test files created:** None.
-- **Known regressions:** El problema de la vista del  es una regresión conceptual sobre un problema que se creía resuelto, ahora con requisitos más detallados.
+- **Known regressions:** La lógica de la hora de gracia es una regresión. El intento de arreglar el cobro extra causó el reembolso incorrecto.
 
 **Credentials to test flow:**
 - **Super Admin:**  (password: )
 - **Regular Admin:**  (password: )
 
 **What agent forgot to execute**
-El agente anterior no comprendió la raíz del problema del , implementando una solución cosmética en la UI en lugar de abordar el problema de filtración de datos en el backend, que era la verdadera intención del usuario.</analysis>
+Al arreglar el bug del cobro extra por la hora de gracia, el agente no consideró el caso límite de cómo afectaría su cálculo a los alquileres que se devuelven justo al día siguiente, lo que llevó a la creación de un nuevo bug financiero (reembolso incorrecto). El plan de pruebas no fue lo suficientemente exhaustivo para detectar este caso.</analysis>
