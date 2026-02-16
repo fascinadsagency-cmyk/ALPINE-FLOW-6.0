@@ -99,6 +99,13 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
   - Migrado store_id a todos los registros de cash_closings (62/62)
   - Frontend: Badge "Auto" en ambar en historial de cierres
   - Verificado: 8/8 tests backend + frontend (iteration_65.json)
+- [x] **Bug fix P0 (16/02): Swap de mismo tipo rompe pack**
+  - Causa: central-swap no consideraba packs - usaba category=STANDARD y calculaba delta individual
+  - Fix backend: is_same_type fuerza delta=0 y copia toda la metadata del item original
+  - Fix frontend: calculateSwapPriceDelta y calculateChangeItemSwapDelta retornan 0 para mismo tipo
+  - Migrados 3 items con category=STANDARD roto en la base de datos
+  - Pack pricing sigue funcionando correctamente tras swap (calculate_tariff_price_backend usa item_types)
+  - Verificado: 8/8 tests backend (iteration_66.json)
 
 ## Sistema de Deshacer Devoluciones
 Nueva seccion de seguridad en la pagina de Devoluciones:
