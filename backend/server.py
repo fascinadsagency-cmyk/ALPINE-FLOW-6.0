@@ -198,7 +198,7 @@ class ItemResponse(BaseModel):
     amortization: float = 0
     category: str = "MEDIA"
     maintenance_interval: int = 30
-    created_at: str
+    created_at: str = ""
     # Tariff fields
     tariff_id: str = ""  # Link to tariff
     rental_price: Optional[float] = None  # Price per day from tariff
