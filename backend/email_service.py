@@ -149,6 +149,31 @@ DEFAULT_TEMPLATES = [
 </div>""",
         "active": True,
     },
+    {
+        "alias": "subscription_cancelled",
+        "name": "Confirmacion de baja",
+        "subject": "Confirmacion de baja de tu suscripcion SkiFlow Rental",
+        "body": """<div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+  <div style="text-align: center; margin-bottom: 32px;">
+    <h1 style="color: #1e3a8a; font-size: 28px; margin: 0;">SkiFlow Rental</h1>
+  </div>
+  <h2 style="color: #374151; font-size: 22px;">Tu baja ha sido confirmada</h2>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Hola <strong>{{shop_name}}</strong>, hemos procesado la cancelacion de tu plan <strong>{{plan_name}}</strong>.
+  </p>
+  <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin: 24px 0;">
+    <p style="color: #334155; font-size: 16px; margin: 0;"><strong>Acceso hasta:</strong> {{access_end_date}}</p>
+    <p style="color: #334155; font-size: 14px; margin: 8px 0 0 0;">Hasta esa fecha seguiras teniendo acceso completo a todas las funcionalidades de tu plan.</p>
+  </div>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Sentimos que te vayas. Si cambias de opinion, puedes reactivar tu suscripcion en cualquier momento desde tu panel de facturacion.
+  </p>
+  <p style="color: #6b7280; font-size: 14px;">Si tienes alguna pregunta o quieres contarnos el motivo de tu baja, responde a este email.</p>
+  <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
+  <p style="color: #9ca3af; font-size: 12px; text-align: center;">SkiFlow Rental - Software de gestion de alquileres</p>
+</div>""",
+        "active": True,
+    },
 ]
 
 
