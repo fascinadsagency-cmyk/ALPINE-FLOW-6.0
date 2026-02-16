@@ -140,31 +140,46 @@ export default function Billing() {
   };
 
   const handleConfirmPlanChange = async () => {
-    if (!changeCalculation || !changeCalculation.can_change) return;
+    if (!selectedPlan) return;
     
     setProcessingUpgrade(true);
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.post(`${API}/plan/upgrade`, {
-        new_plan_type: selectedPlan,
-        origin_url: window.location.origin
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
       
-      if (res.data.requires_payment && res.data.checkout_url) {
-        window.location.href = res.data.checkout_url;
-      } else {
-        toast.success(res.data.message || "Plan actualizado correctamente");
+      // Check if store has active subscription
+      const store = planStatus;
+      const hasSubscription = store?.stripe_subscription_id || store?.has_subscription;
+      
+      if (hasSubscription) {
+        // Upgrade via Stripe proration (automatic)
+        const res = await axios.post(`${API}/subscription/upgrade`, {
+          new_plan_type: selectedPlan,
+        }, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        
+        toast.success(res.data.message || "Plan actualizado con prorrateo automático");
         setShowChangePlanDialog(false);
         fetchData();
+      } else {
+        // No subscription yet — redirect to subscription checkout
+        const res = await axios.post(`${API}/subscription/checkout`, {
+          plan_type: selectedPlan,
+          origin_url: window.location.origin
+        }, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        
+        if (res.data.checkout_url) {
+          window.location.href = res.data.checkout_url;
+        }
       }
     } catch (error) {
       const detail = error.response?.data?.detail;
       if (typeof detail === 'object' && detail.blockers) {
         toast.error(detail.blockers.map(b => b.message).join('. '));
       } else {
-        toast.error(detail || "Error al procesar el cambio de plan");
+        toast.error(typeof detail === 'string' ? detail : "Error al procesar el cambio de plan");
       }
     } finally {
       setProcessingUpgrade(false);
