@@ -4034,7 +4034,7 @@ export default function ActiveRentals() {
                   <div>
                     <p className="text-sm font-medium text-slate-600">
                       {changeDiscountDays > 0 && changePaymentMethod === "pending" ? '⏳ PENDIENTE EN DEVOLUCIÓN' :
-                       changeDiscountDays > 0 ? '⬇️ TOTAL A ABONAR' :
+                       changeDiscountDays > 0 ? '⬇️ ABONO POR DÍAS DESCONTADOS' :
                        changeTotalDelta > 0 ? '⬆️ TOTAL A COBRAR' : 
                        changeTotalDelta < 0 ? '⬇️ TOTAL A ABONAR' : 
                        '↔️ SIN DIFERENCIA'}
@@ -4043,7 +4043,7 @@ export default function ActiveRentals() {
                       {changeDiscountDays > 0 && changePaymentMethod === "pending"
                         ? 'Se cobrará en la devolución final'
                         : changeDiscountDays > 0 
-                        ? `Abono por ${changeDiscountDays} día(s) no disfrutado(s)`
+                        ? `Abono inmediato por ${changeDiscountDays} día(s) no disfrutado(s)`
                         : (<>
                             {changeItems.filter(i => i.isSwapping).length > 0 && 
                               `${changeItems.filter(i => i.isSwapping).length} cambio(s) de material`}
