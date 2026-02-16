@@ -3903,6 +3903,14 @@ export default function ActiveRentals() {
                 
                 {changeAdjustDate && (
                   <div className="mt-4 space-y-4">
+                    {/* Indicador de items activos en entrega parcial */}
+                    {changeRental?.items?.some(i => i.returned) && (
+                      <div className="p-2 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-800">
+                        <span className="font-medium">Entrega parcial:</span>{' '}
+                        {changeRental.items.filter(i => !i.returned).length} artículo(s) activo(s) de {changeRental.items.length} total.
+                        El ajuste aplica solo a los artículos activos.
+                      </div>
+                    )}
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <Label className="text-sm text-slate-600">Fecha fin original</Label>
