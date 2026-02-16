@@ -4911,19 +4911,23 @@ async def modify_rental_duration(rental_id: str, data: ModifyDurationRequest, cu
     is_refund = data.difference_amount < 0
     
     # ========== DEFERRED REFUND LOGIC (Días a descontar) ==========
-    # If discount_days > 0 and defer_refund is True, store the refund as pending credit
-    # instead of creating an immediate cash movement
     deferred_refund_amount = 0
     create_cash_movement = True
     
     if data.discount_days and data.discount_days > 0 and data.defer_refund:
-        # Calculate the refund amount from discount days
         deferred_refund_amount = data.refund_amount or 0
-        
-        # For deferred refunds, we DON'T create a cash movement now
-        # The credit will be applied during final return
         if deferred_refund_amount > 0:
-            create_cash_movement = False  # Don't create cash movement for deferred refunds
+            create_cash_movement = False
+    
+    # CRITICAL: Validate cash session BEFORE any data changes if a movement is needed
+    if data.difference_amount != 0 and create_cash_movement:
+        date_check = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        session_check = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date_check, "status": "open"}})
+        if not session_check:
+            raise HTTPException(
+                status_code=400,
+                detail="No hay sesión de caja activa. Abre la caja primero desde 'Gestión de Caja'."
+            )
     
     # Update rental fields
     new_pending = data.new_total - rental["paid_amount"]
