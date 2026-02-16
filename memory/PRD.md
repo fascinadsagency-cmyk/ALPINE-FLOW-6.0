@@ -148,6 +148,9 @@ Configuracion por tienda de la hora limite para devolver sin recargo al dia sigu
 - [x] Editor WYSIWYG (16/02): Textarea HTML reemplazado por React-Quill con barra de formato (negritas, listas, enlaces, colores)
 - [x] Upload logo cabecera: Input para subir JPG/PNG (max 2MB), se incrusta automáticamente en el header del email
 - [x] Vista previa con logo integrado y contenido renderizado
+- [x] Apariencia de Factura Stripe (16/02): Color picker, upload logo (→ Stripe Files API), pie de página/notas legales
+- [x] Sincronización automática con Stripe Account API (branding.primary_color, branding.icon, invoices.default_footer)
+- [x] Verificado con testing agent: 100% tests pasados 15/15 backend + UI completa (iteration_61.json)
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
