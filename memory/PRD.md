@@ -97,6 +97,11 @@ Configuracion por tienda de la hora limite para devolver sin recargo al dia sigu
   - GET /api/settings - Incluye return_grace_hour
   - PUT /api/settings/return-grace-hour - Actualiza solo la hora de gracia
 
+- [x] Bug fix P0 (16/02): Discrepancia dashboard vs pagina de mantenimiento
+  - Causa raíz: Dashboard query usaba `$gte: [$days_used, $maintenance_interval]` sin verificar `maintenance_interval > 0`. Items sin esos campos (null >= null = true en MongoDB) se incluían erróneamente como "necesitan mantenimiento"
+  - Solución: Añadido `$gt: [$maintenance_interval, 0]` a la consulta del dashboard (misma condición que usa el endpoint fleet)
+  - Verificado con 12 tests backend (iteration_53.json)
+
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
 - [ ] Verificar enlace "Gestion de Tiendas" para super_admin (P2)
