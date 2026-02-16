@@ -428,42 +428,52 @@ export default function Billing() {
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
-              <Building2 className="h-5 w-5 text-blue-600" />
+              {billingLocked ? <Lock className="h-5 w-5 text-blue-600" /> : <Building2 className="h-5 w-5 text-blue-600" />}
             </div>
             <div>
               <CardTitle>Datos Fiscales</CardTitle>
-              <CardDescription>Estos datos aparecerán en tus facturas</CardDescription>
+              <CardDescription>{billingLocked ? "Datos verificados a traves de Stripe" : "Estos datos aparecerán en tus facturas"}</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent>
+          {billingLocked && (
+            <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3" data-testid="billing-locked-message">
+              <Lock className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-amber-800">
+                <strong>Por seguridad fiscal, estos datos no se pueden modificar.</strong> Fueron configurados durante el proceso de pago en Stripe. Si necesitas cambiar tu razon social o CIF, contacta con <strong>Soporte</strong>.
+              </p>
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <Label>Razón Social *</Label>
-              <Input value={billingData.company_name} onChange={(e) => setBillingData({ ...billingData, company_name: e.target.value })} placeholder="Nombre de la empresa" />
+              <Input value={billingData.company_name} onChange={(e) => setBillingData({ ...billingData, company_name: e.target.value })} placeholder="Nombre de la empresa" disabled={billingLocked} data-testid="billing-company-name" />
             </div>
             <div className="space-y-2">
               <Label>NIF/CIF *</Label>
-              <Input value={billingData.cif_nif} onChange={(e) => setBillingData({ ...billingData, cif_nif: e.target.value })} placeholder="B12345678" />
+              <Input value={billingData.cif_nif} onChange={(e) => setBillingData({ ...billingData, cif_nif: e.target.value })} placeholder="B12345678" disabled={billingLocked} data-testid="billing-cif-nif" />
             </div>
             <div className="space-y-2 md:col-span-2">
               <Label>Dirección Fiscal *</Label>
-              <Input value={billingData.address} onChange={(e) => setBillingData({ ...billingData, address: e.target.value })} placeholder="Calle, número, piso..." />
+              <Input value={billingData.address} onChange={(e) => setBillingData({ ...billingData, address: e.target.value })} placeholder="Calle, número, piso..." disabled={billingLocked} data-testid="billing-address" />
             </div>
             <div className="space-y-2">
               <Label>Ciudad</Label>
-              <Input value={billingData.city} onChange={(e) => setBillingData({ ...billingData, city: e.target.value })} placeholder="Madrid" />
+              <Input value={billingData.city} onChange={(e) => setBillingData({ ...billingData, city: e.target.value })} placeholder="Madrid" disabled={billingLocked} data-testid="billing-city" />
             </div>
             <div className="space-y-2">
               <Label>Código Postal</Label>
-              <Input value={billingData.postal_code} onChange={(e) => setBillingData({ ...billingData, postal_code: e.target.value })} placeholder="28001" />
+              <Input value={billingData.postal_code} onChange={(e) => setBillingData({ ...billingData, postal_code: e.target.value })} placeholder="28001" disabled={billingLocked} data-testid="billing-postal-code" />
             </div>
           </div>
-          <div className="mt-6 flex justify-end">
-            <Button onClick={handleSaveBillingData} disabled={saving}>
-              {saving ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Guardando...</> : <><Save className="h-4 w-4 mr-2" />Guardar</>}
-            </Button>
-          </div>
+          {!billingLocked && (
+            <div className="mt-6 flex justify-end">
+              <Button onClick={handleSaveBillingData} disabled={saving} data-testid="save-billing-btn">
+                {saving ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Guardando...</> : <><Save className="h-4 w-4 mr-2" />Guardar</>}
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 
