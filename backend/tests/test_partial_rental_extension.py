@@ -107,9 +107,19 @@ class TestCalculateExtension:
         if not pending_barcodes:
             pytest.skip("No pending items with barcodes in rental")
         
+        # Calculate new end date (extend by 2 days from current end)
+        from datetime import datetime, timedelta
+        current_end = rental.get("end_date", "").split("T")[0]
+        if current_end:
+            end_date = datetime.strptime(current_end, "%Y-%m-%d")
+        else:
+            end_date = datetime.now()
+        new_end_date = (end_date + timedelta(days=2)).strftime("%Y-%m-%d")
+        
         # Calculate extension preview
         payload = {
             "barcodes": pending_barcodes,
+            "new_end_date": new_end_date,
             "new_days": current_days + 2,  # Extend by 2 days
             "payment_method": "cash"
         }
@@ -167,10 +177,19 @@ class TestCalculateExtension:
                            if not i.get("returned", False) and i.get("barcode")]
         
         # Calculate extension to different day counts
+        from datetime import datetime, timedelta
+        current_end = rental.get("end_date", "").split("T")[0]
+        if current_end:
+            end_date = datetime.strptime(current_end, "%Y-%m-%d")
+        else:
+            end_date = datetime.now()
+        
         results = {}
         for extra_days in [1, 2, 3]:
+            new_end_date = (end_date + timedelta(days=extra_days)).strftime("%Y-%m-%d")
             payload = {
                 "barcodes": pending_barcodes,
+                "new_end_date": new_end_date,
                 "new_days": current_days + extra_days,
                 "payment_method": "cash"
             }
@@ -217,8 +236,18 @@ class TestExtendItems:
         if not pending_barcodes:
             pytest.skip("No pending items to extend")
         
+        # Calculate new end date
+        from datetime import datetime, timedelta
+        current_end = rental.get("end_date", "").split("T")[0]
+        if current_end:
+            end_date = datetime.strptime(current_end, "%Y-%m-%d")
+        else:
+            end_date = datetime.now()
+        new_end_date = (end_date + timedelta(days=1)).strftime("%Y-%m-%d")
+        
         payload = {
             "barcodes": pending_barcodes,
+            "new_end_date": new_end_date,
             "new_days": current_days + 1,
             "payment_method": "cash"
         }
