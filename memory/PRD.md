@@ -145,6 +145,9 @@ Configuracion por tienda de la hora limite para devolver sin recargo al dia sigu
 - [x] Backend rechaza PUT /billing/data con 403 si billing_locked=true
 - [x] Frontend: inputs disabled + mensaje candado cuando billing_locked=true
 - [x] Verificado con testing agent: 100% tests pasados (iteration_60.json)
+- [x] Editor WYSIWYG (16/02): Textarea HTML reemplazado por React-Quill con barra de formato (negritas, listas, enlaces, colores)
+- [x] Upload logo cabecera: Input para subir JPG/PNG (max 2MB), se incrusta automáticamente en el header del email
+- [x] Vista previa con logo integrado y contenido renderizado
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
