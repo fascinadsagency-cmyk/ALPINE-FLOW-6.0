@@ -615,11 +615,19 @@ export default function Billing() {
             ) : (
               <div className="space-y-4">
                 <p className="text-sm text-slate-600">
-                  Si cancelas tu suscripcion, tu plan <strong className="capitalize">{planStatus.plan_type}</strong> seguira activo hasta el final del periodo contratado
-                  {planStatus.current_period_end && (
-                    <> (<strong>{new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" })}</strong>)</>
-                  )}.
-                  Despues de esa fecha, tu cuenta pasara a modo Trial con funcionalidades limitadas.
+                  {planStatus.has_subscription ? (
+                    <>
+                      Si cancelas tu suscripcion, tu plan <strong className="capitalize">{planStatus.plan_type}</strong> seguira activo hasta el final del periodo contratado
+                      {planStatus.current_period_end && (
+                        <> (<strong>{new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" })}</strong>)</>
+                      )}.
+                      Despues de esa fecha, tu cuenta pasara a modo Trial con funcionalidades limitadas.
+                    </>
+                  ) : (
+                    <>
+                      Al dar de baja, tu plan <strong className="capitalize">{planStatus.plan_type}</strong> se desactivara y tu cuenta pasara a modo Trial con funcionalidades limitadas.
+                    </>
+                  )}
                 </p>
                 <Button 
                   variant="outline"
