@@ -30,8 +30,8 @@ STORE_ID = 1
 # Active rental for testing
 RENTAL_ID = "3dff5708-17de-40df-84e0-d7f5be1f5720"  # ERIKA's rental with pack
 
-# Available bota esqui items for swap testing
-AVAILABLE_BOOT_ITEMS = ["3025", "3026", "3027"]
+# Available bota esqui items for swap testing (using internal_codes)
+AVAILABLE_BOOT_ITEMS = ["3027", "3028", "3029", "3030", "3031", "3032", "3034"]
 
 
 @pytest.fixture(scope="module")
