@@ -80,7 +80,12 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
   - Returns.jsx: calculo de liquidacion incluye pending_refund
   - Backend: RentalResponse actualizado con campos de descuento
   - Verificado: 6/6 tests backend + todas las verificaciones UI (iteration_62.json)
-- [x] **Bug fix P0 (16/02): Extension de fecha en entrega parcial**
+- [x] **Bug fix CRITICO (16/02): Movimientos de caja en devoluciones**
+  - Causa: Multiples endpoints que crean cash_movements NO incluian store_id
+  - El GET /api/cash/movements filtra por store_id, haciendo los movimientos invisibles
+  - Corregidos los 19 puntos de insert_one() para incluir store_id
+  - Reparados 45 movimientos huerfanos en la base de datos
+  - Verificado: 431/431 movimientos tienen store_id (iteration_64.json)
   - Corregido: Al ampliar fecha en entrega parcial, incluia items devueltos en el calculo
   - Ahora solo calcula con items activos (no devueltos) usando tarifas de packs
   - Backend: calculate-extension y extend-items filtran items devueltos
