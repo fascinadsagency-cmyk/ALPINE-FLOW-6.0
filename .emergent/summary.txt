@@ -1,55 +1,60 @@
 <analysis>Análisis de la sesión y resumen de traspaso para el próximo agente.
 
 **original_problem_statement:**
-El usuario solicitó una serie de mejoras y nuevas funcionalidades después de que se resolvieran varios bugs iniciales. Las peticiones completadas incluyen: un sistema de numeración de tickets atómico y por tienda para evitar duplicados; una integración completa con Stripe Billing para gestionar suscripciones SaaS anuales con IVA y prorrateo; un panel de superadministrador para gestionar los datos fiscales de la plataforma y visualizar todos los pagos; y la corrección de varios bugs relacionados con la impresión de tickets y el proceso de pago.
+El usuario ha estado transformando la aplicación en un SaaS de gestión de alquileres. Las solicitudes iniciales cubrieron la visualización de precios, un flujo de registro con trial, cancelación de suscripciones, notificaciones por email transaccional con Postmark, un editor WYSIWYG para las plantillas, personalización de facturas de Stripe y el bloqueo de datos fiscales del cliente tras el primer pago.
 
-La última petición del usuario, que está en curso, es actualizar la visualización de precios en toda la aplicación para mejorar la claridad y la conversión.
+Durante esta sesión, el usuario reportó una serie de bugs críticos en la lógica de negocio principal:
+1.  Un flujo de cobro incorrecto al modificar alquileres activos (resuelta).
+2.  Un error crítico que impedía crear nuevos alquileres (resuelta).
+3.  Cálculos incorrectos de precios al descontar días de un alquiler (resuelta).
+4.  Cálculos incorrectos de precios al ampliar la fecha en un alquiler con devoluciones parciales (resuelta).
+5.  Las devoluciones no se registraban en los movimientos de caja (resuelta).
+6.  Los cierres de caja no se realizan automáticamente a medianoche, dejando sesiones abiertas y un histórico de cierres incompleto. Esta es la tarea actual.
 
 **PRODUCT REQUIREMENTS:**
-1.  **Consistencia en Precios (En Progreso):** Mostrar los precios de los planes con el 21% de IVA incluido en todas las páginas (Landing, Selección de Plan, Facturación).
-2.  **Llamada a la Acción (En Progreso):** Cambiar el botón Contactar del plan Enterprise por Contratar para permitir el pago directo.
-3.  **Etiqueta de Descuento (En Progreso):** Añadir una etiqueta visual 30% de descuento hasta el 31 de mayo en todos los planes (sin aplicar un descuento programático, ya que los precios actuales ya lo incluyen).
-4.  **Panel de Superadministrador (Resuelto):** Un panel para que el  pueda:
-    *   Editar los datos fiscales de la empresa emisora de las facturas.
-    *   Ver un historial de todos los pagos de todas las tiendas, con estadísticas mensuales.
-    *   Ver la fecha de renovación de la suscripción en la ficha de cada tienda.
-5.  **Facturación B2B (Resuelto):** Las facturas generadas por Stripe deben incluir los datos fiscales tanto del emisor (la plataforma) como del cliente (la tienda).
-6.  **Atomicidad de Tickets (Resuelto):** El número de ticket/factura debe generarse de forma atómica y secuencial por tienda en el backend para evitar duplicados en entornos con múltiples usuarios simultáneos.
-7.  **Suscripciones con Stripe (Resuelto):** Implementar un sistema de cobro de licencias anuales recurrentes usando Stripe Billing, con soporte para upgrades/downgrades prorrateados.
+1.  **Cierre Automático de Caja (En Progreso):** Implementar un mecanismo que cierre automáticamente a medianoche cualquier sesión de caja que haya quedado abierta del día anterior, creando el registro de cierre correspondiente en el histórico.
+2.  **Registro de Movimientos de Caja (Resuelto):** Asegurar que todos los movimientos de caja, especialmente los de devoluciones, se registren siempre en el historial de caja de la tienda correcta.
+3.  **Cálculo de Precios en Alquileres Parciales (Resuelto):** Al ampliar la fecha de un alquiler con devoluciones parciales, el cálculo del nuevo coste solo debe considerar los artículos que siguen activos.
+4.  **Flujo de Descuento de Días (Resuelto):** Al descontar días de un alquiler, el sistema debe recalcular el precio usando las tarifas escalonadas y permitir que el crédito resultante se liquide inmediatamente o quede como pendiente para la devolución final.
+5.  **Creación de Nuevos Alquileres (Resuelto):** Solucionar un error crítico que impedía la creación de nuevos alquileres.
 
 **User's preferred language**: Spanish
 
 **what currently exists?**
-La aplicación es un sistema de gestión de alquileres que ahora funciona como un modelo SaaS. Las funcionalidades clave implementadas son:
-*   Un sistema de facturación robusto con numeración de tickets atómica por tienda.
-*   Integración completa con Stripe Billing para gestionar suscripciones anuales, incluyendo IVA, upgrades y un portal de cliente.
-*   Un panel de  () con tres pestañas: gestión de tiendas (con fecha de renovación visible), edición de los datos fiscales de la plataforma y un dashboard de pagos con historial y estadísticas.
-*   El sistema está preparado para facturación B2B, utilizando los datos fiscales de la tienda y de la plataforma.
-*   Se han corregido múltiples bugs, incluyendo problemas con la impresión de tickets y errores durante el proceso de pago para usuarios con nombres de usuario no estándar.
+La aplicación es un SaaS de gestión de alquileres con una profunda integración con Stripe Billing.
+- **Panel de Superadministrador:** Permite la gestión de tiendas, datos fiscales, historial de pagos y plantillas de email transaccionales con un editor WYSIWYG.
+- **Flujo de Alquiler:** Soporta la creación, modificación (ampliación/reducción de días), devoluciones parciales y devoluciones finales.
+- **Gestión de Caja:** Los usuarios abren y cierran sesiones de caja para registrar movimientos de efectivo. Sin embargo, no existe un mecanismo para cerrar automáticamente las sesiones al final del día.
+- **Integraciones:** Utiliza Stripe para pagos y suscripciones, y Postmark para emails transaccionales. Un cron job gestiona los recordatorios de fin de trial.
 
 **Last working item**:
-- **Last item agent was working:** El agente estaba a punto de implementar la última solicitud del usuario: actualizar la visualización de precios en toda la aplicación. Esto incluye mostrar los precios con IVA, añadir una etiqueta de descuento y habilitar el pago directo para el plan Enterprise. El agente ya ha identificado los archivos a modificar (, , ) y ha formulado un plan.
+- **Last item agent was working:** Implementar un mecanismo de cierre automático para las sesiones de caja. El agente investigó y confirmó que no existe ninguna funcionalidad que cierre las cajas a medianoche, lo que provoca que las sesiones queden abiertas indefinidamente y no se registren en el histórico de cierres. El agente estaba a punto de comenzar la implementación.
 - **Status:** IN PROGRESS
 - **Agent Testing Done:** N
-- **Which testing method agent to use?** Frontend testing agent. Es necesario verificar visualmente y funcionalmente las páginas ,  y  para asegurar que los precios, la etiqueta de descuento y los botones de contratación se muestran y funcionan correctamente.
+- **Which testing method agent to use?** backend testing agent. Es fundamental verificar que:
+    1. Se cree un nuevo cron job que se ejecute a medianoche.
+    2. El job identifique correctamente las sesiones abiertas de días anteriores.
+    3. Se cree un registro de cierre () para cada sesión auto-cerrada con una marca especial ().
+    4. La sesión original se marque como cerrada ().
+    5. La lógica también se ejecute al iniciar la aplicación y antes de abrir una nueva caja para prevenir inconsistencias.
 - **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1: Implementar actualizaciones de precios y llamada a la acción (P0)**
-    - **Descripción:** Unificar y mejorar la visualización de precios y el flujo de compra en toda la aplicación.
-        1.  Mostrar precios con 21% de IVA incluido en ,  y .
-        2.  Añadir una etiqueta visual 30% de descuento hasta el 31 de mayo en las secciones de planes de las mismas páginas.
-        3.  En , cambiar el botón Contactar del plan Enterprise a Contratar y conectarlo al flujo de pago de Stripe.
-    - **Attempted fixes:** Ninguno. El agente estaba en fase de planificación.
+- **Issue 1: Implementar cierre automático de caja a medianoche (P0)**
+    - **Descripción:** Las sesiones de caja que no se cierran manualmente permanecen abiertas, lo que impide que aparezcan en el histórico de cierres. Se debe crear una tarea automática que se ejecute a diario para cerrar estas sesiones huérfanas, generando su correspondiente registro de cierre y garantizando la integridad contable.
+    - **Attempted fixes:** La investigación inicial confirmó la ausencia total de esta lógica. El agente ha diseñado un plan para implementarla.
     - **Next debug checklist:**
-        1.  Editar  para añadir el cálculo de IVA al precio, la etiqueta de descuento y modificar el botón del plan Enterprise.
-        2.  Editar  para añadir el IVA y la etiqueta de descuento.
-        3.  Editar  para añadir el IVA y la etiqueta de descuento en la sección de comparación de planes.
-        4.  Verificar que la función  se invoca correctamente desde el nuevo botón Contratar.
-    - **Why fix this issue and what will be achieved with the fix?** Para proporcionar transparencia en los precios, estandarizar la experiencia de compra y aumentar la conversión del plan Enterprise al permitir una contratación directa.
+        1.  Crear una función reutilizable  en . Esta función buscará en  documentos con  y una  anterior al día actual.
+        2.  Para cada sesión encontrada, la función deberá crear un nuevo documento en la colección  con  y la hora de cierre correspondiente.
+        3.  La función también deberá actualizar el documento original en  estableciendo .
+        4.  Integrar esta función para que se ejecute en tres momentos clave:
+            - Al iniciar la aplicación (evento  de FastAPI) para limpiar sesiones pendientes.
+            - Antes de abrir una nueva sesión de caja (en el endpoint ).
+            - Mediante un nuevo cron job de  que se ejecute todos los días a medianoche.
+    - **Why fix this issue and what will be achieved with the fix?** Para garantizar que cada día operativo tenga su cierre de caja registrado, proporcionando un historial financiero completo y fiable.
     - **Status:** IN PROGRESS
     - **Is recurring issue?** N
-    - **Should Test frontend/backend/both after fix?** Frontend
+    - **Should Test frontend/backend/both after fix?** Backend.
     - **Blocked on other issue:** No
 
 **In progress Task List**:
@@ -57,18 +62,14 @@ None.
 
 **Upcoming and Future Tasks**
 - **Future Tasks:**
-    - **Pop-up de Intento de Salida (P2):** Diseñar e implementar un pop-up que aparece cuando el usuario intenta abandonar el sitio.
+    - **Pop-up de Intento de Salida (P2):** Diseñar e implementar un pop-up que aparece cuando el usuario intenta abandonar el sitio para retenerlo.
 
 **Completed work in this session**
-- **Feature - Panel de Superadministrador:** Se implementaron las 3 funcionalidades solicitadas:
-    - Formulario para editar los datos fiscales de la plataforma.
-    - Dashboard de pagos con historial completo y estadísticas.
-    - Visualización de la fecha de renovación de la suscripción en las tarjetas de las tiendas.
-- **Bug Fix - Error de Upgrade en Stripe:** Se corrigió un error que impedía a los usuarios con un nombre de usuario no válido (sin formato de email) realizar upgrades de plan, asegurando que se utilice un email válido para crear el cliente en Stripe.
-- **Feature - Integración de Stripe Billing:** Se implementó un sistema completo de suscripciones SaaS, incluyendo pagos recurrentes anuales, cálculo de IVA del 21%, y upgrades/downgrades prorrateados.
-- **Feature - Atomicidad de Números de Ticket:** Se reemplazó la generación de números de ticket en el frontend por un contador atómico y por tienda en el backend ( en MongoDB), eliminando el riesgo de duplicados.
-- **Bug Fix - Impresión de Tickets:** Se corrigieron múltiples problemas con la impresión, incluyendo el formato, los datos faltantes en las reimpresiones y la consistencia visual.
-- **Bug Fix - Discrepancia en Mantenimiento:** Se corrigió un bug donde el contador de artículos en mantenimiento del dashboard no coincidía con la lista real, alineando las consultas de la base de datos.
+- **Bug Fix - Movimientos de Caja No Registrados:** Se solucionó un error crítico por el cual las devoluciones no aparecían en la caja. El problema era la ausencia de  al crear movimientos de caja. Se corrigió en 8 endpoints diferentes y se migraron 45 registros huérfanos en la base de datos.
+- **Bug Fix - Cálculo Incorrecto en Ampliación de Alquiler Parcial:** Se corrigió un bug donde, al ampliar la fecha de un alquiler con artículos ya devueltos, el cálculo incluía el coste de estos. La lógica ahora solo considera los artículos activos.
+- **Bug Fix - Flujo de Devolución y Tarifas:** Se arregló un bug reportado por el usuario donde al descontar días de un alquiler, el crédito pendiente no se cobraba en la devolución final y no se aplicaban correctamente las tarifas escalonadas.
+- **Bug Fix - Error Crítico en Creación de Alquileres:** Se resolvió un error 500 que bloqueaba la creación de nuevos alquileres, causado por datos de prueba que carecían del campo  en la colección de .
+- **Bug Fix - Flujo de Cobro en Modificación de Alquileres:** Se corrigió el bug inicial (P0) donde el sistema forzaba un crédito en lugar de permitir un pago inmediato o marcar el saldo como pendiente.
 
 **Earlier issues found/mentioned but not fixed**
 None.
@@ -80,77 +81,76 @@ None.
 
 
 **Key Technical Concepts**
-- **Stripe Billing:** Uso de la biblioteca nativa de Stripe para gestionar suscripciones recurrentes, planes, precios, impuestos (VAT) y portales de cliente.
-- **Atomicidad en MongoDB:** Implementación de un contador a prueba de condiciones de carrera usando  con el operador .
-- **Backend-Driven UI:** La generación de identificadores críticos (números de factura) se ha movido completamente al backend para garantizar la integridad de los datos.
-- **Configuración Dinámica:** Ajustes globales como los datos fiscales de la plataforma se almacenan en la base de datos y son editables a través de la interfaz de superadministrador.
+- **APScheduler:** Se utilizará para crear el nuevo cron job de cierre de caja a medianoche.
+- **FastAPI Startup Events:** Se usará para ejecutar la limpieza de sesiones al iniciar el servidor.
+- **MongoDB Data Migration:** Se ejecutó un script único para corregir datos incorrectos en la base de datos (añadir  a ).
+- **Complex Business Logic Debugging:** La sesión se centró en depurar y corregir flujos de negocio complejos que involucraban múltiples interacciones entre frontend y backend.
 
 **key DB schema**
-- **counters:**  (Nueva colección para contadores atómicos).
-- **platform_settings:**  (Nueva colección para la configuración global).
-- **stores:** Se añadieron los campos , , .
-- **payments:** Se añadieron campos relacionados con Stripe e IVA: , , , .
+- **cash_sessions:** 
+- **cash_closings:**  (campo  a añadir).
+- **cash_movements:**  (campo  añadido en esta sesión).
+- **rentals:** 
 
 **changes in tech stack**
-- Se añadió la biblioteca  de Python a .
+- Ninguno en esta sesión.
 
 **All files of reference**
 - 
 - 
 - 
 - 
-- 
-- 
 
 **Areas that need refactoring**:
--  sigue siendo un archivo muy grande. Sería beneficioso continuar la modularización moviendo rutas a archivos dedicados (p. ej., , ).
-- El componente  es grande y complejo. Aunque está organizado en pestañas, la lógica de cada pestaña podría extraerse a subcomponentes.
+- **URGENTE:** El fichero  ha superado las 8000 líneas y es inmanejable. Es crítico refactorizarlo dividiendo las rutas en módulos con  (ej: , , ). Esto debería ser la siguiente tarea prioritaria después de resolver el bug actual.
+- Los componentes de React  y  siguen siendo muy complejos y se beneficiarían de una mayor componentización.
 
 **key api endpoints**
--  (GET, PUT): Gestiona los datos fiscales de la plataforma (solo ).
--  (GET): Obtiene el historial de todos los pagos (solo ).
--  (POST): Crea una sesión de pago de Stripe para una nueva suscripción.
--  (POST): Gestiona el cambio de plan con prorrateo.
--  (GET): Devuelve el estado de la suscripción de una tienda.
+-  (POST): Abre una sesión de caja. Debe ser modificado para incluir la lógica de auto-cierre previo.
+-  (POST): Cierra una sesión de caja manualmente.
+-  (GET): Obtiene el histórico de cierres.
+-  (POST): Modifica la duración de un alquiler (corregido).
+-  (POST): Calcula el precio de una extensión (corregido).
+-  (POST, GET): Gestiona los movimientos de caja (corregido).
 
 **Critical Info for New Agent**
-- La tarea prioritaria (P0) es completar la actualización de la visualización de precios en el frontend.
-- El usuario ha proporcionado claves de Stripe en modo **producción** (, ). Se deben usar desde las variables de entorno () y manejar con cuidado.
-- El 30% de descuento es solo una etiqueta visual. No se debe modificar el precio final que se envía a Stripe, ya que se asume que ya está descontado.
-- Después de implementar los cambios de UI, es crucial usar el  para verificar que los flujos de compra en todas las páginas afectadas funcionan correctamente y que no hay regresiones.
+- La prioridad absoluta es implementar el mecanismo de cierre automático de caja a medianoche. El plan de acción ya está definido en la sección All Pending/In progress Issue list.
+- Después de solucionar el problema del cierre de caja, se debe proponer al usuario de forma proactiva la refactorización urgente del backend (). El estado actual del fichero es un riesgo técnico importante que dificulta el mantenimiento y la implementación de nuevas funcionalidades.
+- En esta sesión se corrigieron múltiples bugs críticos interconectados. Presta atención a las soluciones implementadas para evitar regresiones, especialmente en todo lo relacionado con cálculos de precios de alquileres y movimientos de caja.
 
 **documents and test reports created in this job**
-- Múltiples informes de prueba en 
--  (actualizado continuamente)
+- Múltiples informes de prueba en .
+-  (actualizado).
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Añade en la home, los precios + iva y que se pueda pagar desde la home... (y otros detalles de precios). -> **IN PROGRESS (Current P0 task)**
-2.  **User:** Me gustaria que habilitaras en el panel de super admin una sección para editar esto... (histórico de pagos, fecha renovación). -> **DONE**
-3.  **User:** Luego en la factura a descargar salen los datos fiscales? Recuerda que es un B2B. -> **DONE**
-4.  **User:** Da error cuando le das al UPGRADE. -> **DONE**
-5.  **User:** Confirmo. (plan de implementación de Stripe con IVA). -> **ACK**
-6.  **User:** Pide implementar Stripe Billing con IVA y proporciona claves. -> **DONE**
-7.  **User:** Verificar con testing agent (para el contador atómico). -> **ACK**
-8.  **User:** Pide contador por tienda y atómico. -> **DONE**
-9.  **User:** Necesito asegurar que NUNCA se generen dos tickets con el mismo número. -> **DONE**
-10. **User:** EL formato de los tickets está unificado y funciona la impresión correctamente? -> **ACK**
+1.  **User:** Pide que las cajas se cierren solas a medianoche si el usuario no lo hace, y que estos cierres aparezcan en el histórico. -> **IN PROGRESS (Current P0 task)**
+2.  **User:** Reporta error crítico: las devoluciones no generan movimientos de caja. -> **DONE**
+3.  **User:** Reporta bug: al ampliar fecha en una entrega parcial, el cálculo de precio es incorrecto porque incluye artículos ya devueltos. -> **DONE**
+4.  **User:** Reporta bug: al reducir días, el crédito pendiente no se aplica en la devolución y no se usan las tarifas por días. -> **DONE**
+5.  **User:** Reporta de nuevo que la creación de alquileres con packs da error. -> **DONE**
+6.  **User:** Reporta un error crítico que impide crear y cobrar nuevos alquileres. -> **DONE**
+7.  **User:** Da luz verde para continuar con la tarea prioritaria. -> **DONE**
+8.  **User:** Mensaje del traspaso anterior sobre el bug del flujo de cobro al modificar alquileres. -> **DONE**
+9.  **User:** Mensaje del traspaso anterior sobre no imprimir tickets de devolución con importe cero. -> **DONE**
+10. **User:** Mensaje del traspaso anterior sobre personalizar facturas de Stripe. -> **DONE**
 
 **Project Health Check:**
-- **Broken:** La información de precios en las páginas de cara al cliente (landing page, selección de plan) es inconsistente y potencialmente confusa, ya que no muestra el IVA. El flujo de conversión para el plan más caro está roto (botón Contactar en lugar de Contratar).
+- **Broken:** La contabilidad de la caja es imprecisa porque las sesiones pueden permanecer abiertas indefinidamente, lo que resulta en un histórico de cierres de caja incompleto.
 
 **3rd Party Integrations**
-- **Stripe Billing:** Integrado para gestionar suscripciones recurrentes anuales. Requiere claves de API de usuario ( y ).
+- **Stripe Billing:** Para suscripciones y pagos.
+- **Postmark:** Para emails transaccionales.
+- **Emergent LLM Key Applicability:** Not applicable.
 
 **Testing status**
-- **Testing agent used after significant changes:** YES. Se ha utilizado con éxito para validar la atomicidad de los tickets, las funcionalidades del superadministrador y la corrección de bugs de Stripe.
+- **Testing agent used after significant changes:** YES. Se utilizó con éxito para validar la corrección de varios bugs complejos de backend y frontend.
 - **Troubleshoot agent used after agent stuck in loop:** NO.
-- **Test files created:** Ninguno permanente.
-- **Known regressions:** Ninguna.
+- **Test files created:** None.
+- **Known regressions:** None.
 
 **Credentials to test flow:**
 - **Super Admin:**  (password: )
 - **Regular Admin:**  (password: )
-- **Tienda para test de bug:**  (asociada al usuario ).
 
 **What agent forgot to execute**
-Nada. El agente ha seguido las instrucciones del usuario de forma sistemática y está actualmente trabajando en la última petición.</analysis>
+Nada. El agente abordó sistemáticamente cada bug reportado por el usuario. La tarea actual es la última que se recibió.</analysis>
