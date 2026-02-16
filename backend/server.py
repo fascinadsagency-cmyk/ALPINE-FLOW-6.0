@@ -9727,13 +9727,122 @@ async def stripe_billing_webhook(request: Request):
 # ==================== BILLING ROUTES (ADMIN ONLY) ====================
 
 # Platform fiscal data (AlpineFlow SaaS)
-PLATFORM_FISCAL_DATA = {
+PLATFORM_FISCAL_DATA_DEFAULT = {
     "company_name": "AlpineFlow Software S.L.",
     "cif": "B12345678",
     "address": "Calle Tecnología 123, 28001 Madrid, España",
     "email": "facturacion@alpineflow.es",
     "phone": "+34 900 123 456"
 }
+
+async def get_platform_fiscal_data():
+    """Get platform fiscal data from DB, falling back to defaults."""
+    data = await db.platform_config.find_one({"_id": "fiscal_data"})
+    if data:
+        return {k: v for k, v in data.items() if k != "_id"}
+    return PLATFORM_FISCAL_DATA_DEFAULT
+
+# ==================== SUPER ADMIN: FISCAL DATA ====================
+
+class PlatformFiscalDataUpdate(BaseModel):
+    company_name: Optional[str] = None
+    cif: Optional[str] = None
+    address: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+
+@api_router.get("/admin/fiscal-data")
+async def get_fiscal_data(current_user: CurrentUser = Depends(require_super_admin)):
+    """Get platform fiscal data (super admin only)."""
+    return await get_platform_fiscal_data()
+
+@api_router.put("/admin/fiscal-data")
+async def update_fiscal_data(
+    data: PlatformFiscalDataUpdate,
+    current_user: CurrentUser = Depends(require_super_admin)
+):
+    """Update platform fiscal data (super admin only)."""
+    update_fields = {k: v for k, v in data.dict().items() if v is not None}
+    if not update_fields:
+        raise HTTPException(status_code=400, detail="No hay datos para actualizar")
+    
+    current = await get_platform_fiscal_data()
+    current.update(update_fields)
+    
+    await db.platform_config.replace_one(
+        {"_id": "fiscal_data"},
+        {"_id": "fiscal_data", **current},
+        upsert=True
+    )
+    return {k: v for k, v in current.items() if k != "_id"}
+
+# ==================== SUPER ADMIN: ALL PAYMENTS + STATS ====================
+
+@api_router.get("/admin/payments")
+async def get_all_payments(
+    current_user: CurrentUser = Depends(require_super_admin),
+    page: int = 1,
+    limit: int = 50
+):
+    """Get all payments across all stores with monthly stats (super admin only)."""
+    skip = (page - 1) * limit
+    
+    # Get all payments
+    payments = await db.payments.find(
+        {}, {"_id": 0}
+    ).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    
+    total = await db.payments.count_documents({})
+    
+    # Enrich with store names
+    store_ids = list(set(p.get("store_id") for p in payments if p.get("store_id")))
+    stores_map = {}
+    if store_ids:
+        stores = await db.stores.find(
+            {"store_id": {"$in": store_ids}}, {"_id": 0, "store_id": 1, "name": 1}
+        ).to_list(100)
+        stores_map = {s["store_id"]: s["name"] for s in stores}
+    
+    for p in payments:
+        p["store_name"] = stores_map.get(p.get("store_id"), f"Tienda {p.get('store_id')}")
+    
+    # Monthly aggregation
+    monthly_stats = await db.payments.aggregate([
+        {"$match": {"status": "paid"}},
+        {"$addFields": {
+            "month": {"$substr": ["$date", 0, 7]}
+        }},
+        {"$group": {
+            "_id": "$month",
+            "total_base": {"$sum": "$amount"},
+            "total_iva": {"$sum": {"$ifNull": ["$iva_amount", 0]}},
+            "total_with_iva": {"$sum": {"$ifNull": ["$total_with_iva", "$amount"]}},
+            "count": {"$sum": 1}
+        }},
+        {"$sort": {"_id": -1}},
+        {"$limit": 12}
+    ]).to_list(12)
+    
+    # Summary totals
+    summary = await db.payments.aggregate([
+        {"$match": {"status": "paid"}},
+        {"$group": {
+            "_id": None,
+            "total_revenue": {"$sum": {"$ifNull": ["$total_with_iva", "$amount"]}},
+            "total_base": {"$sum": "$amount"},
+            "total_iva": {"$sum": {"$ifNull": ["$iva_amount", 0]}},
+            "total_payments": {"$sum": 1}
+        }}
+    ]).to_list(1)
+    
+    return {
+        "payments": payments,
+        "total": total,
+        "page": page,
+        "pages": (total + limit - 1) // limit,
+        "monthly_stats": monthly_stats,
+        "summary": summary[0] if summary else {"total_revenue": 0, "total_base": 0, "total_iva": 0, "total_payments": 0}
+    }
 
 class BillingDataUpdate(BaseModel):
     company_name: Optional[str] = None
