@@ -1247,6 +1247,13 @@ export default function ActiveRentals() {
       return;
     }
 
+    // Check if any operation involves money
+    const hasSwapWithDelta = itemsToSwap.some(i => (i.swapDelta || 0) !== 0);
+    if (hasSwapWithDelta || hasDateChange || hasDiscountDays) {
+      const cashOk = await requireCashSession();
+      if (!cashOk) return;
+    }
+
     setChangeLoading(true);
     try {
       // Process each material swap
