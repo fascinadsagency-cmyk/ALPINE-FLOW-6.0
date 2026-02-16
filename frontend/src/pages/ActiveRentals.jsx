@@ -1310,9 +1310,11 @@ export default function ActiveRentals() {
       // Success
       setChangeComplete(true);
       
-      // Mensaje diferente si hay crédito diferido
-      if (changeDiscountDays > 0) {
+      // Mensaje diferente según método de pago y tipo de cambio
+      if (changeDiscountDays > 0 && changePaymentMethod === "pending") {
         toast.success(`✅ Cambios registrados. Crédito de €${changeRefundAmount.toFixed(2)} pendiente de abonar en devolución.`);
+      } else if (changeDiscountDays > 0) {
+        toast.success(`✅ Cambios registrados. €${changeRefundAmount.toFixed(2)} abonado al cliente (${changePaymentMethod === 'cash' ? 'Efectivo' : 'Tarjeta'}).`);
       } else {
         const totalDeltaWithDiscount = changeTotalDelta - changeRefundAmount;
         if (totalDeltaWithDiscount !== 0) {
