@@ -9815,6 +9815,56 @@ async def update_fiscal_data(
     )
     return {k: v for k, v in current.items() if k != "_id"}
 
+
+# ==================== SUPER ADMIN: EMAIL TEMPLATES ====================
+
+class EmailTemplateUpdate(BaseModel):
+    subject: str
+    body: str
+    active: bool = True
+
+class EmailTestRequest(BaseModel):
+    recipient_email: str
+
+@api_router.get("/admin/email-templates")
+async def get_email_templates(current_user: CurrentUser = Depends(require_super_admin)):
+    """Get all email templates (super admin only)."""
+    templates = await email_service.get_all_templates(db)
+    return {"templates": templates}
+
+@api_router.get("/admin/email-templates/{alias}")
+async def get_email_template(alias: str, current_user: CurrentUser = Depends(require_super_admin)):
+    """Get a single email template by alias."""
+    tpl = await email_service.get_template(db, alias)
+    if not tpl:
+        raise HTTPException(status_code=404, detail="Template no encontrada")
+    return tpl
+
+@api_router.put("/admin/email-templates/{alias}")
+async def update_email_template(alias: str, data: EmailTemplateUpdate, current_user: CurrentUser = Depends(require_super_admin)):
+    """Update an email template's subject and body."""
+    success = await email_service.update_template(db, alias, data.subject, data.body, data.active)
+    if not success:
+        raise HTTPException(status_code=404, detail="Template no encontrada")
+    return {"success": True, "message": "Template actualizada"}
+
+@api_router.post("/admin/email-templates/{alias}/test")
+async def test_email_template(alias: str, data: EmailTestRequest, current_user: CurrentUser = Depends(require_super_admin)):
+    """Send a test email using sample data."""
+    result = await email_service.send_test_email(db, alias, data.recipient_email)
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Error al enviar"))
+    return result
+
+@api_router.get("/admin/email-logs")
+async def get_email_logs(current_user: CurrentUser = Depends(require_super_admin), limit: int = 50):
+    """Get recent email send logs."""
+    logs = []
+    async for log in db.email_logs.find({}, {"_id": 0}).sort("sent_at", -1).limit(limit):
+        logs.append(log)
+    return {"logs": logs}
+
+
 # ==================== SUPER ADMIN: ALL PAYMENTS + STATS ====================
 
 @api_router.get("/admin/payments")
