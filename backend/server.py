@@ -4781,44 +4781,51 @@ async def central_swap_item(rental_id: str, data: CentralSwapRequest, current_us
     # Create cash movement for price difference
     operation_number = None
     if data.delta_amount != 0:
-        active_session = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"status": "open"}})
+        date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        active_session = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date, "status": "open"}})
         
-        if active_session:
-            operation_number = await get_next_operation_number()
-            
-            if data.delta_amount > 0:
-                # Supplement (upgrade) - income
-                movement_type = "income"
-                category = "swap_supplement"
-                concept = f"Suplemento cambio: {data.old_item_barcode} → {data.new_item_barcode}"
-            else:
-                # Refund (downgrade)
-                movement_type = "refund"
-                category = "swap_refund"
-                concept = f"Abono cambio: {data.old_item_barcode} → {data.new_item_barcode}"
-            
-            cash_doc = {
-                "id": str(uuid.uuid4()),
-                "session_id": active_session["id"],
-                "movement_type": movement_type,
-                "category": category,
-                "amount": abs(data.delta_amount),
-                "concept": concept,
-                "payment_method": data.payment_method,
-                "reference_id": rental_id,
-                "customer_name": rental.get("customer_name"),
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "created_by": current_user.username,
-                "operation_number": operation_number
-            }
-            await db.cash_movements.insert_one(cash_doc)
-            
-            # If upgrade was paid, update pending
-            if data.delta_amount > 0:
-                await db.rentals.update_one(
-                    {"id": rental_id},
-                    {"$set": {"pending_amount": max(0, new_pending - data.delta_amount)}}
-                )
+        if not active_session:
+            raise HTTPException(
+                status_code=400,
+                detail="No hay sesión de caja activa. Abre la caja primero desde 'Gestión de Caja'."
+            )
+        
+        operation_number = await get_next_operation_number()
+        
+        if data.delta_amount > 0:
+            # Supplement (upgrade) - income
+            movement_type = "income"
+            category = "swap_supplement"
+            concept = f"Suplemento cambio: {data.old_item_barcode} → {data.new_item_barcode}"
+        else:
+            # Refund (downgrade)
+            movement_type = "refund"
+            category = "swap_refund"
+            concept = f"Abono cambio: {data.old_item_barcode} → {data.new_item_barcode}"
+        
+        cash_doc = {
+            "id": str(uuid.uuid4()),
+            "store_id": current_user.store_id,
+            "session_id": active_session["id"],
+            "movement_type": movement_type,
+            "category": category,
+            "amount": abs(data.delta_amount),
+            "concept": concept,
+            "payment_method": data.payment_method,
+            "reference_id": rental_id,
+            "customer_name": rental.get("customer_name"),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_by": current_user.username,
+            "operation_number": operation_number
+        }
+        await db.cash_movements.insert_one(cash_doc)
+        
+        # If upgrade was paid, update pending
+        if data.delta_amount > 0:
+            await db.rentals.update_one(
+                {"id": rental_id},
+                {"$set": {"pending_amount": max(0, new_pending - data.delta_amount)}}
+            )
     
     return {
         "success": True,
