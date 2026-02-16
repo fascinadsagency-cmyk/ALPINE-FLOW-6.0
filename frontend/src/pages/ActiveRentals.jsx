@@ -4031,14 +4031,17 @@ export default function ActiveRentals() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-slate-600">
-                      {changeDiscountDays > 0 ? '💳 CRÉDITO PENDIENTE' :
+                      {changeDiscountDays > 0 && changePaymentMethod === "pending" ? '⏳ PENDIENTE EN DEVOLUCIÓN' :
+                       changeDiscountDays > 0 ? '⬇️ TOTAL A ABONAR' :
                        changeTotalDelta > 0 ? '⬆️ TOTAL A COBRAR' : 
                        changeTotalDelta < 0 ? '⬇️ TOTAL A ABONAR' : 
                        '↔️ SIN DIFERENCIA'}
                     </p>
                     <p className="text-xs text-slate-500 mt-1">
-                      {changeDiscountDays > 0 
-                        ? 'Se abonará en la devolución final'
+                      {changeDiscountDays > 0 && changePaymentMethod === "pending"
+                        ? 'Se cobrará en la devolución final'
+                        : changeDiscountDays > 0 
+                        ? `Abono por ${changeDiscountDays} día(s) no disfrutado(s)`
                         : (<>
                             {changeItems.filter(i => i.isSwapping).length > 0 && 
                               `${changeItems.filter(i => i.isSwapping).length} cambio(s) de material`}
@@ -4058,10 +4061,10 @@ export default function ActiveRentals() {
                      (changeTotalDelta > 0 ? '+' : changeTotalDelta < 0 ? '-' : '') + '€' + Math.abs(changeTotalDelta).toFixed(2)}
                   </p>
                 </div>
-                {changeDiscountDays > 0 && (
+                {changeDiscountDays > 0 && changePaymentMethod === "pending" && (
                   <p className="text-xs text-amber-700 mt-2 bg-amber-500/20 p-2 rounded">
-                    ℹ️ El cliente tiene €{changeRefundAmount.toFixed(2)} a su favor por {changeDiscountDays} día(s) no disfrutado(s). 
-                    Este crédito se descontará automáticamente en la devolución.
+                    El cliente tiene €{changeRefundAmount.toFixed(2)} pendiente de cobro por {changeDiscountDays} día(s) no disfrutado(s). 
+                    Este importe se cobrará automáticamente en la devolución.
                   </p>
                 )}
               </div>
