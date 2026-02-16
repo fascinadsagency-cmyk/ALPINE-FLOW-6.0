@@ -138,6 +138,7 @@ Configuracion por tienda de la hora limite para devolver sin recargo al dia sigu
 - [x] Panel Super Admin - Pestaña "Gestión de Emails": lista, editor HTML con variables, vista previa, toggle activo/desactivado, envío de prueba
 - [x] EmailService backend: carga template de MongoDB, sustituye variables {{...}}, envía vía Postmark, loguea envíos
 - [x] Hooks automáticos: email de bienvenida al registrarse, invoice_paid y payment_failed en Stripe webhooks
+- [x] Plantilla trial_ending_reminder + cron diario automático + trigger manual para super_admin
 - [x] Verificado con testing agent: 100% tests pasados (iteration_59.json)
 
 ## Tareas Pendientes
