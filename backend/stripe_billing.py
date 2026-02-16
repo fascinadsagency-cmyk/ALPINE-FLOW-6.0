@@ -1,0 +1,501 @@
+"""
+Stripe Billing Module - SkiFlow Rental SaaS
+Manages subscriptions, upgrades with proration, and webhook handling.
+Uses native Stripe SDK with live keys (NOT emergentintegrations proxy).
+"""
+
+import stripe
+import os
+import logging
+from datetime import datetime, timezone
+
+logger = logging.getLogger("stripe_billing")
+
+IVA_RATE = 21.0  # Spain VAT
+
+PLAN_CONFIG = {
+    "basic": {
+        "name": "SkiFlow Rental - Plan Básico",
+        "description": "1,000 artículos, 5,000 clientes, 5 usuarios",
+        "base_price_eur": 950,
+    },
+    "pro": {
+        "name": "SkiFlow Rental - Plan PRO",
+        "description": "6,000 artículos, 40,000 clientes, 10 usuarios",
+        "base_price_eur": 1450,
+    },
+    "enterprise": {
+        "name": "SkiFlow Rental - Plan Enterprise",
+        "description": "Artículos y clientes ilimitados, 15 usuarios",
+        "base_price_eur": 1950,
+    },
+}
+
+
+def init_stripe():
+    """Initialize Stripe SDK with live secret key."""
+    key = os.environ.get("STRIPE_SECRET_KEY")
+    if not key:
+        logger.warning("STRIPE_SECRET_KEY not set")
+        return False
+    stripe.api_key = key
+    # Reset api_base in case emergentintegrations changed it
+    stripe.api_base = "https://api.stripe.com"
+    return True
+
+
+async def sync_products_and_prices(db):
+    """
+    Create Stripe Products, Prices, and Tax Rate if they don't exist.
+    Stores IDs in MongoDB stripe_config collection for reuse.
+    """
+    if not init_stripe():
+        return None
+
+    config = await db.stripe_config.find_one({"_id": "billing_config"})
+    if config and config.get("products_synced"):
+        logger.info("Stripe products already synced")
+        return config
+
+    logger.info("Syncing Stripe products and prices...")
+
+    # Create Tax Rate for 21% IVA
+    tax_rate = stripe.TaxRate.create(
+        display_name="IVA",
+        description="Impuesto sobre el Valor Añadido (España)",
+        percentage=IVA_RATE,
+        country="ES",
+        inclusive=False,
+        active=True,
+    )
+    logger.info(f"Created tax rate: {tax_rate.id}")
+
+    plans = {}
+    for plan_key, plan_data in PLAN_CONFIG.items():
+        product = stripe.Product.create(
+            name=plan_data["name"],
+            description=plan_data["description"],
+            metadata={"plan_type": plan_key, "app": "skiflow_rental"},
+        )
+
+        # Price is BASE (without IVA). IVA is added at checkout via tax_rate.
+        price = stripe.Price.create(
+            product=product.id,
+            unit_amount=int(plan_data["base_price_eur"] * 100),
+            currency="eur",
+            recurring={"interval": "year"},
+            metadata={"plan_type": plan_key},
+        )
+
+        plans[plan_key] = {
+            "product_id": product.id,
+            "price_id": price.id,
+            "base_price": plan_data["base_price_eur"],
+        }
+        logger.info(f"Created plan {plan_key}: product={product.id}, price={price.id}")
+
+    billing_config = {
+        "_id": "billing_config",
+        "products_synced": True,
+        "tax_rate_id": tax_rate.id,
+        "plans": plans,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+    await db.stripe_config.replace_one(
+        {"_id": "billing_config"}, billing_config, upsert=True
+    )
+    logger.info("Stripe billing config saved to DB")
+    return billing_config
+
+
+async def get_billing_config(db):
+    """Get cached billing config from DB."""
+    config = await db.stripe_config.find_one({"_id": "billing_config"})
+    if not config:
+        config = await sync_products_and_prices(db)
+    return config
+
+
+async def get_or_create_stripe_customer(db, store_id, email, store_name):
+    """Get existing Stripe customer or create one."""
+    store = await db.stores.find_one({"store_id": store_id})
+    customer_id = store.get("stripe_customer_id") if store else None
+
+    if customer_id:
+        try:
+            customer = stripe.Customer.retrieve(customer_id)
+            if not customer.get("deleted"):
+                return customer_id
+        except stripe.error.InvalidRequestError:
+            pass
+
+    customer = stripe.Customer.create(
+        email=email,
+        name=store_name or f"Tienda {store_id}",
+        metadata={"store_id": str(store_id)},
+    )
+
+    await db.stores.update_one(
+        {"store_id": store_id},
+        {"$set": {"stripe_customer_id": customer.id}},
+    )
+
+    return customer.id
+
+
+async def create_subscription_checkout(db, store_id, plan_type, email, store_name, origin_url):
+    """Create a Stripe Checkout Session in subscription mode."""
+    if not init_stripe():
+        raise ValueError("Stripe not configured")
+
+    config = await get_billing_config(db)
+    if not config:
+        raise ValueError("Stripe billing not configured")
+
+    plan_data = config["plans"].get(plan_type)
+    if not plan_data:
+        raise ValueError(f"Plan '{plan_type}' not found")
+
+    customer_id = await get_or_create_stripe_customer(db, store_id, email, store_name)
+
+    origin_url = origin_url.rstrip("/")
+    success_url = f"{origin_url}/pago-exitoso?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{origin_url}/seleccionar-plan"
+
+    session = stripe.checkout.Session.create(
+        customer=customer_id,
+        payment_method_types=["card"],
+        line_items=[
+            {
+                "price": plan_data["price_id"],
+                "quantity": 1,
+                "tax_rates": [config["tax_rate_id"]],
+            }
+        ],
+        mode="subscription",
+        success_url=success_url,
+        cancel_url=cancel_url,
+        metadata={
+            "store_id": str(store_id),
+            "plan_type": plan_type,
+        },
+        subscription_data={
+            "metadata": {
+                "store_id": str(store_id),
+                "plan_type": plan_type,
+            }
+        },
+    )
+
+    return {"checkout_url": session.url, "session_id": session.id}
+
+
+async def verify_checkout_session(db, session_id):
+    """Verify a checkout session and activate the subscription."""
+    if not init_stripe():
+        raise ValueError("Stripe not configured")
+
+    session = stripe.checkout.Session.retrieve(session_id, expand=["subscription"])
+
+    if session.payment_status != "paid":
+        return {
+            "status": session.status,
+            "payment_status": session.payment_status,
+        }
+
+    store_id = int(session.metadata.get("store_id", 0))
+    plan_type = session.metadata.get("plan_type")
+    subscription = session.subscription
+
+    if store_id and plan_type and subscription:
+        await _activate_subscription(db, store_id, plan_type, subscription)
+
+    return {
+        "status": "complete",
+        "payment_status": "paid",
+        "plan_type": plan_type,
+        "subscription_id": subscription.id if subscription else None,
+    }
+
+
+async def upgrade_subscription(db, store_id, new_plan_type):
+    """
+    Upgrade a subscription to a new plan with automatic proration.
+    Stripe calculates the prorated amount automatically.
+    """
+    if not init_stripe():
+        raise ValueError("Stripe not configured")
+
+    config = await get_billing_config(db)
+    new_plan = config["plans"].get(new_plan_type)
+    if not new_plan:
+        raise ValueError(f"Plan '{new_plan_type}' not found")
+
+    store = await db.stores.find_one({"store_id": store_id})
+    sub_id = store.get("stripe_subscription_id") if store else None
+
+    if not sub_id:
+        raise ValueError("No active subscription found")
+
+    subscription = stripe.Subscription.retrieve(sub_id)
+
+    if subscription.status not in ("active", "trialing"):
+        raise ValueError(f"Subscription is {subscription.status}, cannot upgrade")
+
+    # Modify subscription with proration
+    updated = stripe.Subscription.modify(
+        sub_id,
+        items=[
+            {
+                "id": subscription["items"]["data"][0].id,
+                "price": new_plan["price_id"],
+                "tax_rates": [config["tax_rate_id"]],
+            }
+        ],
+        proration_behavior="create_prorations",
+        metadata={
+            "store_id": str(store_id),
+            "plan_type": new_plan_type,
+        },
+    )
+
+    # Update store plan immediately
+    from server import PLAN_LIMITS
+    plan_info = PLAN_LIMITS.get(new_plan_type, {})
+
+    await db.stores.update_one(
+        {"store_id": store_id},
+        {
+            "$set": {
+                "plan_type": new_plan_type,
+                "plan_activated_at": datetime.now(timezone.utc).isoformat(),
+                "plan_expires_at": datetime.fromtimestamp(
+                    updated.current_period_end, tz=timezone.utc
+                ).isoformat(),
+                "stripe_subscription_id": updated.id,
+                "status": "active",
+                "settings.max_items": plan_info.get("max_items", 3000),
+                "settings.max_customers": plan_info.get("max_customers", 10000),
+                "settings.max_users": plan_info.get("max_users", 10),
+            }
+        },
+    )
+
+    # Calculate proration amount
+    upcoming = stripe.Invoice.upcoming(subscription=sub_id)
+    proration_amount = upcoming.amount_due / 100  # Convert from cents
+
+    return {
+        "subscription_id": updated.id,
+        "new_plan": new_plan_type,
+        "proration_amount": proration_amount,
+        "current_period_end": datetime.fromtimestamp(
+            updated.current_period_end, tz=timezone.utc
+        ).isoformat(),
+    }
+
+
+async def cancel_subscription(db, store_id):
+    """Cancel subscription at end of billing period."""
+    if not init_stripe():
+        raise ValueError("Stripe not configured")
+
+    store = await db.stores.find_one({"store_id": store_id})
+    sub_id = store.get("stripe_subscription_id") if store else None
+
+    if not sub_id:
+        raise ValueError("No active subscription found")
+
+    updated = stripe.Subscription.modify(sub_id, cancel_at_period_end=True)
+
+    await db.stores.update_one(
+        {"store_id": store_id},
+        {"$set": {"subscription_cancel_at_period_end": True}},
+    )
+
+    return {
+        "subscription_id": updated.id,
+        "cancel_at_period_end": True,
+        "current_period_end": datetime.fromtimestamp(
+            updated.current_period_end, tz=timezone.utc
+        ).isoformat(),
+    }
+
+
+async def get_subscription_status(db, store_id):
+    """Get current subscription status from Stripe."""
+    store = await db.stores.find_one({"store_id": store_id})
+    if not store:
+        return None
+
+    sub_id = store.get("stripe_subscription_id")
+    if not sub_id:
+        return {
+            "has_subscription": False,
+            "plan_type": store.get("plan_type", "trial"),
+            "status": store.get("status", "trial"),
+        }
+
+    if not init_stripe():
+        return {"has_subscription": True, "plan_type": store.get("plan_type"), "status": "unknown"}
+
+    try:
+        subscription = stripe.Subscription.retrieve(sub_id)
+        return {
+            "has_subscription": True,
+            "subscription_id": subscription.id,
+            "status": subscription.status,
+            "plan_type": store.get("plan_type"),
+            "current_period_start": datetime.fromtimestamp(
+                subscription.current_period_start, tz=timezone.utc
+            ).isoformat(),
+            "current_period_end": datetime.fromtimestamp(
+                subscription.current_period_end, tz=timezone.utc
+            ).isoformat(),
+            "cancel_at_period_end": subscription.cancel_at_period_end,
+        }
+    except stripe.error.InvalidRequestError:
+        return {
+            "has_subscription": False,
+            "plan_type": store.get("plan_type", "trial"),
+            "status": "expired",
+        }
+
+
+async def _activate_subscription(db, store_id, plan_type, subscription):
+    """Internal: activate subscription on the store after successful payment."""
+    from server import PLAN_LIMITS
+    plan_info = PLAN_LIMITS.get(plan_type, {})
+
+    sub_id = subscription.id if hasattr(subscription, "id") else str(subscription)
+
+    # Get full subscription object if we only have ID
+    if isinstance(subscription, str):
+        subscription = stripe.Subscription.retrieve(subscription)
+
+    period_end = datetime.fromtimestamp(
+        subscription.current_period_end, tz=timezone.utc
+    ).isoformat()
+
+    await db.stores.update_one(
+        {"store_id": store_id},
+        {
+            "$set": {
+                "plan_type": plan_type,
+                "plan_activated_at": datetime.now(timezone.utc).isoformat(),
+                "plan_expires_at": period_end,
+                "stripe_subscription_id": sub_id,
+                "subscription_cancel_at_period_end": False,
+                "status": "active",
+                "settings.max_items": plan_info.get("max_items", 3000),
+                "settings.max_customers": plan_info.get("max_customers", 10000),
+                "settings.max_users": plan_info.get("max_users", 10),
+            },
+            "$unset": {"trial_start_date": ""},
+        },
+    )
+
+    # Record payment
+    import uuid
+    invoice_number = f"ALF-{datetime.now().year}-{store_id:04d}-{uuid.uuid4().hex[:4].upper()}"
+    amount = subscription["items"]["data"][0]["price"]["unit_amount"] / 100
+
+    await db.payments.insert_one(
+        {
+            "id": str(uuid.uuid4()),
+            "store_id": store_id,
+            "date": datetime.now(timezone.utc).isoformat(),
+            "plan": plan_type,
+            "plan_name": plan_info.get("name", plan_type),
+            "amount": amount,
+            "iva_rate": IVA_RATE,
+            "iva_amount": round(amount * IVA_RATE / 100, 2),
+            "total_with_iva": round(amount * (1 + IVA_RATE / 100), 2),
+            "status": "paid",
+            "invoice_number": invoice_number,
+            "stripe_subscription_id": sub_id,
+            "type": "subscription",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+    )
+
+
+async def handle_webhook_event(db, payload, sig_header):
+    """Handle Stripe webhook events for billing."""
+    webhook_secret = os.environ.get("STRIPE_WEBHOOK_SECRET")
+
+    if webhook_secret:
+        event = stripe.Webhook.construct_event(payload, sig_header, webhook_secret)
+    else:
+        import json
+        event = stripe.Event.construct_from(json.loads(payload), stripe.api_key)
+
+    event_type = event.type
+    data = event.data.object
+
+    logger.info(f"Stripe webhook event: {event_type}")
+
+    if event_type == "checkout.session.completed":
+        if data.mode == "subscription":
+            store_id = int(data.metadata.get("store_id", 0))
+            plan_type = data.metadata.get("plan_type")
+            sub_id = data.subscription
+
+            if store_id and plan_type and sub_id:
+                subscription = stripe.Subscription.retrieve(sub_id)
+                await _activate_subscription(db, store_id, plan_type, subscription)
+
+    elif event_type == "customer.subscription.updated":
+        store_id_str = data.metadata.get("store_id")
+        plan_type = data.metadata.get("plan_type")
+
+        if store_id_str and plan_type:
+            store_id = int(store_id_str)
+            await _activate_subscription(db, store_id, plan_type, data)
+
+    elif event_type == "customer.subscription.deleted":
+        store_id_str = data.metadata.get("store_id")
+        if store_id_str:
+            store_id = int(store_id_str)
+            await db.stores.update_one(
+                {"store_id": store_id},
+                {
+                    "$set": {
+                        "plan_type": "trial",
+                        "status": "expired",
+                        "stripe_subscription_id": None,
+                        "subscription_cancel_at_period_end": False,
+                    }
+                },
+            )
+
+    elif event_type == "invoice.paid":
+        sub_id = data.subscription
+        if sub_id:
+            store = await db.stores.find_one({"stripe_subscription_id": sub_id})
+            if store:
+                subscription = stripe.Subscription.retrieve(sub_id)
+                await db.stores.update_one(
+                    {"store_id": store["store_id"]},
+                    {
+                        "$set": {
+                            "plan_expires_at": datetime.fromtimestamp(
+                                subscription.current_period_end, tz=timezone.utc
+                            ).isoformat(),
+                            "status": "active",
+                        }
+                    },
+                )
+
+    elif event_type == "invoice.payment_failed":
+        sub_id = data.subscription
+        if sub_id:
+            store = await db.stores.find_one({"stripe_subscription_id": sub_id})
+            if store:
+                await db.stores.update_one(
+                    {"store_id": store["store_id"]},
+                    {"$set": {"status": "payment_failed"}},
+                )
+
+    return {"received": True, "event_type": event_type}
