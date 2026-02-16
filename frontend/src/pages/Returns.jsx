@@ -1024,7 +1024,7 @@ export default function Returns() {
       
       // Usar PrintService para impresión no bloqueante
       PrintService.printReturn({
-        operationNumber: response.data.operation_number || rental.id.substring(0, 8).toUpperCase(),
+        operationNumber: response.data.operation_number,
         date: new Date().toISOString(),
         customer: rental.customer_name,
         dni: rental.customer_dni,
