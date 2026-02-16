@@ -4465,6 +4465,16 @@ async def add_items_to_rental(
         # Fallback: sumar precios individuales
         additional_rental_amount = sum(item["unit_price"] for item in new_items_processed)
     
+    # CRITICAL: Validate cash session BEFORE any data changes if charging now
+    if add_items_input.charge_now and additional_rental_amount > 0:
+        date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        active_session = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date, "status": "open"}})
+        if not active_session:
+            raise HTTPException(
+                status_code=400,
+                detail="No hay sesión de caja activa. Abre la caja para registrar el cobro."
+            )
+    
     # Actualizar el alquiler con los nuevos items y montos
     rental["items"].extend(new_items_processed)
     new_total = rental["total_amount"] + additional_rental_amount
@@ -4479,17 +4489,10 @@ async def add_items_to_rental(
         }}
     )
     
-    # Si se cobra ahora, registrar en caja
+    # Si se cobra ahora, registrar en caja (session already validated above)
     if add_items_input.charge_now and additional_rental_amount > 0:
-        # Validar sesión de caja activa
         date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         active_session = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date, "status": "open"}})
-        
-        if not active_session:
-            raise HTTPException(
-                status_code=400,
-                detail="No hay sesión de caja activa. Abre la caja para registrar el cobro."
-            )
         
         # Obtener datos del cliente
         customer = await db.customers.find_one({**current_user.get_store_filter(), **{"id": rental.get("customer_id")}})
