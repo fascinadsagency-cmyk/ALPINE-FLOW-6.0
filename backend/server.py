@@ -4652,6 +4652,7 @@ async def process_payment(rental_id: str, payment: PaymentRequest, current_user:
     
     cash_doc = {
         "id": cash_movement_id,
+        "store_id": current_user.store_id,
         "operation_number": operation_number,
         "session_id": active_session["id"],
         "movement_type": "income",
