@@ -2434,6 +2434,17 @@ export default function ActiveRentals() {
                               <span className="hidden sm:inline">AÑADIR</span>
                             </Button>
                             <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openExtendModal(rental)}
+                              className="gap-1 text-amber-600 border-amber-200 hover:bg-amber-600 hover:text-white hover:border-amber-600 h-8"
+                              title="Ampliar duración del alquiler"
+                              data-testid={`extend-btn-${rental.id}`}
+                            >
+                              <CalendarPlus className="h-3.5 w-3.5" />
+                              <span className="hidden sm:inline">AMPLIAR</span>
+                            </Button>
+                            <Button
                               variant="ghost"
                               size="icon"
                               onClick={() => openCustomerModal(rental)}
