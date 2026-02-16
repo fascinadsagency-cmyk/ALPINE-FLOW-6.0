@@ -329,6 +329,9 @@ export default function LandingPage() {
           <div className="relative group">
             <div className="absolute -inset-0.5 bg-gradient-to-r from-slate-700 to-slate-900 rounded-2xl opacity-0 group-hover:opacity-100 blur transition duration-500"></div>
             <div className="relative bg-white rounded-2xl border-2 border-slate-200 p-8 hover:border-transparent transition-all duration-300">
+              <div className="absolute -top-3 right-4">
+                <Badge className="bg-red-500 text-white font-black px-3 py-1 shadow-lg text-xs">-30% hasta 31 May</Badge>
+              </div>
               <div className="flex items-center gap-3 mb-6">
                 <div className="h-12 w-12 rounded-xl bg-black flex items-center justify-center shadow-lg">
                   <Zap className="h-6 w-6 text-white" />
@@ -343,7 +346,7 @@ export default function LandingPage() {
                 <div className="flex items-baseline gap-2">
                   <span className="text-5xl font-black text-black">950 €</span>
                 </div>
-                <p className="text-sm text-slate-600 mt-2 font-medium">Pago anual</p>
+                <p className="text-sm text-slate-600 mt-1 font-medium">+ IVA (21%) = <strong>1.149,50 €</strong>/año</p>
               </div>
 
               <Button 
