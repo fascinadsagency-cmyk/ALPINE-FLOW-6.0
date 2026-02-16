@@ -183,8 +183,16 @@ class TestCalculateExtensionActiveItems:
         print(f"Returned Items: {len(returned_items)}")
         
         # Calculate extension
+        current_end = partial_rental.get("end_date", "").split("T")[0]
+        if current_end:
+            end_date = datetime.strptime(current_end, "%Y-%m-%d")
+        else:
+            end_date = datetime.now()
+        new_end_date = (end_date + timedelta(days=1)).strftime("%Y-%m-%d")
+        
         payload = {
             "barcodes": pending_barcodes[:5],  # Limit to avoid issues
+            "new_end_date": new_end_date,
             "new_days": partial_rental.get("days", 1) + 1,
             "payment_method": "cash"
         }
