@@ -7768,6 +7768,9 @@ async def create_cash_session(session: CashSessionCreate, current_user: CurrentU
     """Open a new cash session/shift (simple state change in DB)"""
     date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     
+    # Auto-close stale sessions from previous days for this store before opening
+    await auto_close_stale_sessions(store_id=current_user.store_id)
+    
     # Check if there's already an open session for today
     existing_open = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date, "status": "open"}})
     if existing_open:
