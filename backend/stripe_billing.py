@@ -198,6 +198,9 @@ async def create_subscription_checkout(db, store_id, plan_type, email, store_nam
         mode="subscription",
         success_url=success_url,
         cancel_url=cancel_url,
+        billing_address_collection="required",
+        tax_id_collection={"enabled": True},
+        customer_update={"address": "auto", "name": "auto"},
         metadata={
             "store_id": str(store_id),
             "plan_type": plan_type,
