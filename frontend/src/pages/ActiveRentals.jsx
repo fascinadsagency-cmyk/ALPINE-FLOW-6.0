@@ -814,6 +814,10 @@ export default function ActiveRentals() {
       return;
     }
 
+    // Validate cash session before payment
+    const cashOk = await requireCashSession();
+    if (!cashOk) return;
+
     setQuickPaymentProcessing(true);
     try {
       // Call the existing payment endpoint
