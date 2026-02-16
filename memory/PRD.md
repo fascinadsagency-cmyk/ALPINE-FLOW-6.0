@@ -134,6 +134,11 @@ Configuracion por tienda de la hora limite para devolver sin recargo al dia sigu
 - [x] Endpoint /subscription/downgrade-to-trial para tiendas sin suscripción Stripe
 - [x] Endpoint /subscription/checkout acepta trial_days para periodo de prueba
 - [x] Verificado con testing agent: 100% tests pasados (iteration_58.json)
+- [x] Sistema de Emails con Postmark (16/02): 4 plantillas transaccionales (welcome_saas, subscription_upgraded, invoice_paid, payment_failed)
+- [x] Panel Super Admin - Pestaña "Gestión de Emails": lista, editor HTML con variables, vista previa, toggle activo/desactivado, envío de prueba
+- [x] EmailService backend: carga template de MongoDB, sustituye variables {{...}}, envía vía Postmark, loguea envíos
+- [x] Hooks automáticos: email de bienvenida al registrarse, invoice_paid y payment_failed en Stripe webhooks
+- [x] Verificado con testing agent: 100% tests pasados (iteration_59.json)
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
