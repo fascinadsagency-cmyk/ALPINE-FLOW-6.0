@@ -6069,13 +6069,9 @@ async def deliver_external_repair(
         work_desc = repair.get("notes", "") or ", ".join(repair.get("services", ["Reparación"]))
         cash_doc = {
             "id": cash_movement_id,
+            "store_id": current_user.store_id,
             "operation_number": operation_number,
             "session_id": active_session["id"],
-            "movement_type": "income",
-            "amount": repair["price"],
-            "payment_method": delivery.payment_method,
-            "category": "workshop",
-            "concept": f"Servicio Taller: {repair['customer_name']}",
             "reference_id": repair_id,
             "customer_name": repair["customer_name"],
             "notes": f"{repair['equipment_description']} - {work_desc[:50]}",
