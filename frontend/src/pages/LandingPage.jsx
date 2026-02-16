@@ -418,9 +418,7 @@ export default function LandingPage() {
               </div>
 
               <Button 
-                onClick={() => navigate("/register")} 
-                className="w-full mb-8 bg-white text-black hover:bg-slate-100 font-black rounded-full py-6 shadow-lg hover:shadow-xl transition-all"
-                data-testid="pro-plan-cta"
+                onClick={() => navigate("/register?plan=pro")} 
               >
                 CONTRATAR AHORA
               </Button>
