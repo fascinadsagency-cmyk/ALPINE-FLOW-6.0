@@ -1,0 +1,97 @@
+{
+  "summary": "Fiscal Data Branding Features (Apariencia de Factura) - All 15 backend tests PASSED, all frontend UI elements verified. New fields brand_color, invoice_footer, and invoice_logo are working correctly. Data persists via API and frontend save. Stripe sync may fail in test mode (expected).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "backend_api_tests": {
+      "status": "ALL PASS (15/15)",
+      "tests": [
+        {"test": "GET /api/admin/fiscal-data returns brand_color field", "result": "PASS"},
+        {"test": "GET /api/admin/fiscal-data returns invoice_footer field", "result": "PASS"},
+        {"test": "GET /api/admin/fiscal-data returns invoice_logo field", "result": "PASS"},
+        {"test": "PUT /api/admin/fiscal-data with brand_color saves successfully", "result": "PASS"},
+        {"test": "PUT /api/admin/fiscal-data with invoice_footer saves successfully", "result": "PASS"},
+        {"test": "PUT /api/admin/fiscal-data with multiple fields saves successfully", "result": "PASS"},
+        {"test": "Data persistence verified via GET after PUT", "result": "PASS"},
+        {"test": "POST /api/admin/fiscal-data/upload-logo accepts image and returns base64 data URI", "result": "PASS"},
+        {"test": "POST upload-logo persists invoice_logo in fiscal data", "result": "PASS"},
+        {"test": "POST upload-logo rejects non-image files with 400", "result": "PASS"},
+        {"test": "Regular admin (non super_admin) blocked from GET fiscal-data (403)", "result": "PASS"},
+        {"test": "Regular admin blocked from PUT fiscal-data (403)", "result": "PASS"},
+        {"test": "Regular admin blocked from upload-logo (403)", "result": "PASS"},
+        {"test": "Unauthenticated request blocked from fiscal-data (403)", "result": "PASS"},
+        {"test": "Cleanup: Reset fiscal data to defaults", "result": "PASS"}
+      ]
+    },
+    "frontend_ui_tests": {
+      "status": "ALL PASS",
+      "tests": [
+        {"test": "Datos Fiscales tab accessible via /tiendas", "result": "PASS"},
+        {"test": "'Datos Fiscales del Emisor' card present with fiscal fields", "result": "PASS"},
+        {"test": "'Apariencia de Factura' card present", "result": "PASS"},
+        {"test": "Color picker (type=color) with data-testid='brand-color-picker'", "result": "PASS"},
+        {"test": "Hex color input with data-testid='brand-color-input'", "result": "PASS"},
+        {"test": "Color preview bar updates when color changes", "result": "PASS"},
+        {"test": "Logo de Factura section with preview image", "result": "PASS"},
+        {"test": "'Subir Logo'/'Cambiar Logo' button present", "result": "PASS"},
+        {"test": "'Quitar' button to remove logo present", "result": "PASS"},
+        {"test": "'Pie de Pagina / Notas Legales' textarea with data-testid='invoice-footer'", "result": "PASS"},
+        {"test": "'Guardar Todo' button with data-testid='save-fiscal-btn'", "result": "PASS"},
+        {"test": "Frontend save triggers API call and shows success toast 'Datos fiscales guardados'", "result": "PASS"},
+        {"test": "Data persists after save (verified via reload and API)", "result": "PASS"}
+      ]
+    }
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_fiscal_data_branding.py",
+    "/app/test_reports/pytest/pytest_fiscal_branding.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_fiscal_data_branding.py"
+  ],
+  "success_rate": {
+    "backend": "100% (15/15 tests passed)",
+    "frontend": "100% (all UI verifications passed)"
+  },
+  "test_credentials": {
+    "super_admin": "admin_master / admin123",
+    "regular_admin": "admin@test.com / admin123"
+  },
+  "seed_data_creation": "Fiscal data was set/reset during testing. Final state: brand_color=#1e3a8a, invoice_footer=''",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Fiscal Data Branding features fully functional. Super admin can access /tiendas -> Datos Fiscales tab to configure: brand_color (hex color), invoice_logo (uploaded via upload-logo endpoint, stored as base64), invoice_footer (text). Stripe sync may fail with test keys (expected). Data stored in platform_config collection with _id='fiscal_data'.",
+  "verified_features": {
+    "brand_color": {
+      "description": "Hex color picker for invoice branding",
+      "backend_field": "brand_color in PlatformFiscalDataUpdate model",
+      "frontend_elements": ["input[type=color]", "hex text input", "color preview bar"],
+      "default_value": "#1e3a8a"
+    },
+    "invoice_logo": {
+      "description": "Logo upload for invoices",
+      "backend_endpoint": "POST /api/admin/fiscal-data/upload-logo",
+      "storage": "Base64 data URI in invoice_logo field",
+      "stripe_upload": "Attempted (may fail with test keys)"
+    },
+    "invoice_footer": {
+      "description": "Legal text for invoice footer",
+      "backend_field": "invoice_footer in PlatformFiscalDataUpdate model",
+      "frontend_element": "textarea with data-testid='invoice-footer'"
+    },
+    "stripe_sync": {
+      "description": "Sync branding to Stripe Account API",
+      "function": "_sync_branding_to_stripe in server.py",
+      "note": "May fail with test keys - data still saves to DB"
+    }
+  }
+}
