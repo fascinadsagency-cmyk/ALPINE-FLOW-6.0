@@ -706,6 +706,85 @@ export default function ActiveRentals() {
     }
   };
 
+  // ============ EXTEND ITEMS FUNCTIONS ============
+  const openExtendModal = (rental) => {
+    const pendingItems = (rental.items || []).filter(i => !i.returned);
+    if (pendingItems.length === 0) {
+      toast.error("No hay artículos pendientes para extender");
+      return;
+    }
+    setExtendRental(rental);
+    // Default new end date: current end + 1 day
+    const endDate = new Date(rental.end_date);
+    endDate.setDate(endDate.getDate() + 1);
+    const newEnd = endDate.toISOString().split("T")[0];
+    setExtendNewEndDate(newEnd);
+    setExtendNewDays(rental.days + 1);
+    setExtendPreview(null);
+    setExtendPaymentMethod("cash");
+    setExtendModalOpen(true);
+    // Auto-calculate preview
+    calculateExtensionPreview(rental, rental.days + 1);
+  };
+
+  const calculateExtensionPreview = async (rental, newDays) => {
+    if (!rental || newDays <= 0 || newDays <= rental.days) {
+      setExtendPreview(null);
+      return;
+    }
+    try {
+      const pendingBarcodes = (rental.items || []).filter(i => !i.returned).map(i => i.barcode);
+      const response = await axios.post(`${API}/rentals/${rental.id}/calculate-extension`, {
+        barcodes: pendingBarcodes,
+        new_end_date: extendNewEndDate,
+        new_days: newDays,
+        payment_method: extendPaymentMethod
+      }, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+      });
+      setExtendPreview(response.data);
+    } catch (error) {
+      console.error("Error calculating extension:", error);
+      setExtendPreview(null);
+    }
+  };
+
+  const handleExtendDateChange = (newDate) => {
+    if (!extendRental) return;
+    setExtendNewEndDate(newDate);
+    const start = new Date(extendRental.start_date);
+    const end = new Date(newDate);
+    const diffTime = end.getTime() - start.getTime();
+    const newDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1);
+    setExtendNewDays(newDays);
+    calculateExtensionPreview(extendRental, newDays);
+  };
+
+  const processExtension = async () => {
+    if (!extendRental || !extendPreview) return;
+    setExtendLoading(true);
+    try {
+      const pendingBarcodes = (extendRental.items || []).filter(i => !i.returned).map(i => i.barcode);
+      const response = await axios.post(`${API}/rentals/${extendRental.id}/extend-items`, {
+        barcodes: pendingBarcodes,
+        new_end_date: extendNewEndDate,
+        new_days: extendNewDays,
+        payment_method: extendPaymentMethod
+      }, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+      });
+      const diff = response.data.difference;
+      toast.success(`Extensión procesada. ${diff > 0 ? `Cargo adicional: €${diff.toFixed(2)}` : 'Sin cargo adicional'}`);
+      setExtendModalOpen(false);
+      setExtendRental(null);
+      loadActiveRentals();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Error al procesar extensión");
+    } finally {
+      setExtendLoading(false);
+    }
+  };
+
   // ============ QUICK PAYMENT FUNCTIONS ============
   
   const openQuickPaymentModal = (rental) => {
