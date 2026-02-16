@@ -91,6 +91,6 @@
   "test_environment": {
     "server_time": "~09:20 UTC",
     "test_date": "2026-02-16",
-    "api_url": "https://return-logic-repair.preview.emergentagent.com"
+    "api_url": "https://item-status-fix.preview.emergentagent.com"
   }
 }

@@ -11,7 +11,7 @@ from datetime import datetime
 import sys
 
 # Configuration
-BACKEND_URL = "https://return-logic-repair.preview.emergentagent.com/api"
+BACKEND_URL = "https://item-status-fix.preview.emergentagent.com/api"
 
 class FinalMultiTenantTester:
     def __init__(self):
