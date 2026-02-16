@@ -124,6 +124,12 @@ Configuracion por tienda de la hora limite para devolver sin recargo al dia sigu
   - Fecha de próxima renovación de suscripción en cada tarjeta de tienda (con CalendarClock icon)
   - Verificado con 10 tests backend + frontend UI (iteration_56.json)
 
+## Tareas Completadas (16/02 - continuación)
+- [x] Actualización de precios con IVA (16/02): Landing, PlanSelection y Billing muestran "+ IVA (21%) = X €/año"
+- [x] Etiqueta de descuento "-30% hasta 31 May" en todos los planes de pago (3 páginas)
+- [x] Botón Enterprise cambiado de "CONTACTAR" a "CONTRATAR" en Landing Page
+- [x] Verificado con testing agent: 100% tests pasados (iteration_57.json)
+
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
 - [ ] Verificar enlace "Gestion de Tiendas" para super_admin (P2)
