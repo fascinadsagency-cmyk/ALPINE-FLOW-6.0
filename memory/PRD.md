@@ -124,6 +124,7 @@ Configuracion por tienda de la hora limite para devolver sin recargo al dia sigu
   - PUT /api/settings/return-grace-hour - Actualiza solo la hora de gracia
 
 ## Tareas Pendientes
+- [ ] Refactorizacion urgente de server.py (8000+ lineas -> modulos APIRouter)
 - [ ] Pop-up de intento de salida (P2)
 - [ ] Verificar enlace "Gestion de Tiendas" para super_admin (P2)
 - [ ] Revision continua de contrastes y consistencia UI
