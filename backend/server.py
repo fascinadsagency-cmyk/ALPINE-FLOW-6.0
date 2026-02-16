@@ -11517,6 +11517,26 @@ async def validate_multitenant_isolation():
     except Exception as e:
         logger.error(f"Startup auto-close error: {e}")
     
+    # One-time migration: add store_id to closings that don't have it
+    try:
+        orphan_closings = await db.cash_closings.find(
+            {"store_id": {"$exists": False}}, {"_id": 0, "id": 1, "session_id": 1}
+        ).to_list(500)
+        if orphan_closings:
+            migrated = 0
+            for oc in orphan_closings:
+                session = await db.cash_sessions.find_one({"id": oc.get("session_id")}, {"_id": 0, "store_id": 1})
+                if session and session.get("store_id"):
+                    await db.cash_closings.update_one(
+                        {"id": oc["id"]},
+                        {"$set": {"store_id": session["store_id"]}}
+                    )
+                    migrated += 1
+            if migrated > 0:
+                logger.info(f"Migrated store_id to {migrated} cash closings")
+    except Exception as e:
+        logger.error(f"Closing store_id migration error: {e}")
+    
     # Start midnight auto-close cron
     asyncio.create_task(_midnight_auto_close_cron())
 
