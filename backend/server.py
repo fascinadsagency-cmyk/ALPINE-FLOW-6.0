@@ -10000,7 +10000,8 @@ async def get_billing_data(current_user: CurrentUser = Depends(require_admin)):
         "address": billing_data.get("address", ""),
         "city": billing_data.get("city", ""),
         "postal_code": billing_data.get("postal_code", ""),
-        "country": billing_data.get("country", "España")
+        "country": billing_data.get("country", "España"),
+        "billing_locked": store.get("billing_locked", False),
     }
 
 @api_router.put("/billing/data")
@@ -10008,7 +10009,17 @@ async def update_billing_data(
     data: BillingDataUpdate,
     current_user: CurrentUser = Depends(require_admin)
 ):
-    """Update store billing/fiscal data - ADMIN ONLY"""
+    """Update store billing/fiscal data - ADMIN ONLY. Blocked if billing_locked."""
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    if not store:
+        raise HTTPException(status_code=404, detail="Tienda no encontrada")
+
+    if store.get("billing_locked"):
+        raise HTTPException(
+            status_code=403,
+            detail="Los datos fiscales estan bloqueados. Fueron configurados a traves de Stripe. Contacta con Soporte para modificarlos."
+        )
+
     update_dict = {k: v for k, v in data.model_dump().items() if v is not None}
     
     if not update_dict:
