@@ -62,9 +62,12 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
   - Extensión de items pendientes con cálculo de tarifas escalonadas (no multiplicación simple)
   - Endpoints: POST /api/rentals/{id}/extend-items, POST /api/rentals/{id}/calculate-extension
   - Devoluciones muestra sección "Ya devueltos" dimmed para items previamente devueltos
-- [x] Bug fix P0 (16/02): Hora de gracia matutina no se respetaba
-  - Frontend: calculateSettlement ahora compara effectiveReturnDate vs endDate (no start+days)
+- [x] Bug fix P0 (16/02): Hora de gracia matutina no se respetaba (primer arreglo)
   - Backend: days_overdue en pending returns ahora aplica grace hour antes de calcular
+- [x] Bug fix P0 (16/02): Reembolso incorrecto en devoluciones con hora de gracia (segundo arreglo)
+  - Causa raíz: la lógica anterior ajustaba la FECHA de devolución (effectiveReturnDate - 1 día), lo que causaba daysUsed < daysPaid cuando se devolvía en fecha o al día siguiente
+  - Solución: ahora se calcula rawDaysOverdue (today vs endDate) y se descuenta 1 día de RETRASO si antes de hora de gracia. No se ajusta la fecha
+  - Verificado con 8 casos unitarios + 19 tests E2E (iteration_51.json)
 
 ## Sistema de Deshacer Devoluciones
 Nueva seccion de seguridad en la pagina de Devoluciones:
@@ -83,7 +86,7 @@ Nueva seccion de seguridad en la pagina de Devoluciones:
 ## Hora de Gracia para Devoluciones Matutinas
 Configuracion por tienda de la hora limite para devolver sin recargo al dia siguiente.
 - **Control:** Selector rapido en pagina de Devoluciones (08:00 - 12:00, intervalos de 30 min)
-- **Logica:** Si la hora actual < hora de gracia, el dia de hoy no cuenta como dia extra
+- **Logica:** Se calcula rawDaysOverdue (today vs endDate). Si antes de gracia y hay retraso, se descuenta 1 día de retraso (no se ajusta la fecha)
 - **Almacenamiento:** stores.settings.return_grace_hour (defecto: "10:00")
 - **Endpoints:**
   - GET /api/settings - Incluye return_grace_hour
