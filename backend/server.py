@@ -5673,13 +5673,9 @@ async def process_refund(rental_id: str, refund: RefundRequest, current_user: Cu
     operation_number = await get_next_operation_number(current_user.store_id)
     refund_doc = {
         "id": refund_movement_id,
+        "store_id": current_user.store_id,
         "operation_number": operation_number,
         "session_id": active_session["id"],
-        "movement_type": "refund",
-        "amount": refund.refund_amount,
-        "payment_method": refund.payment_method,
-        "category": "refund",
-        "concept": f"Devolución Alquiler #{rental_id[:8]} - {customer_name}",
         "reference_id": rental_id,
         "customer_name": customer_name,
         "notes": f"Reembolso {refund.days_to_refund} día(s) no disfrutado(s). {refund.reason}".strip(),
