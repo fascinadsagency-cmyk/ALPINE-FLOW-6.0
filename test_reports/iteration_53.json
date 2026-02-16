@@ -1,0 +1,81 @@
+{
+  "summary": "Dashboard-Maintenance Consistency Bug Fix - All 12 backend tests PASSED. The fix correctly adds $gt maintenance_interval > 0 condition to dashboard query, ensuring it matches the fleet query. Dashboard shows 0 maintenance alerts when fleet shows 0 items needing maintenance.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "backend_tests": {
+      "total": 12,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        "test_dashboard_endpoint_returns_200 - PASSED",
+        "test_dashboard_response_structure - PASSED (stats, occupancy_by_category, alerts, recent_activity)",
+        "test_maintenance_fleet_endpoint_returns_200 - PASSED",
+        "test_maintenance_fleet_response_structure - PASSED (in_maintenance, needs_maintenance, summary)",
+        "test_dashboard_maintenance_matches_fleet_count - PASSED (BUG FIX VERIFIED: both show 0)",
+        "test_items_stats_summary_endpoint - PASSED (total:1955, available:1949, rented:6, maintenance:0)",
+        "test_payment_without_cash_session_fails - PASSED (400 returned when no session)",
+        "test_cash_session_can_be_opened_and_used - PASSED",
+        "test_occupancy_by_category_structure - PASSED (SUPERIOR, ALTA, MEDIA)",
+        "test_fleet_in_maintenance_items - PASSED (0 items verified)",
+        "test_fleet_needs_maintenance_items_have_valid_interval - PASSED",
+        "test_zero_maintenance_consistency - PASSED (BUG FIX CORE TEST)"
+      ]
+    }
+  },
+  "bug_fix_verification": {
+    "bug_description": "Dashboard showed items in maintenance alerts, but Maintenance page was empty. Root cause: Dashboard query used $gte ['$days_used', '$maintenance_interval'] without checking that maintenance_interval > 0. In MongoDB, null >= null = true, causing items without these fields to be incorrectly included.",
+    "fix_applied": "Added $gt ['$maintenance_interval', 0] condition to dashboard query at line 7035 to match fleet query at line 5818",
+    "fix_location": "server.py lines 7029-7066 (dashboard maintenance alerts aggregation)",
+    "evidence": {
+      "dashboard_alerts": "Shows 0 maintenance alerts (only 1 overdue rental alert)",
+      "fleet_summary": "Shows needs_maintenance_count: 0",
+      "consistency": "Both endpoints now return consistent data"
+    }
+  },
+  "regression_tests_verified": [
+    "GET /api/dashboard - Returns 200 with stats, occupancy_by_category, alerts, recent_activity",
+    "GET /api/maintenance/fleet - Returns 200 with in_maintenance, needs_maintenance, summary",
+    "GET /api/items/stats/summary - Returns 200 with total, available, rented, maintenance counts",
+    "POST /api/cash/movements without session - Returns 400 (cash session validation working)"
+  ],
+  "test_report_links": [
+    "/app/backend/tests/test_dashboard_maintenance_consistency.py",
+    "/app/test_reports/pytest/pytest_dashboard_maint_consistency.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_dashboard_maintenance_consistency.py"
+  ],
+  "success_rate": {
+    "backend": "100% (12/12 passed)",
+    "frontend": "N/A (backend only testing requested)"
+  },
+  "test_credentials": {
+    "admin": {
+      "username": "admin@test.com",
+      "password": "admin123"
+    }
+  },
+  "api_response_snapshot": {
+    "dashboard_alerts": "[{type: 'overdue', message: 'Alquiler vencido: CLIENTE TEST UNDO...', severity: 'critical'}]",
+    "maintenance_fleet_summary": "{in_maintenance_count: 0, needs_maintenance_count: 0, total: 0}",
+    "items_stats_summary": "{total: 1955, available: 1949, rented: 6, maintenance: 0, retired: 0}"
+  },
+  "retest_needed": false,
+  "main_agent_can_self_test": false,
+  "context_for_next_testing_agent": "Dashboard-Maintenance consistency bug fix verified. The fix adds $gt maintenance_interval > 0 to dashboard query. Test file at /app/backend/tests/test_dashboard_maintenance_consistency.py can be reused for regression testing.",
+  "test_environment": {
+    "api_url": "https://item-status-fix.preview.emergentagent.com",
+    "test_date": "2026-02-16"
+  }
+}
