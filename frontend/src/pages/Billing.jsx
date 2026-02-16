@@ -59,8 +59,6 @@ export default function Billing() {
   const [availablePlans, setAvailablePlans] = useState([]);
   const [showChangePlanDialog, setShowChangePlanDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
-  const [changeCalculation, setChangeCalculation] = useState(null);
-  const [calculatingChange, setCalculatingChange] = useState(false);
   const [processingUpgrade, setProcessingUpgrade] = useState(false);
   const [billingData, setBillingData] = useState({
     company_name: "",
