@@ -16,6 +16,7 @@ import { PrintService } from "@/lib/printService";
 import axios from "axios";
 import { useScannerListener } from "@/hooks/useScannerListener";
 import { loadPacksAndTariffs as loadPacksAndTariffsFn, calculateTariffPrice } from "@/lib/tariffCalculator";
+import { requireCashSession } from "@/lib/cashSessionCheck";
 import { 
   RotateCcw, 
   Check, 
