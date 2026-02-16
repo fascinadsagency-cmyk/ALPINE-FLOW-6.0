@@ -278,27 +278,9 @@ export default function Billing() {
                   )}
                 </div>
                 {planStatus.has_subscription && !planStatus.cancel_at_period_end && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-white/60 hover:text-red-300 hover:bg-red-500/20 text-xs"
-                    onClick={async () => {
-                      if (!window.confirm('¿Cancelar suscripción? Seguirá activa hasta el fin del periodo actual.')) return;
-                      try {
-                        const token = localStorage.getItem("token");
-                        await axios.post(`${API}/subscription/cancel`, {}, {
-                          headers: { Authorization: `Bearer ${token}` }
-                        });
-                        toast.success("Suscripción cancelada. Activa hasta fin del periodo.");
-                        fetchData();
-                      } catch (e) {
-                        toast.error("Error al cancelar");
-                      }
-                    }}
-                    data-testid="cancel-subscription-btn"
-                  >
-                    Cancelar suscripción
-                  </Button>
+                  <span className="text-xs text-white/50">
+                    Puedes gestionar la baja de tu suscripcion mas abajo
+                  </span>
                 )}
               </div>
             )}
