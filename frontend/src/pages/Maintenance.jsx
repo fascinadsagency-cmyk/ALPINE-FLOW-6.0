@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Progress } from "@/components/ui/progress";
 import { maintenanceApi, itemApi, customerApi } from "@/lib/api";
 import axios from "axios";
+import { requireCashSession } from "@/lib/cashSessionCheck";
 import { 
   Wrench, 
   Plus, 
