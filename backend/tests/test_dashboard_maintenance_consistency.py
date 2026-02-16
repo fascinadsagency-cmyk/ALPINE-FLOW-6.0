@@ -192,11 +192,12 @@ class TestCashSessionValidation:
                 "amount": 10.0,
                 "concept": "test",
                 "movement_type": "income",
-                "payment_method": "cash"
+                "payment_method": "cash",
+                "category": "other"
             }
         )
         
-        # Should return 400 when no session
+        # Should return 400 when no session (400 = no active session error)
         assert response.status_code == 400, \
             f"Expected 400 for cash movement without session, got {response.status_code}: {response.text}"
         
