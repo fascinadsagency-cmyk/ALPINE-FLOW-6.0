@@ -442,9 +442,18 @@ class TestExtendItemsResponseStructure:
         pending_barcodes = [i["barcode"] for i in rental.get("items", []) 
                           if not i.get("returned", False) and i.get("barcode")]
         
+        # Calculate new end date
+        current_end = rental.get("end_date", "").split("T")[0]
+        if current_end:
+            end_date = datetime.strptime(current_end, "%Y-%m-%d")
+        else:
+            end_date = datetime.now()
+        new_end_date = (end_date + timedelta(days=1)).strftime("%Y-%m-%d")
+        
         # First calculate to see expected response
         calc_payload = {
             "barcodes": pending_barcodes[:3],
+            "new_end_date": new_end_date,
             "new_days": rental.get("days", 1) + 1,
             "payment_method": "cash"
         }
