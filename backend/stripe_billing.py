@@ -463,6 +463,19 @@ async def handle_webhook_event(db, payload, sig_header):
                 subscription = stripe.Subscription.retrieve(sub_id)
                 await _activate_subscription(db, store_id, plan_type, subscription)
 
+                # Send welcome/upgrade email
+                store = await db.stores.find_one({"store_id": store_id})
+                if store:
+                    admin = await db.users.find_one({"store_id": store_id, "role": "admin"})
+                    if admin:
+                        period_end = datetime.fromtimestamp(subscription.current_period_end, tz=timezone.utc)
+                        await email_service.send_email(db, "welcome_saas", admin["username"], {
+                            "shop_name": store.get("name", ""),
+                            "plan_name": plan_type.capitalize(),
+                            "trial_end_date": period_end.strftime("%d de %B de %Y"),
+                            "login_url": os.environ.get("FRONTEND_URL", "https://skiflowrental.com/login"),
+                        })
+
     elif event_type == "customer.subscription.updated":
         store_id_str = data.metadata.get("store_id")
         plan_type = data.metadata.get("plan_type")
