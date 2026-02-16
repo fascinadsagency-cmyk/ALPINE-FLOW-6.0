@@ -3647,6 +3647,7 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
         active_session = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date, "status": "open"}})
         
         if not active_session:
+            logger.error(f"[CREATE_RENTAL] FAIL: No cash session. Store: {current_user.store_id}, Date: {date}")
             raise HTTPException(
                 status_code=400,
                 detail="No hay sesión de caja activa. No se puede registrar el cobro. Abre la caja primero desde 'Gestión de Caja'."
@@ -3655,11 +3656,13 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
     # Validate customer
     customer = await db.customers.find_one({**current_user.get_store_filter(), **{"id": rental.customer_id}}, {"_id": 0})
     if not customer:
+        logger.error(f"[CREATE_RENTAL] FAIL: Customer not found. ID: {rental.customer_id}, Store: {current_user.store_id}")
         raise HTTPException(status_code=404, detail="Customer not found")
     
     # Validate and get items (supports both regular and generic items)
     items_data = []
     for item_input in rental.items:
+        logger.info(f"[CREATE_RENTAL] Processing item barcode: {item_input.barcode}")
         # Try to find item by barcode OR by ID (for generic items that use ID as barcode)
         item = await db.items.find_one({**current_user.get_store_filter(), **{"barcode": item_input.barcode}}, {"_id": 0})
         if not item:
@@ -3667,6 +3670,7 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
             item = await db.items.find_one({**current_user.get_store_filter(), **{"id": item_input.barcode}}, {"_id": 0})
         
         if not item:
+            logger.error(f"[CREATE_RENTAL] FAIL: Item not found. Barcode: {item_input.barcode}, Store: {current_user.store_id}")
             raise HTTPException(status_code=404, detail=f"Artículo {item_input.barcode} no encontrado")
         
         # Handle GENERIC items differently
