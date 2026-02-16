@@ -1060,11 +1060,16 @@ export default function Returns() {
   // Confirmar liquidación con cobro/abono
   const confirmSettlement = async () => {
     console.log('=== CONFIRMANDO LIQUIDACIÓN ===');
-    console.log('settlementData:', settlementData);
-    console.log('fullRefundOverride:', fullRefundOverride);
     
     setSettlementProcessing(true);
     try {
+      // Validar caja abierta como red de seguridad
+      const cashOk = await requireCashSession();
+      if (!cashOk) {
+        setSettlementProcessing(false);
+        return;
+      }
+      
       const { balance, itemsToReturn, paymentMethod, totalPaid } = settlementData;
       
       // CASO ESPECIAL: Anulación Total (Override activado)
