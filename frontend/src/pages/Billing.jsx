@@ -282,6 +282,46 @@ export default function Billing() {
                 </p>
               </div>
             </div>
+            
+            {/* Subscription info */}
+            {planStatus?.has_subscription && (
+              <div className="mt-4 pt-4 border-t border-white/20 flex items-center justify-between">
+                <div className="text-sm text-white/80">
+                  <span className="font-medium">Suscripción anual</span>
+                  {planStatus.current_period_end && (
+                    <span className="ml-2 text-white/60">
+                      · Próxima renovación: {new Date(planStatus.current_period_end).toLocaleDateString('es-ES')}
+                    </span>
+                  )}
+                  {planStatus.cancel_at_period_end && (
+                    <Badge className="ml-2 bg-amber-500/20 text-amber-200 border-amber-400/30">Se cancela al renovar</Badge>
+                  )}
+                </div>
+                {planStatus.has_subscription && !planStatus.cancel_at_period_end && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-white/60 hover:text-red-300 hover:bg-red-500/20 text-xs"
+                    onClick={async () => {
+                      if (!window.confirm('¿Cancelar suscripción? Seguirá activa hasta el fin del periodo actual.')) return;
+                      try {
+                        const token = localStorage.getItem("token");
+                        await axios.post(`${API}/subscription/cancel`, {}, {
+                          headers: { Authorization: `Bearer ${token}` }
+                        });
+                        toast.success("Suscripción cancelada. Activa hasta fin del periodo.");
+                        fetchData();
+                      } catch (e) {
+                        toast.error("Error al cancelar");
+                      }
+                    }}
+                    data-testid="cancel-subscription-btn"
+                  >
+                    Cancelar suscripción
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Plan Cards */}
