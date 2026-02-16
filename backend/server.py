@@ -9817,6 +9817,8 @@ class PlatformFiscalDataUpdate(BaseModel):
     address: Optional[str] = None
     email: Optional[str] = None
     phone: Optional[str] = None
+    brand_color: Optional[str] = None
+    invoice_footer: Optional[str] = None
 
 @api_router.get("/admin/fiscal-data")
 async def get_fiscal_data(current_user: CurrentUser = Depends(require_super_admin)):
