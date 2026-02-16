@@ -296,6 +296,12 @@ class RentalResponse(BaseModel):
     notes: Optional[str] = ""
     created_at: str
     operation_number: Optional[str] = None  # Ticket number for printing
+    # Fields for day discount functionality (P0 bug fix)
+    pending_refund: Optional[float] = 0  # Credit pending to be applied at return
+    discount_days: Optional[int] = 0  # Days discounted (non-billable)
+    chargable_days: Optional[int] = None  # Days to charge (physical days - discount)
+    discount_reason: Optional[str] = None  # Reason for discount
+    discount_date: Optional[str] = None  # When discount was applied
 
 class ReturnInput(BaseModel):
     barcodes: List[str]
