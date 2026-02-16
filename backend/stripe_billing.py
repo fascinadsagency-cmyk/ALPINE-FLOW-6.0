@@ -8,6 +8,7 @@ import stripe
 import os
 import logging
 from datetime import datetime, timezone
+import email_service
 
 logger = logging.getLogger("stripe_billing")
 
