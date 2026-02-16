@@ -130,11 +130,23 @@ async def get_or_create_stripe_customer(db, store_id, email, store_name):
         except stripe.error.InvalidRequestError:
             pass
 
-    customer = stripe.Customer.create(
-        email=email,
-        name=store_name or f"Tienda {store_id}",
-        metadata={"store_id": str(store_id)},
-    )
+    # Validate email: use provided email only if it looks valid, otherwise try store contact
+    valid_email = None
+    if email and "@" in email and "." in email.split("@")[-1]:
+        valid_email = email
+    elif store and store.get("contact", {}).get("email"):
+        contact_email = store["contact"]["email"]
+        if "@" in contact_email and "." in contact_email.split("@")[-1]:
+            valid_email = contact_email
+
+    create_params = {
+        "name": store_name or f"Tienda {store_id}",
+        "metadata": {"store_id": str(store_id)},
+    }
+    if valid_email:
+        create_params["email"] = valid_email
+
+    customer = stripe.Customer.create(**create_params)
 
     await db.stores.update_one(
         {"store_id": store_id},
