@@ -3628,6 +3628,18 @@ def calculate_days(start_date: str, end_date: str) -> int:
 
 @api_router.post("/rentals", response_model=RentalResponse)
 async def create_rental(rental: RentalCreate, current_user: CurrentUser = Depends(get_current_user)):
+    import traceback
+    logger.info(f"[CREATE_RENTAL] User: {current_user.username}, Store: {current_user.store_id}, Items: {len(rental.items)}, Total: {rental.total_amount}, Paid: {rental.paid_amount}")
+    try:
+        return await _create_rental_impl(rental, current_user)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[CREATE_RENTAL] UNEXPECTED ERROR: {str(e)}")
+        logger.error(f"[CREATE_RENTAL] Traceback: {traceback.format_exc()}")
+        raise HTTPException(status_code=500, detail=f"Error interno al crear alquiler: {str(e)}")
+
+async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
     # CRITICAL: Validate active cash session FIRST (if ANY payment is being made)
     total_cash_in = rental.paid_amount + rental.deposit
     if total_cash_in > 0:
