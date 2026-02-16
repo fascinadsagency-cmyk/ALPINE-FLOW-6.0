@@ -1275,22 +1275,22 @@ export default function ActiveRentals() {
       if (hasDateChange || hasDiscountDays) {
         const chargableDays = changeNewTotalDays - changeDiscountDays;
         
-        // Calcular nuevo total usando tarifas/packs reales
-        const itemTypes = (changeRental.items || [])
-          .filter(i => !i.returned)
-          .map(i => i.item_type);
+        // Calcular nuevo total usando tarifas/packs reales (SOLO items activos)
+        const activeItems = (changeRental.items || []).filter(i => !i.returned);
+        const itemTypes = activeItems.map(i => i.item_type);
+        const activeItemsCost = activeItems.reduce((sum, i) => sum + (i.unit_price || 0), 0);
         
         const tariffPrice = calculateTariffPriceLocal(itemTypes, chargableDays > 0 ? chargableDays : 0);
         const originalTariffPrice = calculateTariffPriceLocal(itemTypes, changeOriginalDays);
         
-        // Si hay tarifas configuradas, usar el precio de tarifa; si no, fallback lineal
+        // Si hay tarifas configuradas, usar el precio de tarifa; si no, fallback a coste de items activos
         const newTotal = tariffPrice > 0 
           ? tariffPrice 
-          : (changeRental.paid_amount || changeRental.total_amount) * chargableDays / changeOriginalDays;
+          : activeItemsCost * chargableDays / changeOriginalDays;
         
         const effectiveOriginal = originalTariffPrice > 0 
           ? originalTariffPrice 
-          : (changeRental.paid_amount || changeRental.total_amount);
+          : activeItemsCost;
         
         const differenceAmount = newTotal - effectiveOriginal;
         
