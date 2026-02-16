@@ -18,6 +18,7 @@ import { useScannerListener } from "@/hooks/useScannerListener";
 import { toast } from "sonner";
 import axios from "axios";
 import { calculateTariffPrice as calculateTariffPriceFn } from "@/lib/tariffCalculator";
+import { requireCashSession } from "@/lib/cashSessionCheck";
 import { 
   ShoppingCart, 
   User, 
