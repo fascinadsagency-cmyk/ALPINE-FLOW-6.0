@@ -7759,6 +7759,7 @@ class CashClosingResponse(BaseModel):
     movements_count: Optional[int] = 0
     by_payment_method: Optional[dict] = {}
     closure_number: Optional[int] = 1
+    is_auto_closed: Optional[bool] = False
 
 # ==================== CASH SESSIONS ROUTES ====================
 
