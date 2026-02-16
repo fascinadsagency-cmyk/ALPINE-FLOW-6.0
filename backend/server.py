@@ -5316,14 +5316,15 @@ async def calculate_extension_price(rental_id: str, data: ExtendItemsRequest, cu
     if not rental:
         raise HTTPException(status_code=404, detail="Alquiler no encontrado")
     
-    all_item_types = [i.get("item_type") for i in rental["items"] if i.get("item_type")]
+    # ONLY active (non-returned) item types for tariff calculation
+    active_item_types = [i.get("item_type") for i in rental["items"] if i.get("item_type") and not i.get("returned", False)]
     
     store_filter = current_user.get_store_filter()
     packs = await db.packs.find(store_filter, {"_id": 0}).to_list(100)
     tariffs = await db.tariffs.find(store_filter, {"_id": 0}).to_list(100)
     
-    price_old = calculate_tariff_price_backend(all_item_types, rental["days"], packs, tariffs)
-    price_new = calculate_tariff_price_backend(all_item_types, data.new_days, packs, tariffs)
+    price_old = calculate_tariff_price_backend(active_item_types, rental["days"], packs, tariffs)
+    price_new = calculate_tariff_price_backend(active_item_types, data.new_days, packs, tariffs)
     
     return {
         "old_days": rental["days"],
