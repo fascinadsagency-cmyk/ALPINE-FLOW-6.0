@@ -5152,6 +5152,16 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
     # Difference to charge
     difference = round(price_new_days - price_old_days, 2)
     
+    # CRITICAL: Validate cash session BEFORE making any changes if there's a charge
+    if difference > 0:
+        date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        active_session = await db.cash_sessions.find_one({**store_filter, "date": date, "status": "open"})
+        if not active_session:
+            raise HTTPException(
+                status_code=400,
+                detail="No hay sesión de caja activa. Abre la caja primero."
+            )
+    
     # Update rental
     start_date = datetime.fromisoformat(rental["start_date"].replace('Z', '+00:00'))
     new_end_date = start_date + timedelta(days=data.new_days - 1)
