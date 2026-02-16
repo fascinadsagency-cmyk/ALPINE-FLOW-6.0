@@ -1939,6 +1939,45 @@ export default function Returns() {
                           </div>
                         );
                       })}
+                      
+                      {/* Already returned items (dimmed) */}
+                      {rental.items.filter(i => i.returned).length > 0 && (
+                        <>
+                          <div className="px-4 py-2 bg-slate-100 border-t border-slate-200">
+                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                              Ya devueltos ({rental.items.filter(i => i.returned).length})
+                            </p>
+                          </div>
+                          {rental.items.filter(i => i.returned).map((item, idx) => (
+                            <div 
+                              key={`returned-${idx}`}
+                              className="px-4 py-2 bg-slate-50 flex items-center gap-4 opacity-50 border-l-4 border-l-slate-300"
+                              data-testid={`returned-item-${item.barcode}`}
+                            >
+                              <div className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center bg-slate-200 text-slate-500">
+                                <CheckCircle className="h-5 w-5" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-slate-500 truncate">
+                                  {item.item_type || 'Artículo'}
+                                  {item.brand && <span className="font-normal ml-1">- {item.brand}</span>}
+                                </p>
+                              </div>
+                              <div className="flex-shrink-0 w-32 text-center">
+                                <span className="font-mono text-sm text-slate-400">
+                                  {item.internal_code || item.barcode?.substring(0, 12)}
+                                </span>
+                              </div>
+                              <div className="flex-shrink-0 w-32 text-center">
+                                {item.size && <Badge variant="outline" className="text-slate-400">T. {item.size}</Badge>}
+                              </div>
+                              <div className="flex-shrink-0 w-28 text-right">
+                                <span className="text-sm font-semibold text-slate-400">DEVUELTO</span>
+                              </div>
+                            </div>
+                          ))}
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
