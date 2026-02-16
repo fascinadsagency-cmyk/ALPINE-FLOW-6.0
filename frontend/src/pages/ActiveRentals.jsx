@@ -1301,7 +1301,7 @@ export default function ActiveRentals() {
           discount_days: changeDiscountDays,
           refund_amount: changeRefundAmount,
           chargable_days: chargableDays,
-          defer_refund: changeDiscountDays > 0  // Si hay días a descontar, diferir el reembolso
+          defer_refund: changeDiscountDays > 0 && changePaymentMethod === "pending"
         }, {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
         });
