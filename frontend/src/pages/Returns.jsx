@@ -1022,24 +1022,28 @@ export default function Returns() {
       // Calcular importe de liquidación (si hay)
       const refundAmount = settlementData.balance || 0;
       
-      // Usar PrintService para impresión no bloqueante
-      PrintService.printReturn({
-        operationNumber: response.data.operation_number,
-        date: new Date().toISOString(),
-        customer: rental.customer_name,
-        dni: rental.customer_dni,
-        returnedItems: returnedItemsData,
-        refundAmount: refundAmount,
-        paymentMethod: settlementData.paymentMethod || 'cash'
-      }, {
-        onComplete: () => {
-          console.log('[PrintService] Ticket de devolución impreso');
-        },
-        onError: (err) => {
-          console.error('[PrintService] Error al imprimir ticket:', err);
-          // No bloquear el flujo por error de impresión
-        }
-      });
+      // Solo imprimir ticket si el importe NO es cero
+      if (refundAmount !== 0) {
+        // Usar PrintService para impresión no bloqueante
+        PrintService.printReturn({
+          operationNumber: response.data.operation_number,
+          date: new Date().toISOString(),
+          customer: rental.customer_name,
+          dni: rental.customer_dni,
+          returnedItems: returnedItemsData,
+          refundAmount: refundAmount,
+          paymentMethod: settlementData.paymentMethod || 'cash'
+        }, {
+          onComplete: () => {
+            console.log('[PrintService] Ticket de devolución impreso');
+          },
+          onError: (err) => {
+            console.error('[PrintService] Error al imprimir ticket:', err);
+          }
+        });
+      } else {
+        console.log('[PrintService] Importe 0 - No se imprime ticket de devolución');
+      }
       // ============ FIN IMPRESIÓN ============
       
       setShowSettlementModal(false);
