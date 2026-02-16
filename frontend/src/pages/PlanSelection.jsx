@@ -54,9 +54,9 @@ export default function PlanSelection() {
     try {
       const token = localStorage.getItem("token");
       
-      // Create Stripe checkout session
+      // Create Stripe subscription checkout session
       const response = await axios.post(
-        `${API}/plan/checkout`,
+        `${API}/subscription/checkout`,
         { 
           plan_type: planId,
           origin_url: window.location.origin
