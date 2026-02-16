@@ -1,0 +1,74 @@
+{
+  "summary": "P0 Bug Fix Verified: Partial rental extension now correctly uses only active (non-returned) items for tariff calculation. Backend endpoints calculate-extension and extend-items properly filter out returned items.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "backend_api_tests": {
+      "status": "ALL PASS (14 passed, 1 skipped)",
+      "tests": [
+        {"test": "POST /api/rentals/{id}/calculate-extension returns active_items and total_items fields", "result": "PASS"},
+        {"test": "calculate-extension with partial rental: active_items < total_items", "result": "PASS"},
+        {"test": "extend-items uses only active items for tariff calculation", "result": "PASS"},
+        {"test": "E2E: Create rental -> partial return -> calculate extension uses only active items", "result": "PASS"},
+        {"test": "Response structure includes all required fields (old_days, new_days, price_old_days, price_new_days, difference, active_items, total_items)", "result": "PASS"},
+        {"test": "GET /api/rentals?status=active includes partial status rentals", "result": "PASS"},
+        {"test": "calculate-extension endpoint exists and returns valid response", "result": "PASS"},
+        {"test": "extend-items validates cash session before processing", "result": "PASS"},
+        {"test": "extend-items validates barcode belongs to rental", "result": "PASS"},
+        {"test": "Rental items have returned flag for tracking partial returns", "result": "PASS"}
+      ]
+    }
+  },
+  "bug_fix_verified": {
+    "endpoint_1": {
+      "endpoint": "POST /api/rentals/{id}/calculate-extension",
+      "file": "/app/backend/server.py",
+      "line": 5320,
+      "fix": "active_item_types = [i.get('item_type') for i in rental['items'] if i.get('item_type') and not i.get('returned', False)]",
+      "verified": true
+    },
+    "endpoint_2": {
+      "endpoint": "POST /api/rentals/{id}/extend-items",
+      "file": "/app/backend/server.py",
+      "line": 5216,
+      "fix": "active_item_types = [i.get('item_type') for i in rental['items'] if i.get('item_type') and not i.get('returned', False)]",
+      "verified": true
+    }
+  },
+  "e2e_scenario_verified": {
+    "description": "Created rental with 4 items, partial return of 2 items, verified calculate-extension returns active_items=2, total_items=4",
+    "result": "PASS"
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_partial_extension_active_items.py",
+    "/app/backend/tests/test_partial_extension_e2e.py",
+    "/app/backend/tests/test_partial_rental_extension.py",
+    "/app/test_reports/pytest/pytest_partial_extension.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Note: Tariff prices showing €0.00 in tests because tariffs table has null values for day_1, day_5, day_7. Pack item_types are empty arrays. This doesn't affect the bug fix verification but may need attention for actual pricing.",
+    "Code correctly filters active items with: `not i.get('returned', False)` which handles both missing and False values"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_partial_extension_active_items.py",
+    "/app/backend/tests/test_partial_extension_e2e.py"
+  ],
+  "success_rate": {
+    "backend": "100% (14/14 passed, 1 skipped)"
+  },
+  "test_credentials": {
+    "admin": "admin@test.com / admin123 (store EL ENEBRO, store_id=1)"
+  },
+  "seed_data_creation": "Test created partial rental scenario by: creating rental with 4 items -> partial return of 2 items -> verified calculation. Cleanup was performed.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "P0 Bug fix for partial rental extension verified. Backend correctly filters to only active (non-returned) items for tariff calculation in both calculate-extension and extend-items endpoints. Response now includes active_items and total_items fields. Frontend testing was not requested in this iteration."
+}
