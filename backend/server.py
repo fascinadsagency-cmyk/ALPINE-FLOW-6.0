@@ -5971,7 +5971,19 @@ async def deliver_external_repair(
     
     now = datetime.now(timezone.utc).isoformat()
     
-    # Update repair status
+    # CRITICAL: Validate cash session BEFORE any data changes if there's a charge
+    operation_number = None
+    if repair["price"] > 0:
+        date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        active_session = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date, "status": "open"}})
+        
+        if not active_session:
+            raise HTTPException(
+                status_code=400,
+                detail="No hay sesión de caja activa. Abre la caja primero desde 'Gestión de Caja'."
+            )
+    
+    # Update repair status (only after validation passes)
     await db.external_repairs.update_one(
         {"id": repair_id},
         {"$set": {
@@ -5983,16 +5995,6 @@ async def deliver_external_repair(
     
     # Create cash movement (income from workshop)
     if repair["price"] > 0:
-        # Validate active cash session FIRST
-        date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        active_session = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date, "status": "open"}})
-        
-        if not active_session:
-            raise HTTPException(
-                status_code=400,
-                detail="No hay sesión de caja activa. Abre la caja primero desde 'Gestión de Caja'."
-            )
-        
         cash_movement_id = str(uuid.uuid4())
         operation_number = await get_next_operation_number()
         # Build description from notes or services
