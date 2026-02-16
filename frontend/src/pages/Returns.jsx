@@ -1832,6 +1832,15 @@ export default function Returns() {
                         </span>
                       </div>
                     )}
+                    {/* Alerta de crédito pendiente por días descontados */}
+                    {rental.pending_refund > 0 && (
+                      <div className="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2">
+                        <Clock className="h-5 w-5 text-amber-500" />
+                        <span className="text-sm font-medium text-amber-700">
+                          Crédito pendiente: -€{rental.pending_refund?.toFixed(2)}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
                 
