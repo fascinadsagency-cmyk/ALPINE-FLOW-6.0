@@ -922,9 +922,26 @@ export default function Returns() {
       
       console.log('Balance calculado:', settlement.balance);
       
-      // CASO A: Saldo 0 - Proceder directamente
-      if (Math.abs(settlement.balance) < 0.01) {
-        console.log('CASO A: Saldo 0 - Procesando directamente');
+      // CASO A: Saldo 0 y sin depósito - Proceder directamente (no se necesita caja)
+      const hasDeposit = (rental.deposit || 0) > 0 && !rental.deposit_status;
+      const allItemsReturning = settlement.itemsToReturn.length === rental.items.filter(i => !i.returned).length;
+      const needsCashSession = Math.abs(settlement.balance) >= 0.01 || (hasDeposit && allItemsReturning);
+      
+      if (needsCashSession) {
+        // Validar caja abierta ANTES de proceder
+        const cashOk = await requireCashSession();
+        if (!cashOk) return;
+      }
+      
+      if (Math.abs(settlement.balance) < 0.01 && !needsCashSession) {
+        console.log('CASO A: Saldo 0 sin depósito - Procesando directamente');
+        await executeReturn(settlement.itemsToReturn);
+        return;
+      }
+      
+      if (Math.abs(settlement.balance) < 0.01 && needsCashSession) {
+        // Saldo 0 pero hay depósito - proceder directo (backend valida sesión para depósito)
+        console.log('CASO A+D: Saldo 0 con depósito - Procesando');
         await executeReturn(settlement.itemsToReturn);
         return;
       }
