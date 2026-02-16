@@ -51,7 +51,7 @@ const getMasterCSS = (paperWidth = '80mm') => `
       width: 100% !important;
       max-width: 100% !important;
       margin: 0 !important;
-      padding: 2mm !important;
+      padding: 0mm 1mm !important;
       background: #ffffff !important;
       color: #000000 !important;
       -webkit-print-color-adjust: exact !important;
@@ -118,7 +118,7 @@ const getMasterCSS = (paperWidth = '80mm') => `
     font-family: 'Consolas', 'Courier New', 'Monaco', monospace;
     font-size: 11px;
     line-height: 1.4;
-    padding: 8px;
+    padding: 2px 4px;
     width: ${paperWidth};
     max-width: ${paperWidth};
     margin: 0;
