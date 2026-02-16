@@ -108,6 +108,25 @@ export default function StoreManagement() {
     }
   };
 
+  const handleInvoiceLogoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingInvoiceLogo(true);
+    try {
+      const formData = new FormData();
+      formData.append("logo", file);
+      const res = await axios.post(`${API}/api/admin/fiscal-data/upload-logo`, formData, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'multipart/form-data' }
+      });
+      setFiscalData(prev => ({ ...prev, invoice_logo: res.data.logo_url }));
+      toast.success("Logo de factura subido correctamente");
+    } catch (err) {
+      toast.error(err.response?.data?.detail || "Error al subir el logo");
+    } finally {
+      setUploadingInvoiceLogo(false);
+    }
+  };
+
   const loadPayments = async () => {
     setLoadingPayments(true);
     try {
