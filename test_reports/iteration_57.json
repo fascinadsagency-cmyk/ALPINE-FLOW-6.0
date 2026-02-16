@@ -1,0 +1,84 @@
+{
+  "summary": "Frontend-only testing of pricing updates across Landing, Plan Selection, and Billing pages. All requirements verified: IVA (21%) display, -30% discount badges on paid plans, and Enterprise 'CONTRATAR' button on Landing page.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "various", "issue": "520 errors observed in console logs for some sync endpoints, but not blocking pricing display", "priority": "LOW"}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "landing_page": {
+      "route": "/landing",
+      "status": "ALL PASS",
+      "tests": [
+        {"test": "Trial Plan displays 0 € and NO discount badge", "result": "PASS"},
+        {"test": "Basic Plan shows '950 €' with '+ IVA (21%) = 1.149,50 €/año'", "result": "PASS"},
+        {"test": "Basic Plan has '-30% hasta 31 May' discount badge", "result": "PASS"},
+        {"test": "Pro Plan shows '1.450 €' with '+ IVA (21%) = 1.754,50 €/año'", "result": "PASS"},
+        {"test": "Pro Plan has both 'Popular' and '-30% hasta 31 May' badges visible without overlap", "result": "PASS"},
+        {"test": "Pro Plan button says 'CONTRATAR AHORA'", "result": "PASS"},
+        {"test": "Enterprise Plan shows '1.950 €' with '+ IVA (21%) = 2.359,50 €/año'", "result": "PASS"},
+        {"test": "Enterprise Plan has '-30% hasta 31 May' discount badge", "result": "PASS"},
+        {"test": "Enterprise Plan button says 'CONTRATAR' (NOT 'CONTACTAR')", "result": "PASS"}
+      ]
+    },
+    "plan_selection_page": {
+      "route": "/seleccionar-plan",
+      "status": "ALL PASS",
+      "notes": "Requires authentication. Discount badge not shown on current plan (expected behavior per code logic).",
+      "tests": [
+        {"test": "Basic Plan shows '950 €' with '+ IVA (21%) = 1149.50 €/año'", "result": "PASS"},
+        {"test": "Basic Plan has '-30% hasta 31 May' badge", "result": "PASS"},
+        {"test": "Pro Plan shows '1450 €' with '+ IVA (21%) = 1754.50 €/año'", "result": "PASS"},
+        {"test": "Pro Plan has 'POPULAR' + '-30% hasta 31 May' badges", "result": "PASS"},
+        {"test": "Enterprise Plan shows '1950 €' with '+ IVA (21%) = 2359.50 €/año'", "result": "PASS"},
+        {"test": "All 3 plans show '+ IVA (21%)' text", "result": "PASS", "count": 3}
+      ]
+    },
+    "billing_page": {
+      "route": "/facturacion",
+      "status": "ALL PASS",
+      "notes": "Requires admin authentication. Discount badge not shown on current plan (expected behavior per code logic).",
+      "tests": [
+        {"test": "Basic Plan shows '950 €' with '+ IVA (21%) = 1149.50 €/año'", "result": "PASS"},
+        {"test": "Basic Plan has '-30% hasta 31 May' badge", "result": "PASS"},
+        {"test": "Pro Plan shows '1450 €' with '+ IVA (21%) = 1754.50 €/año'", "result": "PASS"},
+        {"test": "Pro Plan has 'POPULAR' + '-30% hasta 31 May' badges", "result": "PASS"},
+        {"test": "Enterprise Plan shows '1950 €' with '+ IVA (21%) = 2359.50 €/año'", "result": "PASS"},
+        {"test": "All 3 plans show '+ IVA (21%)' text", "result": "PASS", "count": 3}
+      ]
+    }
+  },
+  "verified_requirements": {
+    "iva_display": "All pricing pages show '+ IVA (21%) = X €/año' format with correct calculated amounts",
+    "discount_badge": "'-30% hasta 31 May' badge appears on Basic, Pro, and Enterprise plans on Landing page. On Plan Selection and Billing pages, badge appears on non-current plans only (expected behavior).",
+    "enterprise_button": "Enterprise plan on Landing page shows 'CONTRATAR' button (not 'CONTACTAR')",
+    "badge_overlap": "Pro plan 'POPULAR' and '-30%' badges are both visible without overlap",
+    "trial_no_discount": "Trial (free) plan on Landing page correctly has NO discount badge"
+  },
+  "iva_calculations_verified": {
+    "basic": {"base": 950, "iva_rate": "21%", "total": 1149.50, "verified": true},
+    "pro": {"base": 1450, "iva_rate": "21%", "total": 1754.50, "verified": true},
+    "enterprise": {"base": 1950, "iva_rate": "21%", "total": 2359.50, "verified": true}
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [],
+  "success_rate": {
+    "frontend": "100% (all pricing display tests passed)"
+  },
+  "test_credentials": {
+    "admin": {"username": "admin@test.com", "password": "admin123"}
+  },
+  "seed_data_creation": "",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Pricing update feature fully tested and working. Landing page at /landing, Plan Selection at /seleccionar-plan (not /seleccion-plan), Billing at /facturacion. All IVA calculations correct. Discount badge logic: shows on non-current paid plans only. Note: 520 errors in console for sync endpoints but not affecting pricing display.",
+  "notes": "Route correction: The plan selection page is /seleccionar-plan not /seleccion-plan. The -30% discount badge intentionally doesn't appear on the current plan (Enterprise in test user's case) - this is correct UX behavior per the code."
+}
