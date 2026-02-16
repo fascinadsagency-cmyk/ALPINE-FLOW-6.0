@@ -390,7 +390,7 @@ export default function LandingPage() {
           <div className="relative group lg:scale-105">
             <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 rounded-2xl opacity-100 blur-sm"></div>
             <div className="relative bg-black rounded-2xl p-8 shadow-2xl">
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2 flex gap-2">
+              <div className="absolute -top-4 left-4">
                 <Badge className="bg-white text-black font-black px-4 py-1.5 shadow-lg text-xs uppercase tracking-wider">
                   Popular
                 </Badge>
