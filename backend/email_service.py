@@ -120,6 +120,34 @@ DEFAULT_TEMPLATES = [
 </div>""",
         "active": True,
     },
+    {
+        "alias": "trial_ending_reminder",
+        "name": "Recordatorio de fin de prueba",
+        "subject": "{{shop_name}}, tu prueba gratis termina en {{days_remaining}} dias",
+        "body": """<div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+  <div style="text-align: center; margin-bottom: 32px;">
+    <h1 style="color: #1e3a8a; font-size: 28px; margin: 0;">SkiFlow Rental</h1>
+  </div>
+  <h2 style="color: #f59e0b; font-size: 22px;">Tu periodo de prueba esta por terminar</h2>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Hola <strong>{{shop_name}}</strong>, te quedan <strong>{{days_remaining}} dias</strong> de tu periodo de prueba gratuito.
+  </p>
+  <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 20px; margin: 24px 0;">
+    <p style="color: #92400e; font-size: 16px; margin: 0;"><strong>Tu prueba finaliza el:</strong> {{trial_end_date}}</p>
+    <p style="color: #92400e; font-size: 14px; margin: 8px 0 0 0;">Despues de esta fecha, perderas acceso a las funcionalidades premium.</p>
+  </div>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Elige un plan ahora y no pierdas todo el trabajo que ya has hecho. Con el <strong>30% de descuento</strong> actual, es el mejor momento para contratar.
+  </p>
+  <div style="text-align: center; margin: 32px 0;">
+    <a href="{{plans_url}}" style="background-color: #1e3a8a; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Ver Planes y Precios</a>
+  </div>
+  <p style="color: #6b7280; font-size: 14px;">Si necesitas mas tiempo, responde a este email y lo hablamos.</p>
+  <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
+  <p style="color: #9ca3af; font-size: 12px; text-align: center;">SkiFlow Rental - Software de gestion de alquileres</p>
+</div>""",
+        "active": True,
+    },
 ]
 
 
