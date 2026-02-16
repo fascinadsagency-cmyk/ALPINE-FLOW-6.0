@@ -138,8 +138,8 @@ const getMasterCSS = (paperWidth = '80mm') => `
   /* HEADER - Logo o Nombre de Empresa */
   .logo-container { 
     text-align: center; 
-    margin-bottom: 8px; 
-    padding-bottom: 8px; 
+    margin-bottom: 4px; 
+    padding-bottom: 4px; 
     border-bottom: 1px dashed #000000; 
   }
   .logo-container img { 
@@ -151,16 +151,16 @@ const getMasterCSS = (paperWidth = '80mm') => `
     font-size: 16px;
     font-weight: bold;
     text-align: center;
-    padding: 10px 0;
+    padding: 4px 0;
     border-bottom: 1px dashed #000000;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
   }
   
   .header-text { 
     text-align: center; 
     white-space: pre-wrap; 
-    margin-bottom: 8px; 
-    padding-bottom: 8px; 
+    margin-bottom: 4px; 
+    padding-bottom: 4px; 
     border-bottom: 1px dashed #000000; 
     font-size: 10px; 
     color: #000000; 
