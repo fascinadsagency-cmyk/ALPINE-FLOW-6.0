@@ -9879,6 +9879,14 @@ async def get_email_logs(current_user: CurrentUser = Depends(require_super_admin
     return {"logs": logs}
 
 
+@api_router.post("/admin/send-trial-reminders")
+async def send_trial_reminders(current_user: CurrentUser = Depends(require_super_admin)):
+    """Manually trigger trial ending reminder emails (super admin only)."""
+    result = await email_service.check_and_send_trial_reminders(db)
+    return result
+
+
+
 # ==================== SUPER ADMIN: ALL PAYMENTS + STATS ====================
 
 @api_router.get("/admin/payments")
