@@ -1456,12 +1456,19 @@ export default function CashRegister() {
                       {filteredClosures.map((c) => (
                         <TableRow key={c.id}>
                           <TableCell className="font-semibold">
-                            {c.date ? new Date(c.date).toLocaleDateString('es-ES', { 
-                              weekday: 'short', 
-                              day: '2-digit', 
-                              month: '2-digit',
-                              year: '2-digit'
-                            }) : '-'}
+                            <div className="flex items-center gap-1.5">
+                              {c.date ? new Date(c.date).toLocaleDateString('es-ES', { 
+                                weekday: 'short', 
+                                day: '2-digit', 
+                                month: '2-digit',
+                                year: '2-digit'
+                              }) : '-'}
+                              {c.is_auto_closed && (
+                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0 bg-amber-100 text-amber-700 border-amber-300" data-testid="auto-close-badge">
+                                  Auto
+                                </Badge>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell>
                             <Badge variant="outline">#{c.closure_number || 1}</Badge>
