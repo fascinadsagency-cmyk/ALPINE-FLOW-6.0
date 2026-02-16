@@ -509,6 +509,7 @@ class PublicRegisterRequest(BaseModel):
     email: str
     password: str
     store_name: Optional[str] = None
+    selected_plan: Optional[str] = None
 
 class RegisterResponse(BaseModel):
     access_token: str
@@ -9546,6 +9547,7 @@ async def upgrade_plan(
 class SubscriptionCheckoutRequest(BaseModel):
     plan_type: str
     origin_url: str
+    trial_days: Optional[int] = None
 
 class SubscriptionUpgradeRequest(BaseModel):
     new_plan_type: str
@@ -9584,6 +9586,7 @@ async def create_subscription_checkout(
             current_user.username,
             store_name,
             request.origin_url,
+            trial_period_days=request.trial_days,
         )
 
         # Record pending transaction
