@@ -5004,6 +5004,219 @@ async def modify_rental_duration(rental_id: str, data: ModifyDurationRequest, cu
         "discount_days": data.discount_days or 0
     }
 
+
+# =================== EXTEND ITEMS (Item-Level Extension with Tariff Calculation) ====================
+class ExtendItemsRequest(BaseModel):
+    barcodes: List[str]  # Barcodes of items to extend
+    new_end_date: str  # New end date for extended items
+    new_days: int  # Total new days for the rental
+    payment_method: str = "cash"
+
+# Helper: Calculate tariff price on the backend using packs + tariffs (mirrors frontend tariffCalculator.js)
+def _get_pack_price(pack, days):
+    if not pack or not days or days <= 0:
+        return 0
+    if days <= 10:
+        return pack.get(f"day_{days}") or pack.get("day_1") or 0
+    if days > 10 and pack.get("day_11_plus"):
+        base10 = pack.get("day_10") or pack.get("day_9") or pack.get("day_8") or pack.get("day_7") or 0
+        return base10 + (days - 10) * pack.get("day_11_plus", 0)
+    return pack.get("day_1") or 0
+
+def _get_tariff_price(tariffs, item_type, days):
+    tariff = next((t for t in tariffs if t.get("item_type", "").lower() == (item_type or "").lower()), None)
+    if not tariff:
+        return 0
+    if days <= 10:
+        return tariff.get(f"day_{days}") or tariff.get("day_1") or 0
+    return tariff.get("day_11_plus") or tariff.get("day_1") or 0
+
+def calculate_tariff_price_backend(item_types, days, packs, tariffs):
+    """Calculate price using scaled tariff table (packs + individual tariffs)."""
+    if not days or days <= 0 or not item_types:
+        return 0
+    
+    normalized = [t.lower() for t in item_types if t]
+    type_counts = {}
+    for t in normalized:
+        type_counts[t] = type_counts.get(t, 0) + 1
+    
+    total_pack_price = 0
+    used_types = {}
+    
+    if packs:
+        sorted_packs = sorted(packs, key=lambda p: len(p.get("items", [])), reverse=True)
+        for pack in sorted_packs:
+            pack_items = pack.get("items", [])
+            if not pack_items:
+                continue
+            required = {}
+            for t in pack_items:
+                required[t.lower()] = required.get(t.lower(), 0) + 1
+            
+            can_form = True
+            while can_form:
+                for ptype, req in required.items():
+                    avail = type_counts.get(ptype, 0) - used_types.get(ptype, 0)
+                    if avail < req:
+                        can_form = False
+                        break
+                if can_form:
+                    total_pack_price += _get_pack_price(pack, days)
+                    for ptype, req in required.items():
+                        used_types[ptype] = used_types.get(ptype, 0) + req
+    
+    loose_price = 0
+    for t, count in type_counts.items():
+        remaining = count - used_types.get(t, 0)
+        if remaining > 0:
+            loose_price += remaining * _get_tariff_price(tariffs, t, days)
+    
+    return total_pack_price + loose_price
+
+@api_router.post("/rentals/{rental_id}/extend-items")
+async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_user: CurrentUser = Depends(get_current_user)):
+    """
+    Extend specific items in a rental with tariff-based price recalculation.
+    
+    Flow:
+    1. Get all item_types in the rental (including already returned and pending)
+    2. Calculate price for OLD days using tariff table
+    3. Calculate price for NEW days using tariff table
+    4. Difference = new_price - old_price = amount to charge
+    5. Update rental end_date, days, total_amount
+    6. Create cash movement for the difference
+    """
+    rental = await db.rentals.find_one({**current_user.get_store_filter(), "id": rental_id}, {"_id": 0})
+    if not rental:
+        raise HTTPException(status_code=404, detail="Alquiler no encontrado")
+    
+    if rental["status"] not in ["active", "partial"]:
+        raise HTTPException(status_code=400, detail="Solo se pueden extender alquileres activos")
+    
+    # Verify requested barcodes are actually in the rental and not returned
+    pending_barcodes = [i["barcode"] for i in rental["items"] if not i.get("returned", False)]
+    for bc in data.barcodes:
+        if bc not in pending_barcodes:
+            raise HTTPException(status_code=400, detail=f"Artículo {bc} no está pendiente en este alquiler")
+    
+    old_days = rental["days"]
+    old_total = rental["total_amount"]
+    
+    # Get ALL item types in the rental (for tariff calculation including packs)
+    all_item_types = [i.get("item_type") for i in rental["items"] if i.get("item_type")]
+    
+    # Load packs and tariffs for this store
+    store_filter = current_user.get_store_filter()
+    packs = await db.packs.find(store_filter, {"_id": 0}).to_list(100)
+    tariffs = await db.tariffs.find(store_filter, {"_id": 0}).to_list(100)
+    
+    # Calculate price for old duration
+    price_old_days = calculate_tariff_price_backend(all_item_types, old_days, packs, tariffs)
+    # Calculate price for new duration
+    price_new_days = calculate_tariff_price_backend(all_item_types, data.new_days, packs, tariffs)
+    
+    # Difference to charge
+    difference = round(price_new_days - price_old_days, 2)
+    
+    # Update rental
+    start_date = datetime.fromisoformat(rental["start_date"].replace('Z', '+00:00'))
+    new_end_date = start_date + timedelta(days=data.new_days - 1)
+    
+    new_total = round(old_total + difference, 2)
+    new_pending = round(new_total - rental["paid_amount"], 2)
+    
+    update_fields = {
+        "days": data.new_days,
+        "end_date": new_end_date.isoformat(),
+        "total_amount": new_total,
+        "pending_amount": max(0, new_pending)
+    }
+    
+    await db.rentals.update_one({"id": rental_id}, {"$set": update_fields})
+    
+    # Create cash movement for the difference if > 0
+    cash_movement_id = None
+    operation_number = None
+    
+    if difference > 0:
+        date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        active_session = await db.cash_sessions.find_one({**store_filter, "date": date, "status": "open"})
+        
+        if not active_session:
+            raise HTTPException(
+                status_code=400,
+                detail="No hay sesión de caja activa. Abre la caja primero."
+            )
+        
+        customer_name = rental.get("customer_name", "Cliente")
+        operation_number = await get_next_operation_number()
+        cash_movement_id = str(uuid.uuid4())
+        
+        extended_items_str = ", ".join(data.barcodes[:3])
+        if len(data.barcodes) > 3:
+            extended_items_str += f" +{len(data.barcodes)-3}"
+        
+        cash_doc = {
+            "id": cash_movement_id,
+            "store_id": current_user.store_id,
+            "operation_number": operation_number,
+            "session_id": active_session["id"],
+            "movement_type": "income",
+            "amount": difference,
+            "payment_method": data.payment_method,
+            "category": "rental_extension",
+            "concept": f"Ampliación Items #{rental_id[:8].upper()} ({extended_items_str}) - {old_days}→{data.new_days} días",
+            "reference_id": rental_id,
+            "customer_name": customer_name,
+            "notes": f"Extensión de {len(data.barcodes)} artículo(s): {old_days}→{data.new_days} días. Tarifa: €{price_old_days:.2f}→€{price_new_days:.2f}",
+            "rental_id": rental_id,
+            "created_by": current_user.username,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.cash_movements.insert_one(cash_doc)
+    
+    updated = await db.rentals.find_one({**store_filter, "id": rental_id}, {"_id": 0})
+    
+    return {
+        "rental": RentalResponse(**updated),
+        "old_days": old_days,
+        "new_days": data.new_days,
+        "price_old_days": price_old_days,
+        "price_new_days": price_new_days,
+        "difference": difference,
+        "new_total": new_total,
+        "operation_number": operation_number
+    }
+
+# =================== CALCULATE EXTENSION PRICE (Preview without executing) ====================
+@api_router.post("/rentals/{rental_id}/calculate-extension")
+async def calculate_extension_price(rental_id: str, data: ExtendItemsRequest, current_user: CurrentUser = Depends(get_current_user)):
+    """Preview the price difference for extending items without actually processing it."""
+    rental = await db.rentals.find_one({**current_user.get_store_filter(), "id": rental_id}, {"_id": 0})
+    if not rental:
+        raise HTTPException(status_code=404, detail="Alquiler no encontrado")
+    
+    all_item_types = [i.get("item_type") for i in rental["items"] if i.get("item_type")]
+    
+    store_filter = current_user.get_store_filter()
+    packs = await db.packs.find(store_filter, {"_id": 0}).to_list(100)
+    tariffs = await db.tariffs.find(store_filter, {"_id": 0}).to_list(100)
+    
+    price_old = calculate_tariff_price_backend(all_item_types, rental["days"], packs, tariffs)
+    price_new = calculate_tariff_price_backend(all_item_types, data.new_days, packs, tariffs)
+    
+    return {
+        "old_days": rental["days"],
+        "new_days": data.new_days,
+        "price_old_days": price_old,
+        "price_new_days": price_new,
+        "difference": round(price_new - price_old, 2),
+        "current_total": rental["total_amount"],
+        "new_total": round(rental["total_amount"] + (price_new - price_old), 2)
+    }
+
+
 @api_router.patch("/rentals/{rental_id}/days")
 async def update_rental_days(rental_id: str, update_data: UpdateRentalDaysRequest, current_user: CurrentUser = Depends(get_current_user)):
     rental = await db.rentals.find_one({**current_user.get_store_filter(), **{"id": rental_id}})
