@@ -341,8 +341,16 @@ class TestPartialDeliveryScenario:
                                    if not i.get("returned", False) and i.get("barcode")]
                 
                 if pending_barcodes:
+                    current_end = rental.get("end_date", "").split("T")[0]
+                    if current_end:
+                        end_dt = datetime.strptime(current_end, "%Y-%m-%d")
+                    else:
+                        end_dt = datetime.now()
+                    new_end_date = (end_dt + timedelta(days=2)).strftime("%Y-%m-%d")
+                    
                     calc_payload = {
                         "barcodes": pending_barcodes,
+                        "new_end_date": new_end_date,
                         "new_days": rental.get("days", 1) + 2,
                         "payment_method": "cash"
                     }
