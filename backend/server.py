@@ -9727,6 +9727,8 @@ async def downgrade_to_trial(current_user: CurrentUser = Depends(require_admin))
     if store.get("plan_type") == "trial":
         raise HTTPException(status_code=400, detail="Ya estás en modo Trial")
 
+    old_plan = store.get("plan_type", "").capitalize()
+
     await db.stores.update_one(
         {"store_id": current_user.store_id},
         {"$set": {
@@ -9738,6 +9740,17 @@ async def downgrade_to_trial(current_user: CurrentUser = Depends(require_admin))
             "settings.max_users": PLAN_LIMITS["trial"]["max_users"],
         }}
     )
+
+    # Send cancellation confirmation email
+    try:
+        await email_service.send_email(db, "subscription_cancelled", current_user.username, {
+            "shop_name": store.get("name", ""),
+            "plan_name": old_plan,
+            "access_end_date": "Inmediato (sin suscripcion activa)",
+        })
+    except Exception as e:
+        logger.warning(f"Cancel email failed: {e}")
+
     return {"success": True, "message": "Plan cambiado a Trial."}
 
 
