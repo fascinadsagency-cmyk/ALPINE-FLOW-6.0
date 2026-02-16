@@ -3709,7 +3709,8 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
         else:
             # Handle REGULAR items
             if item.get("status") != "available":
-                raise HTTPException(status_code=400, detail=f"Artículo {item_input.barcode} no está disponible")
+                logger.error(f"[CREATE_RENTAL] FAIL: Item not available. Barcode: {item_input.barcode}, Status: {item.get('status')}, Store: {current_user.store_id}")
+                raise HTTPException(status_code=400, detail=f"Artículo {item_input.barcode} no está disponible (estado: {item.get('status')})")
             
             items_data.append({
                 "item_id": item["id"],
