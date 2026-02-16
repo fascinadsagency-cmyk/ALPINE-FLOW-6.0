@@ -8026,6 +8026,7 @@ async def audit_and_sync_cash_movements(current_user: CurrentUser = Depends(get_
             operation_number = await get_next_operation_number(current_user.store_id)
             cash_doc = {
                 "id": cash_movement_id,
+                "store_id": current_user.store_id,
                 "operation_number": operation_number,
                 "session_id": session_id,
                 "movement_type": "income",
