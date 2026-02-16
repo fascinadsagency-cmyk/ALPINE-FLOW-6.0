@@ -92,6 +92,13 @@ Desglose visual: muestra nombre del pack, precio original y nuevo precio
   - Frontend: Fallback lineal usa activeItemsCost en vez de paid_amount
   - UI: Indicador "Entrega parcial: X activos de Y total" en modal de cambios
   - Verificado: 14/14 tests backend (iteration_63.json)
+- [x] **Cierre Automatico de Caja a Medianoche (16/02)**
+  - Funcion auto_close_stale_sessions() cierra sesiones abiertas de dias anteriores
+  - Crea registros en cash_closings con is_auto_closed=true y closed_by="SISTEMA"
+  - Se ejecuta: al iniciar servidor, antes de abrir nueva caja, y cron a medianoche
+  - Migrado store_id a todos los registros de cash_closings (62/62)
+  - Frontend: Badge "Auto" en ambar en historial de cierres
+  - Verificado: 8/8 tests backend + frontend (iteration_65.json)
 
 ## Sistema de Deshacer Devoluciones
 Nueva seccion de seguridad en la pagina de Devoluciones:
