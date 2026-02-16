@@ -876,6 +876,169 @@ export default function StoreManagement() {
           )}
         </TabsContent>
 
+        {/* ==================== EMAILS TAB ==================== */}
+        <TabsContent value="emails" className="space-y-6">
+          {loadingEmails ? (
+            <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin" /></div>
+          ) : editingTemplate ? (
+            <div className="space-y-6">
+              {/* Header */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-bold">{editingTemplate.name}</h3>
+                  <p className="text-sm text-muted-foreground">Alias: <code className="bg-muted px-2 py-0.5 rounded text-xs">{editingTemplate.alias}</code></p>
+                </div>
+                <Button variant="outline" onClick={() => setEditingTemplate(null)} data-testid="back-to-templates">Volver a la lista</Button>
+              </div>
+
+              {/* Variables disponibles */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm flex items-center gap-2"><Code className="h-4 w-4" />Variables disponibles</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2">
+                    {(editingTemplate.variables || []).map(v => (
+                      <Badge key={v} variant="secondary" className="font-mono text-xs cursor-pointer hover:bg-primary hover:text-primary-foreground" onClick={() => {
+                        navigator.clipboard.writeText(`{{${v}}}`);
+                        toast.success(`{{${v}}} copiado`);
+                      }} data-testid={`var-${v}`}>{`{{${v}}}`}</Badge>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">Haz clic en una variable para copiarla al portapapeles</p>
+                </CardContent>
+              </Card>
+
+              {/* Editor de asunto */}
+              <div className="space-y-2">
+                <Label>Asunto del email</Label>
+                <Input value={editSubject} onChange={e => setEditSubject(e.target.value)} data-testid="edit-subject" />
+              </div>
+
+              {/* Estado activo */}
+              <div className="flex items-center gap-3">
+                <Label>Estado:</Label>
+                <Button variant={editActive ? "default" : "outline"} size="sm" onClick={() => setEditActive(!editActive)} data-testid="toggle-active">
+                  {editActive ? <><Eye className="h-4 w-4 mr-1" />Activo</> : <><EyeOff className="h-4 w-4 mr-1" />Desactivado</>}
+                </Button>
+              </div>
+
+              {/* Editor de cuerpo HTML */}
+              <div className="space-y-2">
+                <Label>Cuerpo del mensaje (HTML)</Label>
+                <textarea
+                  value={editBody}
+                  onChange={e => setEditBody(e.target.value)}
+                  className="w-full min-h-[400px] p-4 rounded-lg border bg-background font-mono text-sm resize-y"
+                  data-testid="edit-body"
+                />
+              </div>
+
+              {/* Preview */}
+              <Card>
+                <CardHeader className="pb-3"><CardTitle className="text-sm">Vista previa</CardTitle></CardHeader>
+                <CardContent>
+                  <div className="border rounded-lg p-4 bg-white" dangerouslySetInnerHTML={{ __html: editBody }} data-testid="email-preview" />
+                </CardContent>
+              </Card>
+
+              {/* Actions */}
+              <div className="flex items-center gap-3 flex-wrap">
+                <Button onClick={saveTemplate} disabled={savingTemplate} data-testid="save-template-btn">
+                  {savingTemplate ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+                  Guardar Template
+                </Button>
+                <div className="flex items-center gap-2 ml-auto">
+                  <Input placeholder="Email para prueba" value={testEmail} onChange={e => setTestEmail(e.target.value)} className="w-64" data-testid="test-email-input" />
+                  <Button variant="outline" onClick={sendTestEmail} disabled={sendingTest || !testEmail} data-testid="send-test-btn">
+                    {sendingTest ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
+                    Enviar Prueba
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Templates list */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2"><Mail className="h-5 w-5" />Gestion de Emails</CardTitle>
+                  <CardDescription>Plantillas de correos transaccionales que se envian automaticamente</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Plantilla</TableHead>
+                        <TableHead>Alias</TableHead>
+                        <TableHead>Asunto</TableHead>
+                        <TableHead>Estado</TableHead>
+                        <TableHead>Acciones</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {emailTemplates.map(tpl => (
+                        <TableRow key={tpl.alias} data-testid={`template-row-${tpl.alias}`}>
+                          <TableCell className="font-medium">{tpl.name}</TableCell>
+                          <TableCell><code className="bg-muted px-2 py-0.5 rounded text-xs">{tpl.alias}</code></TableCell>
+                          <TableCell className="max-w-xs truncate text-sm text-muted-foreground">{tpl.subject}</TableCell>
+                          <TableCell>
+                            {tpl.active !== false
+                              ? <Badge className="bg-emerald-100 text-emerald-700">Activo</Badge>
+                              : <Badge variant="secondary">Desactivado</Badge>}
+                          </TableCell>
+                          <TableCell>
+                            <Button size="sm" variant="outline" onClick={() => openTemplateEditor(tpl)} data-testid={`edit-${tpl.alias}`}>
+                              Editar
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+
+              {/* Recent email logs */}
+              {emailLogs.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-base"><Send className="h-4 w-4" />Ultimos envios</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Fecha</TableHead>
+                          <TableHead>Template</TableHead>
+                          <TableHead>Destinatario</TableHead>
+                          <TableHead>Asunto</TableHead>
+                          <TableHead>Estado</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {emailLogs.map((log, i) => (
+                          <TableRow key={i}>
+                            <TableCell className="text-sm">{log.sent_at ? new Date(log.sent_at).toLocaleString("es-ES") : "-"}</TableCell>
+                            <TableCell><code className="text-xs">{log.template_alias}</code></TableCell>
+                            <TableCell className="text-sm">{log.recipient}</TableCell>
+                            <TableCell className="text-sm max-w-xs truncate">{log.subject}</TableCell>
+                            <TableCell>
+                              {log.status === "sent"
+                                ? <Badge className="bg-emerald-100 text-emerald-700">Enviado</Badge>
+                                : <Badge variant="destructive">Error</Badge>}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              )}
+            </>
+          )}
+        </TabsContent>
+
       </Tabs>
     </div>
   );
