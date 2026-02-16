@@ -3736,7 +3736,7 @@ async def create_rental(rental: RentalCreate, current_user: CurrentUser = Depend
                 "item_type": item_name
             })
         
-        operation_number = await get_next_operation_number()
+        operation_number = await get_next_operation_number(current_user.store_id)
         
         # Register payment if > 0
         if rental.paid_amount > 0:
@@ -4320,7 +4320,7 @@ async def process_return(rental_id: str, return_input: ReturnInput, current_user
                 detail="No hay sesión de caja activa. Abre la caja para procesar la devolución/incautación del depósito."
             )
         
-        operation_number = await get_next_operation_number()
+        operation_number = await get_next_operation_number(current_user.store_id)
         customer = await db.customers.find_one({**current_user.get_store_filter(), **{"id": rental.get("customer_id")}})
         customer_name = customer.get("name", rental.get("customer_name", "Cliente")) if customer else rental.get("customer_name", "Cliente")
         
@@ -4516,7 +4516,7 @@ async def add_items_to_rental(
         customer_name = customer.get("name", rental.get("customer_name", "Cliente")) if customer else rental.get("customer_name", "Cliente")
         
         # Registrar movimiento de ampliación
-        operation_number = await get_next_operation_number()
+        operation_number = await get_next_operation_number(current_user.store_id)
         cash_movement_id = str(uuid.uuid4())
         cash_doc = {
             "id": cash_movement_id,
@@ -4602,7 +4602,7 @@ async def process_payment(rental_id: str, payment: PaymentRequest, current_user:
     
     # CREATE CASH MOVEMENT - This is MANDATORY for accounting integrity
     cash_movement_id = str(uuid.uuid4())
-    operation_number = await get_next_operation_number()
+    operation_number = await get_next_operation_number(current_user.store_id)
     customer = await db.customers.find_one({**current_user.get_store_filter(), **{"id": rental.get("customer_id")}})
     customer_name = customer.get("name", rental.get("customer_name", "Cliente")) if customer else rental.get("customer_name", "Cliente")
     
@@ -4820,7 +4820,7 @@ async def central_swap_item(rental_id: str, data: CentralSwapRequest, current_us
                 detail="No hay sesión de caja activa. Abre la caja primero desde 'Gestión de Caja'."
             )
         
-        operation_number = await get_next_operation_number()
+        operation_number = await get_next_operation_number(current_user.store_id)
         
         if data.delta_amount > 0:
             # Supplement (upgrade) - income
@@ -5024,7 +5024,7 @@ async def modify_rental_duration(rental_id: str, data: ModifyDurationRequest, cu
             concept = f"Ampliación Alquiler ID: {rental_id[:8].upper()} (De {old_days} a {data.new_days} días)"
         
         cash_movement_id = str(uuid.uuid4())
-        operation_number = await get_next_operation_number()
+        operation_number = await get_next_operation_number(current_user.store_id)
         cash_doc = {
             "id": cash_movement_id,
             "store_id": current_user.store_id,
@@ -5217,7 +5217,7 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
             )
         
         customer_name = rental.get("customer_name", "Cliente")
-        operation_number = await get_next_operation_number()
+        operation_number = await get_next_operation_number(current_user.store_id)
         cash_movement_id = str(uuid.uuid4())
         
         extended_items_str = ", ".join(data.barcodes[:3])
@@ -5331,7 +5331,7 @@ async def update_rental_days(rental_id: str, update_data: UpdateRentalDaysReques
         movement_type = "income" if price_difference > 0 else "expense"
         concept = f"Ampliación Alquiler #{rental_id[:8]} - {customer_name}" if price_difference > 0 else f"Reducción Alquiler #{rental_id[:8]} - {customer_name}"
         
-        operation_number = await get_next_operation_number()
+        operation_number = await get_next_operation_number(current_user.store_id)
         cash_doc = {
             "id": str(uuid.uuid4()),
             "operation_number": operation_number,
@@ -5618,7 +5618,7 @@ async def process_refund(rental_id: str, refund: RefundRequest, current_user: Cu
     
     # Create NEGATIVE cash movement (refund)
     refund_movement_id = str(uuid.uuid4())
-    operation_number = await get_next_operation_number()
+    operation_number = await get_next_operation_number(current_user.store_id)
     refund_doc = {
         "id": refund_movement_id,
         "operation_number": operation_number,
@@ -6016,7 +6016,7 @@ async def deliver_external_repair(
     # Create cash movement (income from workshop)
     if repair["price"] > 0:
         cash_movement_id = str(uuid.uuid4())
-        operation_number = await get_next_operation_number()
+        operation_number = await get_next_operation_number(current_user.store_id)
         # Build description from notes or services
         work_desc = repair.get("notes", "") or ", ".join(repair.get("services", ["Reparación"]))
         cash_doc = {
@@ -7802,7 +7802,7 @@ async def create_cash_movement(movement: CashMovementCreate, current_user: Curre
         raise HTTPException(status_code=400, detail="No active cash session. Please open the cash register first.")
     
     movement_id = str(uuid.uuid4())
-    operation_number = await get_next_operation_number()
+    operation_number = await get_next_operation_number(current_user.store_id)
     
     doc = {
         "id": movement_id,
@@ -7978,7 +7978,7 @@ async def audit_and_sync_cash_movements(current_user: CurrentUser = Depends(get_
         if rental["id"] not in existing_refs:
             # Missing movement! Create it
             cash_movement_id = str(uuid.uuid4())
-            operation_number = await get_next_operation_number()
+            operation_number = await get_next_operation_number(current_user.store_id)
             cash_doc = {
                 "id": cash_movement_id,
                 "operation_number": operation_number,
@@ -8014,7 +8014,7 @@ async def audit_and_sync_cash_movements(current_user: CurrentUser = Depends(get_
     for repair in repairs:
         if repair["id"] not in existing_refs:
             cash_movement_id = str(uuid.uuid4())
-            operation_number = await get_next_operation_number()
+            operation_number = await get_next_operation_number(current_user.store_id)
             cash_doc = {
                 "id": cash_movement_id,
                 "operation_number": operation_number,
