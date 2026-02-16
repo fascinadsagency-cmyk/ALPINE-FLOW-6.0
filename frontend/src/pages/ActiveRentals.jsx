@@ -1773,6 +1773,13 @@ export default function ActiveRentals() {
       return;
     }
 
+    // Validate cash session if any money is involved
+    const hasDelta = (swapDelta?.delta || 0) !== 0 || hasDateChange;
+    if (hasDelta) {
+      const cashOk = await requireCashSession();
+      if (!cashOk) return;
+    }
+
     setSwapLoading(true);
     try {
       // Process material swap if items are set
