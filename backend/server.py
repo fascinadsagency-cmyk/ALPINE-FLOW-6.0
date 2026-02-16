@@ -7761,6 +7761,136 @@ class CashClosingResponse(BaseModel):
     closure_number: Optional[int] = 1
     is_auto_closed: Optional[bool] = False
 
+# ==================== AUTO-CLOSE STALE SESSIONS ====================
+
+async def auto_close_stale_sessions(store_id: int = None):
+    """
+    Auto-close cash sessions that were left open from previous days.
+    Creates a closing record for each with is_auto_closed=True.
+    If store_id is provided, only closes sessions for that store.
+    """
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    
+    query = {"status": "open", "date": {"$lt": today}}
+    if store_id is not None:
+        query["store_id"] = store_id
+    
+    stale_sessions = await db.cash_sessions.find(query, {"_id": 0}).to_list(500)
+    
+    if not stale_sessions:
+        return 0
+    
+    closed_count = 0
+    for session in stale_sessions:
+        try:
+            session_id = session["id"]
+            session_date = session["date"]
+            session_store_id = session.get("store_id")
+            opening_balance = session.get("opening_balance", 0)
+            
+            # Compute summary from movements for this session
+            pipeline = [
+                {"$match": {"session_id": session_id}},
+                {"$group": {
+                    "_id": {
+                        "movement_type": "$movement_type",
+                        "payment_method": "$payment_method"
+                    },
+                    "total": {"$sum": "$amount"},
+                    "count": {"$sum": 1}
+                }}
+            ]
+            results = await db.cash_movements.aggregate(pipeline).to_list(500)
+            
+            by_method = {
+                "cash": {"income": 0, "expense": 0, "refund": 0},
+                "card": {"income": 0, "expense": 0, "refund": 0}
+            }
+            movements_count = 0
+            
+            for r in results:
+                movement_type = r["_id"]["movement_type"]
+                payment_method = r["_id"]["payment_method"] or "cash"
+                amount = r["total"]
+                movements_count += r["count"]
+                
+                if payment_method not in by_method:
+                    by_method[payment_method] = {"income": 0, "expense": 0, "refund": 0}
+                
+                if movement_type == "income":
+                    by_method[payment_method]["income"] += amount
+                elif movement_type == "expense":
+                    by_method[payment_method]["expense"] += amount
+                elif movement_type == "refund":
+                    by_method[payment_method]["refund"] += amount
+            
+            ingresos_brutos = sum(m["income"] for m in by_method.values())
+            total_gastos = sum(m["expense"] for m in by_method.values())
+            total_devoluciones = sum(m["refund"] for m in by_method.values())
+            total_salidas = total_gastos + total_devoluciones
+            balance_neto_dia = ingresos_brutos - total_salidas
+            
+            cash_data = by_method.get("cash", {"income": 0, "expense": 0, "refund": 0})
+            efectivo_esperado = opening_balance + cash_data["income"] - cash_data["expense"] - cash_data["refund"]
+            
+            card_data = by_method.get("card", {"income": 0, "expense": 0, "refund": 0})
+            tarjeta_esperada = card_data["income"] - card_data["expense"] - card_data["refund"]
+            
+            # Set closing time to 23:59:59 of the session date
+            closing_time = f"{session_date}T23:59:59+00:00"
+            
+            closing_id = str(uuid.uuid4())
+            closing_doc = {
+                "id": closing_id,
+                "store_id": session_store_id,
+                "date": session_date,
+                "session_id": session_id,
+                "opening_balance": opening_balance,
+                "ingresos_brutos": round(ingresos_brutos, 2),
+                "total_salidas": round(total_salidas, 2),
+                "balance_neto_dia": round(balance_neto_dia, 2),
+                "expected_cash": round(efectivo_esperado, 2),
+                "expected_card": round(tarjeta_esperada, 2),
+                "physical_cash": round(efectivo_esperado, 2),
+                "card_total": round(tarjeta_esperada, 2),
+                "discrepancy_cash": 0,
+                "discrepancy_card": 0,
+                "discrepancy_total": 0,
+                "notes": "Cierre automático del sistema",
+                "closed_by": "SISTEMA",
+                "closed_at": closing_time,
+                "movements_count": movements_count,
+                "by_payment_method": by_method,
+                "closure_number": session.get("session_number", 1),
+                "is_auto_closed": True,
+                "total_income": round(ingresos_brutos, 2),
+                "total_expense": round(total_gastos, 2),
+                "total_refunds": round(total_devoluciones, 2),
+                "expected_balance": round(opening_balance + balance_neto_dia, 2),
+                "difference": 0
+            }
+            
+            await db.cash_closings.insert_one(closing_doc)
+            
+            await db.cash_sessions.update_one(
+                {"id": session_id},
+                {"$set": {
+                    "status": "closed",
+                    "closed_at": closing_time,
+                    "closure_id": closing_id
+                }}
+            )
+            
+            closed_count += 1
+            logger.info(f"Auto-closed session {session_id} for date {session_date} (store {session_store_id})")
+        except Exception as e:
+            logger.error(f"Error auto-closing session {session.get('id')}: {e}")
+    
+    if closed_count > 0:
+        logger.info(f"Auto-closed {closed_count} stale cash sessions")
+    
+    return closed_count
+
 # ==================== CASH SESSIONS ROUTES ====================
 
 @api_router.post("/cash/sessions")
