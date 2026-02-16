@@ -119,26 +119,6 @@ export default function Billing() {
     }
   };
 
-  const handleCalculatePlanChange = async (planId) => {
-    setSelectedPlan(planId);
-    setCalculatingChange(true);
-    setChangeCalculation(null);
-    setShowChangePlanDialog(true);
-    
-    try {
-      const token = localStorage.getItem("token");
-      const res = await axios.get(`${API}/plan/change/calculate/${planId}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setChangeCalculation(res.data);
-    } catch (error) {
-      toast.error("Error al calcular el cambio de plan");
-      setShowChangePlanDialog(false);
-    } finally {
-      setCalculatingChange(false);
-    }
-  };
-
   const handleConfirmPlanChange = async () => {
     if (!selectedPlan) return;
     
