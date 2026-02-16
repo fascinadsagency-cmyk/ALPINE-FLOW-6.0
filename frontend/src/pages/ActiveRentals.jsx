@@ -596,6 +596,15 @@ export default function ActiveRentals() {
   const [newPaymentMethod, setNewPaymentMethod] = useState("");
   const [savingPaymentMethod, setSavingPaymentMethod] = useState(false);
 
+  // ============ EXTEND ITEMS MODAL STATE ============
+  const [extendModalOpen, setExtendModalOpen] = useState(false);
+  const [extendRental, setExtendRental] = useState(null);
+  const [extendNewEndDate, setExtendNewEndDate] = useState("");
+  const [extendNewDays, setExtendNewDays] = useState(0);
+  const [extendPreview, setExtendPreview] = useState(null);
+  const [extendLoading, setExtendLoading] = useState(false);
+  const [extendPaymentMethod, setExtendPaymentMethod] = useState("cash");
+
   // ============ GLOBAL BARCODE SCANNER ============
   // Ref para almacenar la función openChangeModal (evita dependencias circulares)
   const openChangeModalRef = useRef(null);
