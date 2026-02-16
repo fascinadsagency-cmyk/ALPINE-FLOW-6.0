@@ -70,6 +70,7 @@ export default function Billing() {
     postal_code: "",
     country: "España"
   });
+  const [billingLocked, setBillingLocked] = useState(false);
 
   useEffect(() => {
     if (user && user.role !== "admin" && user.role !== "super_admin") {
