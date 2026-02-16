@@ -129,6 +129,11 @@ Configuracion por tienda de la hora limite para devolver sin recargo al dia sigu
 - [x] Etiqueta de descuento "-30% hasta 31 May" en todos los planes de pago (3 páginas)
 - [x] Botón Enterprise cambiado de "CONTACTAR" a "CONTRATAR" en Landing Page
 - [x] Verificado con testing agent: 100% tests pasados (iteration_57.json)
+- [x] Registro con plan preseleccionado (16/02): Botones CONTRATAR → /register?plan=X, registro redirige a Stripe con 14 días trial
+- [x] Sección "Dar de Baja" en Facturación (16/02): Sección dedicada con diálogo de confirmación, cancelación Stripe o downgrade a trial
+- [x] Endpoint /subscription/downgrade-to-trial para tiendas sin suscripción Stripe
+- [x] Endpoint /subscription/checkout acepta trial_days para periodo de prueba
+- [x] Verificado con testing agent: 100% tests pasados (iteration_58.json)
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
