@@ -1,0 +1,112 @@
+{
+  "summary": "Complete E2E testing of Morning Grace Hour Bug Fix - All tests PASSED. The fix correctly handles the 10:00am grace hour for both backend (days_overdue calculation) and frontend (calculateSettlement logic).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "backend_tests": {
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        "test_pending_returns_endpoint_exists - PASSED",
+        "test_grace_hour_setting_exists - PASSED",
+        "test_days_overdue_zero_within_grace_hour - PASSED",
+        "test_yesterday_rentals_classified_as_today - PASSED",
+        "test_maria_elena_rental_no_overdue - PASSED",
+        "test_cliente_test_undo_rental_no_overdue - PASSED",
+        "test_real_overdue_still_shows_overdue - PASSED",
+        "test_future_rentals_no_overdue - PASSED",
+        "test_rental_response_structure - PASSED",
+        "test_days_overdue_is_integer - PASSED",
+        "test_grace_hour_update_persists - PASSED"
+      ]
+    },
+    "frontend_tests": {
+      "features_verified": [
+        "✓ GET /api/rentals/pending/returns returns days_overdue=0 for yesterday's end_date when before grace hour",
+        "✓ Rentals with end_date=yesterday classified as 'today' during grace hour",
+        "✓ MARIA ELENA rental (end_date=Feb15) shows as 'HOY' not 'Retrasado' when accessed on Feb 16 before 10am",
+        "✓ CLIENTE TEST UNDO rental (end_date=Feb15) shows as 'HOY' not 'Retrasado'",
+        "✓ Settlement calculation: daysUsed=2, daysPaid=2 (no extra day charge)",
+        "✓ Settlement modal shows correct pending balance (€116) without surcharge",
+        "✓ No 'Retrasado' badges visible on Returns page during grace hour",
+        "✓ 'Devolución matutina sin recargo hasta las 10:00h' message displayed at bottom"
+      ]
+    }
+  },
+  "features_tested_summary": {
+    "backend_grace_hour_fix": {
+      "status": "WORKING",
+      "details": "GET /api/rentals/pending/returns now correctly calculates days_overdue using effective_today_dt which subtracts 1 day when current time < grace hour minutes"
+    },
+    "frontend_settlement_calculation": {
+      "status": "WORKING",
+      "details": "calculateSettlement() now compares effectiveReturnDate vs endDate instead of daysUsed vs daysPaid. Uses daysAfterEnd for late returns and Math.min(daysFromStart, daysPaid) for on-time returns"
+    },
+    "grace_hour_setting": {
+      "status": "WORKING",
+      "details": "Grace hour is correctly stored in stores.settings.return_grace_hour and defaults to '10:00'"
+    },
+    "today_classification": {
+      "status": "WORKING",
+      "details": "Rentals with end_date=yesterday correctly appear in 'today' list during grace hour"
+    },
+    "ui_display": {
+      "status": "WORKING",
+      "details": "No 'Retrasado' badges shown for rentals within grace period. HOY badge displayed instead"
+    }
+  },
+  "bug_fix_verification": {
+    "bug_1_frontend_settlement": {
+      "status": "FIXED",
+      "before": "calculateSettlement() compared daysUsed (from start_date) vs daysPaid (rental.days), causing incorrect charges when end_date and days were inconsistent",
+      "after": "Now compares effectiveReturnDate vs endDate. Uses daysAfterEnd for late returns, Math.min for on-time returns",
+      "evidence": "Console log: {balance: 116, daysUsed: 2, daysPaid: 2, pricePerDay: 55.5, serviceUsed: 111} - No extra day charge"
+    },
+    "bug_2_backend_days_overdue": {
+      "status": "FIXED",
+      "before": "GET /api/rentals/pending/returns calculated days_overdue without considering grace hour, showing 'Retrasado N días' incorrectly",
+      "after": "Now applies grace hour before comparing dates using effective_today_dt = today_dt - timedelta(days=1) when current_minutes < grace_minutes",
+      "evidence": "API response: days_overdue=0 for MARIA ELENA and CLIENTE TEST UNDO rentals (end_date=2026-02-15)"
+    }
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_grace_hour_bug_fix.py",
+    "/app/test_reports/pytest/pytest_grace_hour_bug_fix.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_grace_hour_bug_fix.py"
+  ],
+  "success_rate": {
+    "backend": "100%",
+    "frontend": "100%"
+  },
+  "test_credentials": {
+    "admin": {
+      "username": "admin@test.com",
+      "password": "admin123"
+    }
+  },
+  "seed_data_used": [
+    "MARIA ELENA FIORAMONTI (id=6e46977b, start=Feb14, days=2, end=Feb15, status=partial)",
+    "CLIENTE TEST UNDO (id=cc7cf1af, start=Feb12, days=3, end=Feb15, status=active)"
+  ],
+  "retest_needed": false,
+  "main_agent_can_self_test": false,
+  "context_for_next_testing_agent": "Grace hour bug fix is fully verified and working. The morning grace period (default 10:00) now correctly prevents late charges for returns made before the grace hour on the day after end_date. Both backend (days_overdue) and frontend (calculateSettlement) respect this grace period.",
+  "test_environment": {
+    "server_time": "~07:15-07:20 UTC (BEFORE 10am grace hour)",
+    "grace_hour_setting": "10:00",
+    "test_date": "2026-02-16",
+    "yesterday_date": "2026-02-15"
+  }
+}
