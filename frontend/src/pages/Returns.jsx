@@ -836,6 +836,14 @@ export default function Returns() {
       balanceReason += `Saldo pendiente anterior`;
     }
     
+    // Aplicar crédito pendiente por días descontados (pending_refund = dinero que se debe AL cliente)
+    const pendingRefund = rental.pending_refund || 0;
+    if (pendingRefund > 0) {
+      balance -= pendingRefund * returnRatio;
+      if (balanceReason) balanceReason += " + ";
+      balanceReason += `Crédito pendiente (${rental.discount_days || 0} día(s) descontado(s))`;
+    }
+    
     // NUEVO: Considerar el depósito/fianza a devolver
     const depositToReturn = rental.deposit || 0;
     
