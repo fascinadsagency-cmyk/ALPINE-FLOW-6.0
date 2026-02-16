@@ -554,102 +554,59 @@ export default function Billing() {
 
       {/* Change Plan Dialog */}
       <Dialog open={showChangePlanDialog} onOpenChange={setShowChangePlanDialog}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg" data-testid="upgrade-dialog">
           <DialogHeader>
-            <DialogTitle>Cambiar de Plan</DialogTitle>
+            <DialogTitle>Upgrade de Plan</DialogTitle>
             <DialogDescription>
-              {calculatingChange ? "Calculando..." : changeCalculation?.is_upgrade ? "Actualiza tu plan" : "Cambiar a un plan diferente"}
+              Stripe calculará automáticamente el prorrateo por el tiempo restante.
             </DialogDescription>
           </DialogHeader>
           
-          {calculatingChange ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+          <div className="space-y-4 py-4">
+            {/* Plan change summary */}
+            <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
+              <div className="text-center">
+                <p className="text-sm text-slate-500">Plan Actual</p>
+                <p className="font-bold capitalize">{planStatus?.plan_type || "trial"}</p>
+              </div>
+              <ArrowUpRight className="h-6 w-6 text-emerald-600" />
+              <div className="text-center">
+                <p className="text-sm text-slate-500">Nuevo Plan</p>
+                <p className="font-bold text-emerald-600 capitalize">{selectedPlan}</p>
+              </div>
             </div>
-          ) : changeCalculation && (
-            <div className="space-y-4 py-4">
-              {/* Blockers */}
-              {changeCalculation.blockers?.length > 0 && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                  <div className="flex items-start gap-3">
-                    <AlertTriangle className="h-5 w-5 text-red-600 mt-0.5" />
-                    <div>
-                      <p className="font-medium text-red-800">No puedes cambiar a este plan</p>
-                      <ul className="mt-2 space-y-1">
-                        {changeCalculation.blockers.map((blocker, idx) => (
-                          <li key={idx} className="text-sm text-red-700">{blocker.message}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              )}
 
-              {changeCalculation.can_change && (
+            {/* Info */}
+            <div className="p-4 bg-blue-500/10 rounded-lg">
+              {planStatus?.has_subscription ? (
                 <>
-                  {/* Plan change summary */}
-                  <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
-                    <div className="text-center">
-                      <p className="text-sm text-slate-500">Plan Actual</p>
-                      <p className="font-bold">{changeCalculation.current_plan_name || changeCalculation.current_plan}</p>
-                      <p className="text-slate-600">{changeCalculation.current_price}€/año <span className="text-xs text-slate-400">+ IVA</span></p>
-                    </div>
-                    <ArrowUpRight className={`h-6 w-6 ${changeCalculation.is_upgrade ? 'text-emerald-600' : 'text-slate-400'}`} />
-                    <div className="text-center">
-                      <p className="text-sm text-slate-500">Nuevo Plan</p>
-                      <p className="font-bold text-emerald-600">{changeCalculation.new_plan_name || changeCalculation.new_plan}</p>
-                      <p className="text-slate-600">{changeCalculation.new_price}€/año <span className="text-xs text-slate-400">+ IVA</span></p>
-                    </div>
-                  </div>
-
-                  {/* Proration details */}
-                  {changeCalculation.current_plan !== "trial" && (
-                    <div className="space-y-2 p-4 border rounded-lg">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-slate-600">Días utilizados del plan actual:</span>
-                        <span>{changeCalculation.days_used} días</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-slate-600">Días restantes:</span>
-                        <span>{changeCalculation.days_remaining} días</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-slate-600">Crédito del plan actual:</span>
-                        <span className="text-emerald-600">-{formatCurrency(changeCalculation.credit_amount)}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-slate-600">Coste del nuevo plan (prorrateado):</span>
-                        <span>{formatCurrency(changeCalculation.prorate_amount)}</span>
-                      </div>
-                      <hr className="my-2" />
-                      <div className="flex justify-between font-bold">
-                        <span>Total a pagar:</span>
-                        <span className="text-blue-600">{formatCurrency(changeCalculation.amount_to_pay)}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {changeCalculation.current_plan === "trial" && (
-                    <div className="p-4 bg-blue-500/10 rounded-lg">
-                      <p className="font-medium text-blue-800">Activar Plan {changeCalculation.new_plan_name}</p>
-                      <p className="text-2xl font-bold text-blue-600 mt-1">{formatCurrency(changeCalculation.amount_to_pay)} <span className="text-sm font-normal text-blue-400">+ IVA</span></p>
-                      <p className="text-sm text-blue-600 mt-1">Suscripción anual</p>
-                    </div>
-                  )}
+                  <p className="font-medium text-blue-800">Upgrade con prorrateo automático</p>
+                  <p className="text-sm text-blue-600 mt-1">
+                    Stripe cobrará la diferencia proporcional al tiempo restante de tu periodo actual. 
+                    El nuevo plan se activa inmediatamente.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-medium text-blue-800">Nueva suscripción anual</p>
+                  <p className="text-sm text-blue-600 mt-1">
+                    Serás redirigido a Stripe para completar el pago. El IVA (21%) se añadirá al total.
+                  </p>
                 </>
               )}
             </div>
-          )}
+          </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowChangePlanDialog(false)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => setShowChangePlanDialog(false)} data-testid="upgrade-cancel-btn">Cancelar</Button>
             <Button 
               onClick={handleConfirmPlanChange} 
-              disabled={!changeCalculation?.can_change || processingUpgrade}
-              className={changeCalculation?.is_upgrade ? "bg-emerald-600 hover:bg-emerald-700" : ""}
+              disabled={processingUpgrade}
+              className="bg-emerald-600 hover:bg-emerald-700"
+              data-testid="upgrade-confirm-btn"
             >
               {processingUpgrade ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              {changeCalculation?.amount_to_pay > 0 ? `Pagar ${formatCurrency(changeCalculation?.amount_to_pay || 0)}` : "Confirmar Cambio"}
+              {planStatus?.has_subscription ? "Confirmar Upgrade" : "Ir a Pagar"}
             </Button>
           </DialogFooter>
         </DialogContent>
