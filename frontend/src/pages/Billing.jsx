@@ -60,6 +60,8 @@ export default function Billing() {
   const [showChangePlanDialog, setShowChangePlanDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [processingUpgrade, setProcessingUpgrade] = useState(false);
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [processingCancel, setProcessingCancel] = useState(false);
   const [billingData, setBillingData] = useState({
     company_name: "",
     cif_nif: "",
