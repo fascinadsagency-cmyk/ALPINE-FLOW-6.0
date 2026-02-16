@@ -390,10 +390,13 @@ export default function LandingPage() {
           <div className="relative group lg:scale-105">
             <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 rounded-2xl opacity-100 blur-sm"></div>
             <div className="relative bg-black rounded-2xl p-8 shadow-2xl">
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2">
+              <div className="absolute -top-4 left-1/2 -translate-x-1/2 flex gap-2">
                 <Badge className="bg-white text-black font-black px-4 py-1.5 shadow-lg text-xs uppercase tracking-wider">
                   Popular
                 </Badge>
+              </div>
+              <div className="absolute -top-3 right-4">
+                <Badge className="bg-red-500 text-white font-black px-3 py-1 shadow-lg text-xs" data-testid="pro-discount-badge">-30% hasta 31 May</Badge>
               </div>
               
               <div className="flex items-center gap-3 mb-6 mt-2">
@@ -410,12 +413,13 @@ export default function LandingPage() {
                 <div className="flex items-baseline gap-2">
                   <span className="text-5xl font-black text-white">1.450 €</span>
                 </div>
-                <p className="text-sm text-slate-400 mt-2 font-medium">Pago anual</p>
+                <p className="text-sm text-slate-400 mt-1 font-medium">+ IVA (21%) = <strong className="text-white">1.754,50 €</strong>/año</p>
               </div>
 
               <Button 
                 onClick={() => navigate("/register")} 
                 className="w-full mb-8 bg-white text-black hover:bg-slate-100 font-black rounded-full py-6 shadow-lg hover:shadow-xl transition-all"
+                data-testid="pro-plan-cta"
               >
                 CONTRATAR AHORA
               </Button>
@@ -453,6 +457,9 @@ export default function LandingPage() {
           <div className="relative group">
             <div className="absolute -inset-0.5 bg-gradient-to-r from-slate-700 to-slate-900 rounded-2xl opacity-0 group-hover:opacity-100 blur transition duration-500"></div>
             <div className="relative bg-white rounded-2xl border-2 border-slate-200 p-8 hover:border-transparent transition-all duration-300">
+              <div className="absolute -top-3 right-4">
+                <Badge className="bg-red-500 text-white font-black px-3 py-1 shadow-lg text-xs" data-testid="enterprise-discount-badge">-30% hasta 31 May</Badge>
+              </div>
               <div className="flex items-center gap-3 mb-6">
                 <div className="h-12 w-12 rounded-xl bg-black flex items-center justify-center shadow-lg">
                   <Crown className="h-6 w-6 text-white" />
@@ -467,15 +474,16 @@ export default function LandingPage() {
                 <div className="flex items-baseline gap-2">
                   <span className="text-5xl font-black text-black">1.950 €</span>
                 </div>
-                <p className="text-sm text-slate-600 mt-2 font-medium">Pago anual</p>
+                <p className="text-sm text-slate-600 mt-1 font-medium">+ IVA (21%) = <strong>2.359,50 €</strong>/año</p>
               </div>
 
               <Button 
                 onClick={() => navigate("/register")} 
                 variant="outline" 
                 className="w-full mb-8 font-bold border-2 border-black text-black hover:bg-black hover:text-white rounded-full py-6"
+                data-testid="enterprise-plan-cta"
               >
-                CONTACTAR
+                CONTRATAR
               </Button>
 
               <div className="space-y-4">

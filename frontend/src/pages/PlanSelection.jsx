@@ -271,6 +271,13 @@ export default function PlanSelection() {
                   </div>
                 )}
 
+                {/* Discount badge */}
+                {!isCurrentPlan && (
+                  <div className={`absolute -top-3 ${plan.recommended ? 'right-4' : 'left-4'} z-10`}>
+                    <Badge className="bg-red-500 text-white font-black px-3 py-1 shadow-lg text-xs" data-testid={`discount-badge-${plan.id}`}>-30% hasta 31 May</Badge>
+                  </div>
+                )}
+
                 {/* Card con estilo landing */}
                 <div className={`relative rounded-2xl overflow-hidden transition-all duration-300 h-full ${
                   isPro ? 'transform scale-105' : ''
