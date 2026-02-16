@@ -10053,13 +10053,14 @@ async def download_invoice(
     story.append(Spacer(1, 30))
     
     # Two column layout for fiscal data
-    # Emisor (Platform)
+    # Emisor (Platform) - loaded from DB
+    fiscal = await get_platform_fiscal_data()
     emisor_text = f"""
     <b>EMISOR</b><br/>
-    {PLATFORM_FISCAL_DATA['company_name']}<br/>
-    CIF: {PLATFORM_FISCAL_DATA['cif']}<br/>
-    {PLATFORM_FISCAL_DATA['address']}<br/>
-    {PLATFORM_FISCAL_DATA['email']}
+    {fiscal['company_name']}<br/>
+    CIF: {fiscal['cif']}<br/>
+    {fiscal['address']}<br/>
+    {fiscal['email']}
     """
     
     # Receptor (Store)
