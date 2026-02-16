@@ -3238,6 +3238,12 @@ export default function Returns() {
                   <span className="text-slate-600">Valor servicio usado:</span>
                   <span className="font-medium">€{settlementData.serviceUsed?.toFixed(2)}</span>
                 </div>
+                {settlementData.pendingRefund > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-amber-600">Crédito pendiente (días descontados):</span>
+                    <span className="font-medium text-amber-600">-€{settlementData.pendingRefund?.toFixed(2)}</span>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="bg-red-50 rounded-lg p-4 space-y-2 border border-red-200">
