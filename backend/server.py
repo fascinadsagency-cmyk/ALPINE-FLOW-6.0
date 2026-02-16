@@ -27,6 +27,7 @@ from reportlab.lib.units import cm, mm
 # Stripe Integration
 from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 import stripe_billing
+import email_service
 
 # Multi-tenant imports
 from multitenant import get_current_user, CurrentUser, require_super_admin, require_admin, create_token as mt_create_token
@@ -11034,6 +11035,12 @@ async def startup_db_indexes():
         logger.info("Stripe products synced on startup")
     except Exception as e:
         logger.warning(f"Stripe sync skipped: {e}")
+
+    try:
+        await email_service.seed_default_templates(db)
+        logger.info("Email templates seeded")
+    except Exception as e:
+        logger.warning(f"Email template seeding skipped: {e}")
     
     try:
         # Customer indexes for fast search and filtering (multi-tenant aware)
