@@ -1,0 +1,88 @@
+{
+  "summary": "P0 Bug Fix Testing Complete: Payment options when discounting days in active rentals. Backend fix for RentalResponse model + all 6 pytest tests passed + all frontend UI features verified.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "backend_api_tests": {
+      "status": "ALL PASS (6/6)",
+      "tests": [
+        {"test": "PATCH /api/rentals/{id}/modify-duration with defer_refund=false creates cash movement and sets pending_refund=0", "result": "PASS"},
+        {"test": "PATCH /api/rentals/{id}/modify-duration with defer_refund=true stores pending_refund on rental", "result": "PASS"},
+        {"test": "POST /api/rentals/{id}/return clears pending_refund=0 when return is completed", "result": "PASS"},
+        {"test": "Card payment immediate refund (defer_refund=false) works correctly", "result": "PASS"},
+        {"test": "Modify duration without discount_days works (normal extension)", "result": "PASS"},
+        {"test": "Rental API returns pending_refund field in response", "result": "PASS"}
+      ]
+    },
+    "frontend_ui_tests": {
+      "status": "ALL PASS",
+      "tests": [
+        {"test": "ActiveRentals CAMBIOS modal opens correctly", "result": "PASS"},
+        {"test": "'Ajuste de Fecha' section activates with Activar button", "result": "PASS"},
+        {"test": "'Días a descontar' input allows setting discount days", "result": "PASS"},
+        {"test": "3 payment method buttons (Efectivo, Tarjeta, Pendiente) appear when discount_days > 0", "result": "PASS"},
+        {"test": "Selecting 'Pendiente' shows button text 'Registrar Crédito €X.XX'", "result": "PASS"},
+        {"test": "Selecting 'Efectivo' shows button text 'Abonar €X.XX'", "result": "PASS"},
+        {"test": "Summary shows '⏳ PENDIENTE EN DEVOLUCIÓN' when Pendiente selected", "result": "PASS"},
+        {"test": "Summary shows '⬇️ ABONO POR DÍAS DESCONTADOS' when Efectivo/Tarjeta selected", "result": "PASS"},
+        {"test": "Returns page shows 'Crédito pendiente: -€X.XX' amber badge for rentals with pending_refund", "result": "PASS"}
+      ]
+    }
+  },
+  "bug_fix_applied": {
+    "file": "/app/backend/server.py",
+    "description": "Added missing fields to RentalResponse model: pending_refund, discount_days, chargable_days, discount_reason, discount_date",
+    "line_range": "280-304",
+    "root_cause": "RentalResponse model had ConfigDict(extra='ignore') which stripped the new discount-related fields. Fields were being stored in MongoDB but not returned in API responses."
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_payment_options_bug.py",
+    "/app/test_reports/pytest/pytest_payment_options.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/server.py",
+    "/app/backend/tests/test_payment_options_bug.py"
+  ],
+  "success_rate": {
+    "backend": "100% (6/6 tests passed)",
+    "frontend": "100% (all UI verifications passed)"
+  },
+  "test_credentials": {
+    "admin": "admin@test.com / admin123 (store EL ENEBRO)",
+    "super_admin": "admin_master / admin123"
+  },
+  "seed_data_creation": "Multiple test rentals created with pending_refund values (20-40 EUR) for testing",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "P0 Bug fix for payment options complete. The bug was: system forced 'Registrar Crédito' as only option when discount_days > 0. Now all 3 payment methods (Efectivo, Tarjeta, Pendiente) are available. Backend fix was needed: RentalResponse model was missing pending_refund, discount_days, chargable_days, discount_reason, discount_date fields. Frontend code already correctly implemented defer_refund logic based on changePaymentMethod === 'pending'.",
+  "verified_features": {
+    "defer_refund_false": {
+      "description": "When Cash/Card payment selected with discount_days, refund is processed immediately",
+      "creates_cash_movement": true,
+      "stores_pending_refund": false
+    },
+    "defer_refund_true": {
+      "description": "When Pendiente payment selected with discount_days, refund is deferred to return",
+      "creates_cash_movement": false,
+      "stores_pending_refund": true
+    },
+    "return_clears_pending_refund": {
+      "description": "When rental is fully returned, pending_refund is cleared to 0",
+      "settlement_includes_pending_refund": true
+    },
+    "ui_payment_buttons": {
+      "efectivo": "Shows 'Abonar €X.XX' button, green summary",
+      "tarjeta": "Shows 'Abonar €X.XX' button, green summary",
+      "pendiente": "Shows 'Registrar Crédito €X.XX' button, amber summary with explanation"
+    }
+  }
+}
