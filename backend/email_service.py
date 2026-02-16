@@ -313,6 +313,7 @@ async def send_test_email(db, template_alias: str, recipient_email: str):
         "update_payment_url": "https://skiflowrental.com/facturacion",
         "days_remaining": "3",
         "plans_url": "https://skiflowrental.com/seleccionar-plan",
+        "access_end_date": "16 de febrero de 2027",
     }
     return await send_email(db, template_alias, recipient_email, sample_data)
 
