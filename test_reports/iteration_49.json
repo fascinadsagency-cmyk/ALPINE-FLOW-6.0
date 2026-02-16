@@ -1,0 +1,92 @@
+{
+  "summary": "Full E2E testing of 'Familia Fragmentada' (Partial Rental) scenario - all features working correctly",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "backend_tests": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        "test_active_rentals_endpoint_returns_partial_status - PASSED",
+        "test_partial_rental_exists - PASSED",
+        "test_calculate_extension_endpoint_exists - PASSED",
+        "test_tariff_based_calculation_not_linear - PASSED",
+        "test_extend_items_requires_active_cash_session - PASSED",
+        "test_extend_items_response_structure - PASSED",
+        "test_rental_items_have_returned_flag - PASSED",
+        "test_return_date_on_items - PASSED"
+      ]
+    },
+    "frontend_tests": {
+      "features_verified": [
+        "✓ GET /api/rentals?status=active includes rentals with status 'partial'",
+        "✓ Active Rentals page shows 'Parcialmente Devuelto' badge (amber) for partial rentals",
+        "✓ Items column shows '4/8 art.' format (pending vs total) for partial rentals",
+        "✓ AMPLIAR button visible on all rental rows",
+        "✓ Extension modal opens correctly and shows tariff-based calculation",
+        "✓ Modal shows 'Cálculo según tabla de tarifas' with escalated pricing (not simple multiplication)",
+        "✓ Returns page shows 'YA DEVUELTOS (4)' section for already-returned items",
+        "✓ Popover items show 'Devuelto' (grey) and 'Alquilado' (green) badges per item"
+      ]
+    }
+  },
+  "features_tested_summary": {
+    "partial_rentals_in_active": {
+      "status": "WORKING",
+      "details": "GET /api/rentals with status=active includes 'partial' status rentals"
+    },
+    "extension_tariff_calculation": {
+      "status": "WORKING",
+      "details": "POST /api/rentals/{id}/calculate-extension returns tariff-based pricing (verified: 2 days=€47, 3 days=€65, additional=€18)"
+    },
+    "parcialmente_devuelto_badge": {
+      "status": "WORKING",
+      "details": "MARIA ELENA FIORAMONTI rental shows amber 'Parcialmente Devuelto' badge"
+    },
+    "items_column_format": {
+      "status": "WORKING",
+      "details": "Shows '4/8 art.' for partial rental (4 pending out of 8 total)"
+    },
+    "ampliar_button": {
+      "status": "WORKING",
+      "details": "AMPLIAR button visible in actions column for all active/partial rentals"
+    },
+    "extension_modal": {
+      "status": "WORKING",
+      "details": "Modal shows tariff preview with old vs new price calculation"
+    },
+    "ya_devueltos_section": {
+      "status": "WORKING",
+      "details": "Returns page shows 'YA DEVUELTOS (4)' section listing returned items"
+    },
+    "item_status_popover": {
+      "status": "WORKING",
+      "details": "Page contains 'Devuelto' badge elements for returned items display"
+    }
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_partial_rental_extension.py",
+    "/app/test_reports/pytest/pytest_partial_rental.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_partial_rental_extension.py"
+  ],
+  "success_rate": {
+    "backend": "100%",
+    "frontend": "100%"
+  },
+  "seed_data_creation": "Used existing partial rental: MARIA ELENA FIORAMONTI (id=6e46977b-e5f9-4ac1-bb10-8d6a9d8c469c)",
+  "retest_needed": false,
+  "main_agent_can_self_test": false,
+  "context_for_next_testing_agent": "Partial rental scenario (Familia Fragmentada) is fully implemented and tested. The system correctly: (1) includes partial rentals in active rentals query, (2) calculates extension prices using tariff tables (not linear multiplication), (3) displays 'Parcialmente Devuelto' badge, (4) shows X/Y format for items count, (5) shows returned items in dimmed 'YA DEVUELTOS' section on Returns page, (6) AMPLIAR button and extension modal work correctly with tariff preview"
+}
