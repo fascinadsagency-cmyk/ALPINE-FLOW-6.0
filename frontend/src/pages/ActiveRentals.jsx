@@ -4180,7 +4180,8 @@ export default function ActiveRentals() {
                   onClick={executeAllChanges}
                   disabled={changeLoading || (changeItems.filter(i => i.isSwapping).length === 0 && !changeAdjustDate && changeDiscountDays === 0)}
                   className={`min-w-[180px] ${
-                    changeDiscountDays > 0 ? 'bg-amber-600 hover:bg-amber-700' :
+                    changeDiscountDays > 0 && changePaymentMethod === "pending" ? 'bg-amber-600 hover:bg-amber-700' :
+                    changeDiscountDays > 0 ? 'bg-emerald-600 hover:bg-emerald-700' :
                     changeTotalDelta > 0 ? 'bg-orange-600 hover:bg-orange-700' :
                     changeTotalDelta < 0 ? 'bg-emerald-600 hover:bg-emerald-700' :
                     'bg-blue-600 hover:bg-blue-700'
