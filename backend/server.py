@@ -5390,14 +5390,10 @@ async def update_rental_days(rental_id: str, update_data: UpdateRentalDaysReques
         operation_number = await get_next_operation_number(current_user.store_id)
         cash_doc = {
             "id": str(uuid.uuid4()),
+            "store_id": current_user.store_id,
             "operation_number": operation_number,
             "session_id": active_session["id"],
             "movement_type": movement_type,
-            "amount": abs(price_difference),
-            "payment_method": rental.get("payment_method", "cash"),
-            "category": "rental_adjustment",
-            "concept": concept,
-            "reference_id": f"{rental_id}_days_{str(uuid.uuid4())[:8]}",
             "notes": f"Modificación de {rental['days']} a {update_data.days} días",
             "rental_id": rental_id,
             "customer_name": customer_name,
