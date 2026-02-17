@@ -505,6 +505,9 @@ metadata:
         - working: "NA"
           agent: "main"
           comment: "NUEVO BUG CRÍTICO reportado por usuario: Para alquileres con paid_amount=0 (pendiente), el sistema calculaba una 'devolución anticipada' ficticia que podía hacer el balance NEGATIVO (salida de caja). Causa raíz: `(rental.paid_amount || effectivePricePaid)` usaba el precio calculado cuando paid_amount=0. Fix implementado: (1) Detectar isFullyPendingRental = paid_amount===0 && pending_amount>0; (2) Para pending: balance = max(0, effectivePriceUsed - discountCredit) — nunca sale de caja; (3) UI: muestra 'Deuda inicial: €X (pendiente)' en lugar de 'Pagado inicialmente'. Necesita retesting."
+        - working: true
+          agent: "testing"
+          comment: "✅ BUG CRÍTICO CORREGIDO Y VERIFICADO (100%): CASO PRINCIPAL - alquiler 3 días pendiente €60 (paid=0), 1 día usado, 1 día descontado → muestra '+€20 El cliente debe pagar' (NO negativo). VISUAL - modal muestra 'Deuda inicial: €60 (pendiente)' en rojo en lugar de 'Pagado inicialmente'. MÉTODO COBRO - bloqueado en 'Pendiente (se añade a deuda)'. PROTECCIÓN - max(0,balance) garantizado en código. NO REGRESIÓN - alquiler pagado normal sigue funcionando."
 
 test_plan:
   current_focus: []
