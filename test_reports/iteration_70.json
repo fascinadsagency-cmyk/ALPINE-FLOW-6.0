@@ -1,0 +1,104 @@
+{
+  "summary": "Billing Page Bug Testing Complete - ALL 3 BUGS VERIFIED AS FIXED. Backend (9/9 tests passed) and Frontend UI verification complete.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "backend_tests": {
+      "total": 9,
+      "passed": 9,
+      "failed": 0,
+      "endpoints_tested": [
+        "GET /api/plan/status - Returns current plan_type correctly",
+        "GET /api/plan/available - Returns plans with 'id' field for UI matching",
+        "GET /api/plan/change/calculate/{plan} - Returns is_upgrade flag correctly",
+        "GET /api/billing/data - Returns billing_locked field and all fiscal fields",
+        "PUT /api/billing/data - Correctly blocked (403) when billing_locked=true"
+      ]
+    },
+    "frontend_tests": {
+      "bug1_plan_buttons": {
+        "status": "FIXED",
+        "description": "Plan cards show correct button states based on current plan",
+        "evidence": [
+          "Basic plan: Shows 'PLAN INFERIOR' (disabled) - lower than PRO",
+          "PRO plan: Shows 'PLAN ACTUAL' (disabled) - current plan",
+          "Enterprise plan: Shows 'UPGRADE' (enabled) - higher than PRO"
+        ]
+      },
+      "bug2_badge_overlap": {
+        "status": "FIXED",
+        "description": "POPULAR badge and discount badge use flex layout with justify-between",
+        "evidence": [
+          "PRO card: 'Plan Actual' badge shown (POPULAR hidden for current plan)",
+          "Basic card: '-30% hasta 31 May' discount badge on right side",
+          "Enterprise card: '-30% hasta 31 May' discount badge on right side",
+          "No overlapping badges observed"
+        ]
+      },
+      "bug3_billing_locked": {
+        "status": "FIXED",
+        "description": "When billing_locked=true: Guardar button hidden, inputs disabled, warning visible",
+        "evidence": [
+          "billing_locked=false: Guardar button visible, inputs editable, no warning",
+          "billing_locked=true: Guardar button hidden, all inputs disabled, warning message shown",
+          "API PUT /billing/data returns 403 when billing_locked=true"
+        ]
+      },
+      "upgrade_dialog": {
+        "status": "WORKING",
+        "description": "Upgrade dialog shows proration calculation correctly"
+      }
+    }
+  },
+  "bug_verification_summary": {
+    "bug_1_redundant_upgrade_button": {
+      "reported_issue": "User on a plan sees 'upgrade' option to the same plan",
+      "status": "FIXED",
+      "fix_details": "Frontend compares plan_type from /plan/status with plan.id from /plan/available. Shows 'PLAN ACTUAL' (disabled) for current plan, 'UPGRADE' for higher plans, 'PLAN INFERIOR' (disabled) for lower plans."
+    },
+    "bug_2_badge_overlap": {
+      "reported_issue": "POPULAR badge overlaps with -30% discount badge",
+      "status": "FIXED",
+      "fix_details": "Badges now use flex container with justify-between. POPULAR badge shown on left, discount/current badges on right. Additionally, POPULAR badge is hidden when viewing current plan (line 343: plan.recommended && !isCurrentPlan)."
+    },
+    "bug_3_guardar_button_visible_when_locked": {
+      "reported_issue": "Guardar button remains active when billing_locked=true",
+      "status": "FIXED",
+      "fix_details": "Frontend conditionally renders Guardar button only when !billingLocked (line 492-498). Warning message shown when billingLocked=true (lines 462-469). All inputs have disabled={billingLocked} attribute."
+    }
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_billing_bugs_70.py",
+    "/app/test_reports/pytest/pytest_billing_bugs_70.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Billing.jsx (lines 339-355): Badge container uses flex with justify-between to prevent overlap",
+    "Billing.jsx (line 343): POPULAR badge hidden for current plan with condition: plan.recommended && !isCurrentPlan",
+    "Billing.jsx (lines 396-424): Plan buttons correctly show PLAN ACTUAL/UPGRADE/PLAN INFERIOR based on planOrder comparison",
+    "Billing.jsx (lines 492-498): Guardar button wrapped in {!billingLocked && ...} conditional",
+    "Billing.jsx (lines 462-469): Warning message shown when billingLocked=true",
+    "billing.py (line 1154): /billing/data correctly returns billing_locked field from store"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_billing_bugs_70.py"
+  ],
+  "success_rate": {
+    "backend": "100% (9/9 passed)",
+    "frontend": "100% (all bugs verified fixed)"
+  },
+  "test_credentials": {
+    "admin": "admin@test.com / admin123 (on PRO plan, store_id=1)"
+  },
+  "seed_data_creation": "Temporarily set billing_locked=true for store_id=1 to test, then reset to false",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All 3 billing page bugs have been verified as fixed: 1) Plan buttons show correct state (PLAN ACTUAL/UPGRADE/PLAN INFERIOR) based on current plan comparison, 2) Badges use flex layout to prevent overlap, 3) billing_locked properly hides Guardar button and disables inputs. The admin user (admin@test.com) is on PRO plan with billing_locked=false. Test file created at /app/backend/tests/test_billing_bugs_70.py"
+}
