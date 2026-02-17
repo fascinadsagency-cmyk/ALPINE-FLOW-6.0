@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="7" time="4.997" timestamp="2026-02-17T11:32:35.872042+00:00" hostname="agent-env-d557de6f-52de-4cc5-bda8-938a47fabe1d"><testcase classname="backend.tests.test_plan_upgrade_proration.TestPlanStatus" name="test_plan_status_returns_current_plan" time="0.614"><failure message="AssertionError: Plan status failed: {&quot;detail&quot;:&quot;Invalid token&quot;}&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">backend/tests/test_plan_upgrade_proration.py:37: in test_plan_status_returns_current_plan
+    assert response.status_code == 200, f"Plan status failed: {response.text}"
+E   AssertionError: Plan status failed: {"detail":"Invalid token"}
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="backend.tests.test_plan_upgrade_proration.TestPlanChangeCalculation" name="test_calculate_upgrade_to_enterprise" time="1.736"><failure message="AssertionError: Calculate failed: {&quot;detail&quot;:&quot;Invalid token&quot;}&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">backend/tests/test_plan_upgrade_proration.py:74: in test_calculate_upgrade_to_enterprise
+    assert response.status_code == 200, f"Calculate failed: {response.text}"
+E   AssertionError: Calculate failed: {"detail":"Invalid token"}
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="backend.tests.test_plan_upgrade_proration.TestPlanChangeCalculation" name="test_calculate_downgrade_to_basic" time="0.617"><failure message="AssertionError: Calculate failed: {&quot;detail&quot;:&quot;Invalid token&quot;}&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">backend/tests/test_plan_upgrade_proration.py:124: in test_calculate_downgrade_to_basic
+    assert response.status_code == 200, f"Calculate failed: {response.text}"
+E   AssertionError: Calculate failed: {"detail":"Invalid token"}
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="backend.tests.test_plan_upgrade_proration.TestPlanUpgradeEndpoint" name="test_upgrade_to_enterprise_returns_checkout_url" time="0.699"><failure message="AssertionError: Upgrade failed: {&quot;detail&quot;:&quot;Invalid token&quot;}&#10;assert 401 in [200, 400]&#10; +  where 401 = &lt;Response [401]&gt;.status_code">backend/tests/test_plan_upgrade_proration.py:177: in test_upgrade_to_enterprise_returns_checkout_url
+    assert response.status_code in [200, 400], f"Upgrade failed: {response.text}"
+E   AssertionError: Upgrade failed: {"detail":"Invalid token"}
+E   assert 401 in [200, 400]
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="backend.tests.test_plan_upgrade_proration.TestPlanUpgradeEndpoint" name="test_downgrade_to_basic_requires_no_payment" time="0.625" /><testcase classname="backend.tests.test_plan_upgrade_proration.TestSubscriptionVerify" name="test_verify_invalid_session_handles_gracefully" time="0.499"><failure message="AssertionError: Should handle gracefully, got 401: {&quot;detail&quot;:&quot;Invalid token&quot;}&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">backend/tests/test_plan_upgrade_proration.py:266: in test_verify_invalid_session_handles_gracefully
+    assert response.status_code == 200, \
+E   AssertionError: Should handle gracefully, got 401: {"detail":"Invalid token"}
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="backend.tests.test_plan_upgrade_proration.TestAvailablePlans" name="test_get_available_plans" time="0.124" /></testsuite></testsuites>
