@@ -29,6 +29,7 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
         ├── pages/
         │   ├── NewRental.jsx        # Creación de alquileres + checkout modal
         │   ├── ActiveRentals.jsx    # Lista de alquileres activos
+        │   ├── Returns.jsx          # Devoluciones + historial reciente
         │   ├── Billing.jsx          # Facturación y planes
         │   └── SuperAdmin/
         │       └── SuperAdmin.jsx
@@ -39,39 +40,41 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 
 ### Flujo de Upgrade (RESUELTO - Feb 2026)
 - Mejoras de plan modifican suscripción existente en Stripe
-- Cobro solo de diferencia prorrateada
-- No se crean nuevas sesiones de Stripe Checkout para upgrades
 
 ### Consistencia de Datos de Pago (RESUELTO - Feb 2026)
-- Solo se registra pago local si Stripe confirma cobro real (`invoice.amount_paid > 0`)
+- Solo se registra pago local si Stripe confirma cobro real
 
 ### Visibilidad de Pagos en Admin (RESUELTO - Feb 2026)
-- Endpoint `GET /api/admin/payments` muestra historial completo
+- Endpoint GET /api/admin/payments muestra historial completo
 
 ### Botón de Upgrade Coherente (RESUELTO - Feb 2026)
 - UI deshabilita opción de cambiar al plan actual
 
 ### Facturas PDF Personalizadas (VERIFICADO - Feb 2026)
-- `brand_color`, `invoice_footer`, `company_name` aplicados dinámicamente al PDF
+- brand_color, invoice_footer, company_name aplicados dinámicamente al PDF
 
 ### Bug Contable Alquileres Pendientes (VERIFICADO - Feb 2026)
-- **Frontend:** Al seleccionar "Pendiente", paidAmount se resetea a 0. Muestra "Restante por pagar" en rojo y "Deuda: €XX.XX" en vez de "Pagado completo"
-- **Backend:** Validación estricta: si payment_method='pending' y paid_amount >= total, fuerza paid=0, pending=total
-- **Datos corruptos:** Se corrigieron registros existentes con pending_amount=0 incorrecto
-- **Testing:** 6/6 tests backend passed, frontend code verified
+- Frontend: Al seleccionar "Pendiente", paidAmount se resetea a 0
+- Backend: Validación estricta para payment_method='pending'
+- Testing: 6/6 tests backend passed
+
+### Devoluciones Recientes No Aparecían (CORREGIDO - Feb 2026)
+- Causa raíz: faltaba `timedelta` en el import de rentals.py
+- El endpoint GET /api/rentals/recent/completed crasheaba con NameError
+- Fix: añadir timedelta al import de datetime
+- Verificado: muestra correctamente las devoluciones de las últimas 12h
 
 ## Credenciales de Test
-- **Super Admin:** `admin_master` / `admin123`
-- **Regular Admin:** `admin@test.com` / `admin123`
-- **Stripe Test Card:** `4242 4242 4242 4242`, fecha futura, CVC `123`
+- **Super Admin:** admin_master / admin123
+- **Regular Admin:** admin@test.com / admin123
 
 ## Endpoints Clave
-- `POST /api/rentals` - Crear alquiler (con validación contable para pendientes)
-- `GET /api/rentals?status=active` - Listar alquileres activos
-- `POST /api/plan/upgrade` - Cambio de plan
-- `GET /api/admin/payments` - Historial de pagos para superadmin
-- `GET /api/billing/invoice/{payment_id}/download` - Factura PDF con personalización
-- `PUT /api/admin/fiscal-data` - Config de marca del superadmin
+- POST /api/rentals - Crear alquiler (con validación contable)
+- GET /api/rentals?status=active - Listar alquileres activos
+- GET /api/rentals/recent/completed - Devoluciones últimas 12h
+- POST /api/plan/upgrade - Cambio de plan
+- GET /api/admin/payments - Historial de pagos superadmin
+- GET /api/billing/invoice/{payment_id}/download - Factura PDF
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
