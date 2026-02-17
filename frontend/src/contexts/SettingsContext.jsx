@@ -825,7 +825,7 @@ export function SettingsProvider({ children }) {
   useEffect(() => {
     const loadSettingsFromBackend = async () => {
       const token = localStorage.getItem('token');
-      if (!token || settingsLoaded) return;
+      if (!token) return;
       
       try {
         console.log('[Settings] Cargando configuración desde backend...');
