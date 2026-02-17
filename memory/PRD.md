@@ -4,34 +4,28 @@
 Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nieve.
 
 ## Arquitectura
-- **Backend:** FastAPI (Python) + MongoDB
-- **Frontend:** React + Shadcn/UI
-- **Pagos:** Stripe Billing
-- **Email:** Postmark
-- **PDF:** ReportLab
-- **Impresión:** Tickets térmicos 80mm via window.print()
+- Backend: FastAPI (Python) + MongoDB
+- Frontend: React + Shadcn/UI
+- Pagos: Stripe Billing
+- Email: Postmark
+- PDF: ReportLab
 
 ## Requisitos Completados
 
 ### Flujo de Upgrade Stripe (RESUELTO)
 ### Consistencia de Datos de Pago (RESUELTO)
 ### Facturas PDF Personalizadas (VERIFICADO)
-
 ### Bug Contable Alquileres Pendientes (CORREGIDO)
-- 4 capas de protección frontend+backend
-
 ### Devoluciones Recientes (CORREGIDO)
-- Faltaba timedelta en import
-
 ### Método de Pago Bloqueado en Devoluciones (CORREGIDO)
-- 3 modales bloqueados + backend fuerza método original
+### Formato Ticket Térmico Universal (CORREGIDO)
 
-### Formato Ticket Térmico (CORREGIDO)
-- @page { size: 80mm auto; margin: 0 }
-- Font: Courier New monospace, 12px
-- Container: 72mm con margen de seguridad
-- Separadores dashed, tablas sin bordes
-- Precios alineados a la derecha
+### Días a Descontar movido a Devoluciones (CORREGIDO - Feb 2026)
+- ELIMINADO de modal "Cambios" en Alquileres Activos
+- AÑADIDO en panel izquierdo de Devoluciones (junto a Periodo/Total)
+- Controles +/- con cálculo en tiempo real (precio/día x días descontados)
+- El crédito se integra en el cálculo de liquidación al procesar la devolución
+- Se resetea al cargar nuevo contrato o cerrar modal
 
 ## Credenciales de Test
 - Super Admin: admin_master / admin123
