@@ -838,9 +838,14 @@ export function SettingsProvider({ children }) {
           console.log('[Settings] Configuración cargada desde backend:', settings);
           
           // Solo actualizar si hay datos en el backend
-          if (settings.company_logo && !companyLogo) {
-            console.log('[Settings] Logo encontrado en backend, actualizando...');
-            setCompanyLogo(settings.company_logo);
+          if (settings.company_logo !== undefined) {
+            // ALWAYS update logo from backend (source of truth per store)
+            setCompanyLogo(settings.company_logo || null);
+            if (settings.company_logo) {
+              localStorage.setItem('company_logo', settings.company_logo);
+            } else {
+              localStorage.removeItem('company_logo');
+            }
           }
           if (settings.ticket_header) setTicketHeader(settings.ticket_header);
           if (settings.ticket_footer) setTicketFooter(settings.ticket_footer);
