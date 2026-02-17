@@ -1986,14 +1986,20 @@ async def process_refund(rental_id: str, refund: RefundRequest, current_user: Cu
         }
     )
     
-    # Create NEGATIVE cash movement (refund)
+    # Create NEGATIVE cash movement (refund) — uses ORIGINAL payment method
     refund_movement_id = str(uuid.uuid4())
     operation_number = await get_next_operation_number(current_user.store_id)
+    original_payment_method = rental.get("payment_method", "cash")
     refund_doc = {
         "id": refund_movement_id,
         "store_id": current_user.store_id,
         "operation_number": operation_number,
         "session_id": active_session["id"],
+        "movement_type": "expense",
+        "amount": refund.refund_amount,
+        "payment_method": original_payment_method,
+        "category": "refund",
+        "concept": f"Reembolso #{rental_id[:8]} - {customer_name} ({refund.days_to_refund} día(s))",
         "reference_id": rental_id,
         "customer_name": customer_name,
         "notes": f"Reembolso {refund.days_to_refund} día(s) no disfrutado(s). {refund.reason}".strip(),
