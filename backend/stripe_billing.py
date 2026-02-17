@@ -489,9 +489,22 @@ async def _activate_subscription(db, store_id, plan_type, subscription):
     except Exception as e:
         logger.warning(f"Could not sync branding to Stripe: {e}")
 
-    # Record payment (single record, no duplicates)
+    # Get the REAL invoice number from Stripe (single source of truth)
     import uuid
-    invoice_number = f"ALF-{datetime.now().year}-{store_id:04d}-{uuid.uuid4().hex[:4].upper()}"
+    stripe_invoice_number = None
+    stripe_invoice_id = None
+    try:
+        customer_id = getattr(subscription, 'customer', None)
+        if customer_id:
+            invoices = stripe.Invoice.list(customer=customer_id, subscription=sub_id, limit=1)
+            if invoices.data:
+                stripe_invoice_number = invoices.data[0].number
+                stripe_invoice_id = invoices.data[0].id
+    except Exception as e:
+        logger.warning(f"Could not fetch Stripe invoice number: {e}")
+    
+    invoice_number = stripe_invoice_number or f"ALF-{datetime.now().year}-{store_id:04d}-{uuid.uuid4().hex[:4].upper()}"
+    
     try:
         amount = subscription["items"]["data"][0]["price"]["unit_amount"] / 100
     except (KeyError, TypeError, IndexError):
@@ -515,6 +528,7 @@ async def _activate_subscription(db, store_id, plan_type, subscription):
             "total_with_iva": round(amount * (1 + IVA_RATE / 100), 2),
             "status": "paid",
             "invoice_number": invoice_number,
+            "stripe_invoice_id": stripe_invoice_id,
             "stripe_subscription_id": sub_id,
             "type": "subscription",
             "created_at": datetime.now(timezone.utc).isoformat(),
