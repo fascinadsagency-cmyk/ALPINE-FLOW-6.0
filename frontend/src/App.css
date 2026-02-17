@@ -121,11 +121,11 @@ input, select, textarea, button, [tabindex], a {
     }
 
     /* ========== REGLA DE ORO - THERMAL PRINTER ========== */
-    /* size: auto permite que la impresora use su tamaño nativo */
-    /* margin: 0mm elimina márgenes y cabeceras del navegador */
+    /* size: 80mm auto fuerza formato ticket térmico en previsualización */
+    /* margin: 0 elimina márgenes y cabeceras del navegador */
     @page {
-        size: auto;
-        margin: 0mm;
+        size: 80mm auto;
+        margin: 0;
     }
 
     /* Configuración crítica del body */
