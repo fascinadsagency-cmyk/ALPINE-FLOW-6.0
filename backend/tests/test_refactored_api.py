@@ -230,8 +230,10 @@ class TestRentals:
         response = requests.get(f"{BASE_URL}/api/rentals/pending/returns", headers=headers)
         assert response.status_code == 200, f"Pending returns failed: {response.text}"
         data = response.json()
-        assert isinstance(data, list)
-        print(f"✅ Pending returns passed: count={len(data)}")
+        # Response is a dict with 'today' and 'other_days' lists
+        assert isinstance(data, dict), f"Expected dict, got {type(data)}"
+        assert "today" in data or "other_days" in data, "Missing expected keys"
+        print(f"✅ Pending returns passed: today={len(data.get('today', []))}, other={len(data.get('other_days', []))}")
 
 
 class TestCash:
