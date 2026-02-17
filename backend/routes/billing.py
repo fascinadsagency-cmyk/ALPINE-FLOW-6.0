@@ -454,17 +454,39 @@ async def calculate_plan_change(
     new_plan_info = PLAN_LIMITS[new_plan_type]
     
     # Calculate days used/remaining
+    plan_expires_at = store.get("plan_expires_at")
     plan_activated_at = store.get("plan_activated_at")
-    if plan_activated_at:
+    now = datetime.now(timezone.utc)
+    
+    if plan_expires_at:
+        if isinstance(plan_expires_at, str):
+            expires_dt = datetime.fromisoformat(plan_expires_at.replace('Z', '+00:00'))
+        else:
+            expires_dt = plan_expires_at
+        days_remaining = max(0, (expires_dt - now).days)
+        
+        if plan_activated_at:
+            if isinstance(plan_activated_at, str):
+                activated_dt = datetime.fromisoformat(plan_activated_at.replace('Z', '+00:00'))
+            else:
+                activated_dt = plan_activated_at
+            total_period_days = max(1, (expires_dt - activated_dt).days)
+            days_used = total_period_days - days_remaining
+        else:
+            total_period_days = 365
+            days_used = 365 - days_remaining
+    elif plan_activated_at:
         if isinstance(plan_activated_at, str):
             activated_dt = datetime.fromisoformat(plan_activated_at.replace('Z', '+00:00'))
         else:
             activated_dt = plan_activated_at
-        days_used = (datetime.now(timezone.utc) - activated_dt).days
+        days_used = (now - activated_dt).days
         days_remaining = max(0, 365 - days_used)
+        total_period_days = 365
     else:
         days_used = 0
         days_remaining = 365
+        total_period_days = 365
     
     # Calculate proration
     current_daily_rate = current_plan_info["price"] / 365
