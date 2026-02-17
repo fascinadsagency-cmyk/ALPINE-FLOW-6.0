@@ -725,16 +725,21 @@ async def upgrade_plan(
             raise HTTPException(status_code=400, detail=f"La suscripción está en estado '{subscription.status}', no se puede modificar")
         
         current_item_id = subscription["items"]["data"][0].id
+        is_trialing = subscription.status == "trialing"
         
-        updated_sub = stripe.Subscription.modify(
-            sub_id,
-            items=[{
+        modify_params = {
+            "items": [{
                 "id": current_item_id,
                 "price": new_plan_data["price_id"],
             }],
-            proration_behavior="always_invoice",
-            payment_behavior="pending_if_incomplete",
-        )
+            "proration_behavior": "always_invoice",
+            "payment_behavior": "pending_if_incomplete",
+        }
+        # End trial immediately so Stripe charges the proration
+        if is_trialing:
+            modify_params["trial_end"] = "now"
+        
+        updated_sub = stripe.Subscription.modify(sub_id, **modify_params)
         
         # Check the latest invoice status
         latest_invoice_id = updated_sub.latest_invoice
@@ -744,34 +749,36 @@ async def upgrade_plan(
             invoice = latest_invoice_id
         
         invoice_status = invoice.status if invoice else None
+        # Use ONLY Stripe's real amount — never our local calculation
+        stripe_amount_cents = invoice["amount_paid"] if invoice else 0
+        stripe_amount = stripe_amount_cents / 100
         
-        if invoice_status == "paid":
-            # Payment succeeded automatically — update store plan now
-            period_end = None
-            try:
-                period_end = datetime.fromtimestamp(
-                    updated_sub["current_period_end"], tz=timezone.utc
-                ).isoformat()
-            except Exception:
-                pass
-            
-            update_fields = {
-                "plan_type": new_plan_type,
-                "settings.max_items": plan_info["max_items"],
-                "settings.max_customers": plan_info["max_customers"],
-                "settings.max_users": plan_info["max_users"],
-                "status": "active",
-            }
-            if period_end:
-                update_fields["plan_expires_at"] = period_end
-            
-            await db.stores.update_one(
-                {"store_id": current_user.store_id},
-                {"$set": update_fields}
-            )
-            
-            # Record payment in payments collection
-            amount_paid = invoice.amount_paid / 100 if invoice.amount_paid else calculation["amount_to_pay"]
+        # Always update store plan (subscription items are already changed in Stripe)
+        period_end = None
+        try:
+            period_end = datetime.fromtimestamp(
+                updated_sub["current_period_end"], tz=timezone.utc
+            ).isoformat()
+        except Exception:
+            pass
+        
+        update_fields = {
+            "plan_type": new_plan_type,
+            "settings.max_items": plan_info["max_items"],
+            "settings.max_customers": plan_info["max_customers"],
+            "settings.max_users": plan_info["max_users"],
+            "status": "active",
+        }
+        if period_end:
+            update_fields["plan_expires_at"] = period_end
+        
+        await db.stores.update_one(
+            {"store_id": current_user.store_id},
+            {"$set": update_fields}
+        )
+        
+        if invoice_status == "paid" and stripe_amount > 0:
+            # Stripe actually charged — record the real payment
             year = datetime.now().year
             last_payment = await db.payments.find_one(
                 {"store_id": current_user.store_id},
@@ -785,17 +792,17 @@ async def upgrade_plan(
                     pass
             invoice_number = f"ALF-{year}-{current_user.store_id:04d}-{sequence:04d}"
             
-            iva_amount = round(amount_paid * stripe_billing.IVA_RATE / 100, 2)
+            iva_amount = round(stripe_amount * stripe_billing.IVA_RATE / 100, 2)
             await db.payments.insert_one({
                 "id": str(uuid.uuid4()),
                 "store_id": current_user.store_id,
                 "date": datetime.now(timezone.utc).isoformat(),
                 "plan": new_plan_type,
                 "plan_name": plan_info["name"],
-                "amount": amount_paid,
+                "amount": stripe_amount,
                 "iva_rate": stripe_billing.IVA_RATE,
                 "iva_amount": iva_amount,
-                "total_with_iva": round(amount_paid + iva_amount, 2),
+                "total_with_iva": round(stripe_amount + iva_amount, 2),
                 "status": "paid",
                 "type": "upgrade",
                 "previous_plan": calculation["current_plan"],
@@ -807,8 +814,18 @@ async def upgrade_plan(
             return {
                 "success": True,
                 "requires_payment": False,
-                "message": f"Plan actualizado a {plan_info['name']}. El prorrateo se ha cobrado automáticamente.",
+                "message": f"Plan actualizado a {plan_info['name']}. Cobro de {stripe_amount:.2f}€ realizado.",
                 "plan": new_plan_type,
+                "amount_charged": stripe_amount,
+            }
+        elif invoice_status == "paid" and stripe_amount == 0:
+            # Stripe didn't charge anything (proration was 0) — plan updated, no payment record
+            return {
+                "success": True,
+                "requires_payment": False,
+                "message": f"Plan actualizado a {plan_info['name']}. No se requirió cobro adicional.",
+                "plan": new_plan_type,
+                "amount_charged": 0,
             }
         else:
             # Payment pending (needs 3DS or other action) — return hosted invoice URL
