@@ -235,9 +235,9 @@ const getMasterCSS = (paperWidth = '80mm') => `
   
   /* SECCIÓN TOTAL */
   .total-section { 
-    margin-top: 10px; 
-    padding-top: 10px; 
-    border-top: 2px double #000000; 
+    margin-top: 8px; 
+    padding-top: 8px; 
+    border-top: 1px dashed #000000; 
     page-break-inside: avoid; 
   }
   .total-row { 
