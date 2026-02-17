@@ -335,23 +335,24 @@ export default function Billing() {
 
                 return (
                   <div key={plan.id} className="relative" data-testid={`plan-card-${plan.id}`}>
-                    {plan.recommended && !isCurrentPlan && (
-                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
-                        <Badge className="bg-white text-black font-bold px-4 py-1">POPULAR</Badge>
+                    {/* Badges row - flex to prevent overlap */}
+                    <div className="absolute -top-3 left-4 right-4 z-10 flex justify-between items-center">
+                      {/* Left badge */}
+                      <div>
+                        {plan.recommended && !isCurrentPlan && (
+                          <Badge className="bg-white text-black font-bold px-4 py-1" data-testid={`plan-popular-badge-${plan.id}`}>POPULAR</Badge>
+                        )}
                       </div>
-                    )}
-                    {isCurrentPlan && (
-                      <div className="absolute -top-3 right-4 z-10">
-                        <Badge className="bg-emerald-500 text-white font-bold px-4 py-1">Plan Actual</Badge>
+                      {/* Right badge */}
+                      <div>
+                        {isCurrentPlan && (
+                          <Badge className="bg-emerald-500 text-white font-bold px-4 py-1" data-testid={`plan-current-badge-${plan.id}`}>Plan Actual</Badge>
+                        )}
+                        {!isCurrentPlan && (
+                          <Badge className="bg-red-500 text-white font-black px-3 py-1 shadow-lg text-xs" data-testid={`billing-discount-badge-${plan.id}`}>-30% hasta 31 May</Badge>
+                        )}
                       </div>
-                    )}
-
-                    {/* Discount badge */}
-                    {!isCurrentPlan && (
-                      <div className={`absolute -top-3 ${plan.recommended ? 'right-4' : 'left-4'} z-10`}>
-                        <Badge className="bg-red-500 text-white font-black px-3 py-1 shadow-lg text-xs" data-testid={`billing-discount-badge-${plan.id}`}>-30% hasta 31 May</Badge>
-                      </div>
-                    )}
+                    </div>
 
                     <div className={`relative rounded-2xl overflow-hidden transition-all duration-300 h-full ${
                       isPro ? 'transform scale-105' : ''
