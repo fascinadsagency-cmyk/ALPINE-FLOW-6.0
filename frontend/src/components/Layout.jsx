@@ -225,7 +225,7 @@ export default function Layout() {
 
             {/* Account Section */}
             {accountItems.length > 0 && (
-              <div className={cn("mt-4 pt-4 border-t", darkMode ? "border-slate-700" : "border-white/20")}>
+              <div className={cn("mt-2 pt-2 border-t", darkMode ? "border-slate-700" : "border-white/20")}>
                 {accountItems.map((item) => (
                   <NavItem
                     key={item.to}
@@ -239,7 +239,7 @@ export default function Layout() {
             )}
 
             {/* Support Section */}
-            <div className={cn("mt-4 pt-4 border-t", darkMode ? "border-slate-700" : "border-white/20")}>
+            <div className={cn("mt-2 pt-2 border-t", darkMode ? "border-slate-700" : "border-white/20")}>
               {supportItems.map((item) => (
                 <NavItem
                   key={item.to}
