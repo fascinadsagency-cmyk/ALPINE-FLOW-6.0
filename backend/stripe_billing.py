@@ -435,7 +435,15 @@ async def _activate_subscription(db, store_id, plan_type, subscription):
     # Record payment
     import uuid
     invoice_number = f"ALF-{datetime.now().year}-{store_id:04d}-{uuid.uuid4().hex[:4].upper()}"
-    amount = subscription["items"]["data"][0]["price"]["unit_amount"] / 100
+    try:
+        amount = subscription["items"]["data"][0]["price"]["unit_amount"] / 100
+    except (KeyError, TypeError, IndexError):
+        try:
+            amount = subscription.items.data[0].price.unit_amount / 100
+        except Exception:
+            config = await get_billing_config(db)
+            plan_data = config.get("plans", {}).get(plan_type, {})
+            amount = plan_data.get("base_price", 0)
 
     await db.payments.insert_one(
         {
