@@ -381,6 +381,14 @@ export default function NewRental() {
         return;
       }
       
+      // Check if item is in another open ticket
+      const otherTicket = findItemInOtherTicket(item.barcode, item.internal_code);
+      if (otherTicket) {
+        toast.error(`Artículo ya está en otro ticket abierto`);
+        setBarcodeInput("");
+        return;
+      }
+      
       setItems(prev => [...prev, { ...item, customPrice: null, itemDays: numDays }]);
       toast.success(`${item.brand} ${item.model} añadido`);
       setBarcodeInput("");
