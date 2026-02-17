@@ -855,27 +855,19 @@ export function SettingsProvider({ children }) {
           if (settings.default_vat !== undefined) setDefaultVat(settings.default_vat);
           if (settings.vat_included_in_prices !== undefined) setVatIncludedInPrices(settings.vat_included_in_prices);
           
-          // ========== HARDWARE SETTINGS FROM STORE ==========
-          // Solo aplicar valores del backend si NO hay valor guardado en localStorage (nuevas tiendas)
-          const hasAutoPrintLocal = localStorage.getItem('auto_print_enabled') !== null;
-          const hasQuickScanLocal = localStorage.getItem('quick_scan_mode') !== null;
-          const hasAutoPrintOnPaymentLocal = localStorage.getItem('auto_print_on_payment') !== null;
-          
-          if (!hasAutoPrintLocal && settings.auto_print_ticket !== undefined) {
-            console.log('[Settings] Aplicando auto_print_ticket desde backend:', settings.auto_print_ticket);
+          // ========== HARDWARE SETTINGS FROM BACKEND (source of truth) ==========
+          // Always apply backend values - they are the source of truth per store
+          if (settings.auto_print_ticket !== undefined) {
             setAutoPrint(settings.auto_print_ticket);
             localStorage.setItem('auto_print_enabled', settings.auto_print_ticket.toString());
           }
           
-          if (!hasQuickScanLocal && settings.quick_scan_mode !== undefined) {
-            console.log('[Settings] Aplicando quick_scan_mode desde backend:', settings.quick_scan_mode);
+          if (settings.quick_scan_mode !== undefined) {
             setQuickScanMode(settings.quick_scan_mode);
             localStorage.setItem('quick_scan_mode', settings.quick_scan_mode.toString());
           }
           
-          if (!hasAutoPrintOnPaymentLocal && settings.auto_print_ticket !== undefined) {
-            // auto_print_on_payment también usa el mismo valor inicial
-            console.log('[Settings] Aplicando auto_print_on_payment desde backend:', settings.auto_print_ticket);
+          if (settings.auto_print_ticket !== undefined) {
             setAutoPrintOnPayment(settings.auto_print_ticket);
             localStorage.setItem('auto_print_on_payment', settings.auto_print_ticket.toString());
           }
