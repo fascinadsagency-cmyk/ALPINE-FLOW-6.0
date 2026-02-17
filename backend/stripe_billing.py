@@ -402,7 +402,7 @@ async def get_subscription_status(db, store_id):
         }
 
 
-async def _activate_subscription(db, store_id, plan_type, subscription):
+async def _activate_subscription(db, store_id, plan_type, subscription, session_id=None):
     """Internal: activate subscription on the store after successful payment."""
     from helpers import PLAN_LIMITS
     plan_info = PLAN_LIMITS.get(plan_type, {})
@@ -413,17 +413,19 @@ async def _activate_subscription(db, store_id, plan_type, subscription):
     if isinstance(subscription, str):
         subscription = stripe.Subscription.retrieve(subscription)
 
-    # PREVENT DUPLICATES: Check if this subscription was already activated
-    existing_payment = await db.payments.find_one({
-        "store_id": store_id,
-        "stripe_subscription_id": sub_id,
-        "status": "paid"
-    })
+    # PREVENT DUPLICATES: Atomic check using session_id OR subscription_id
+    duplicate_filter = {"store_id": store_id, "status": "paid"}
+    if session_id:
+        duplicate_filter["session_id"] = session_id
+    else:
+        duplicate_filter["stripe_subscription_id"] = sub_id
+    
+    existing_payment = await db.payments.find_one(duplicate_filter)
     if existing_payment:
-        logger.info(f"Subscription {sub_id} already activated for store {store_id}, skipping")
+        logger.info(f"Subscription {sub_id} already activated for store {store_id}, skipping duplicate")
         return
 
-    # Get period end - handle both attribute and dict access
+    # Get period end
     period_end_ts = getattr(subscription, 'current_period_end', None)
     if period_end_ts is None:
         period_end_ts = subscription.get('current_period_end') if hasattr(subscription, 'get') else None
@@ -433,7 +435,7 @@ async def _activate_subscription(db, store_id, plan_type, subscription):
     else:
         period_end = (datetime.now(timezone.utc) + timedelta(days=365)).isoformat()
 
-    # LOCK FISCAL DATA: Get billing details from Stripe customer and lock
+    # Build store update
     store_update = {
         "plan_type": plan_type,
         "plan_activated_at": datetime.now(timezone.utc).isoformat(),
@@ -446,31 +448,39 @@ async def _activate_subscription(db, store_id, plan_type, subscription):
         "settings.max_users": plan_info.get("max_users", 10),
     }
     
-    # Fetch and lock billing/fiscal data from Stripe customer
+    # Fetch billing data from Stripe customer and LOCK it
+    # Store in billing_data.* and billing_locked (matching frontend reads)
     try:
         customer_id = getattr(subscription, 'customer', None)
         if customer_id:
-            customer = stripe.Customer.retrieve(customer_id)
-            fiscal_data = {}
+            customer = stripe.Customer.retrieve(customer_id, expand=["tax_ids"])
+            
             if customer.get("name"):
-                fiscal_data["company_name"] = customer["name"]
+                store_update["billing_data.company_name"] = customer["name"]
             if customer.get("email"):
-                fiscal_data["email"] = customer["email"]
-            if customer.get("phone"):
-                fiscal_data["phone"] = customer["phone"]
+                store_update["billing_data.email"] = customer["email"]
+            
             addr = customer.get("address") or {}
-            if addr:
-                parts = [addr.get("line1",""), addr.get("line2",""), addr.get("postal_code",""), addr.get("city",""), addr.get("state",""), addr.get("country","")]
-                fiscal_data["address"] = ", ".join(p for p in parts if p)
-            tax_ids = customer.get("tax_ids", {}).get("data", [])
+            if addr.get("line1"):
+                parts = [addr.get("line1", "")]
+                if addr.get("line2"):
+                    parts.append(addr["line2"])
+                store_update["billing_data.address"] = ", ".join(parts)
+            if addr.get("city"):
+                store_update["billing_data.city"] = addr["city"]
+            if addr.get("postal_code"):
+                store_update["billing_data.postal_code"] = addr["postal_code"]
+            if addr.get("country"):
+                store_update["billing_data.country"] = addr["country"]
+            
+            tax_ids = customer.tax_ids.data if hasattr(customer, "tax_ids") and customer.tax_ids else []
             if tax_ids:
-                fiscal_data["cif"] = tax_ids[0].get("value", "")
-            if fiscal_data:
-                store_update["fiscal_data"] = fiscal_data
-                store_update["fiscal_locked"] = True
-                logger.info(f"Fiscal data locked for store {store_id}")
+                store_update["billing_data.cif_nif"] = tax_ids[0].value
+            
+            store_update["billing_locked"] = True
+            logger.info(f"Billing data synced and locked for store {store_id}")
     except Exception as e:
-        logger.warning(f"Could not fetch fiscal data from Stripe: {e}")
+        logger.warning(f"Could not fetch billing data from Stripe: {e}")
 
     await db.stores.update_one(
         {"store_id": store_id},
@@ -480,18 +490,7 @@ async def _activate_subscription(db, store_id, plan_type, subscription):
         },
     )
 
-    # SYNC INVOICE BRANDING to Stripe
-    try:
-        from helpers import get_platform_fiscal_data
-        from routes.superadmin import _sync_branding_to_stripe
-        platform_fiscal = await get_platform_fiscal_data()
-        if platform_fiscal:
-            await _sync_branding_to_stripe(platform_fiscal)
-            logger.info(f"Invoice branding synced to Stripe for store {store_id}")
-    except Exception as e:
-        logger.warning(f"Could not sync branding to Stripe: {e}")
-
-    # Get the REAL invoice number from Stripe (single source of truth)
+    # Get the REAL invoice number from Stripe
     import uuid
     stripe_invoice_number = None
     stripe_invoice_id = None
