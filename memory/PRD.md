@@ -71,6 +71,7 @@ backend/
 - [x] Numeracion facturas Stripe + prefijo configurable
 - [x] Bloqueo datos fiscales post-pago
 - [x] **REFACTORIZACION server.py (11,468 -> modular, 17 Feb 2026)**
+- [x] **FIX: Cobro proporcional en upgrade de plan (17 Feb 2026)** - Redirige a Stripe Checkout con el importe prorrateado
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
