@@ -3795,6 +3795,7 @@ export default function NewRental() {
                   }`}
                   onClick={() => {
                     setPaymentMethodSelected("pending");
+                    setPaidAmount("0");
                     setCashGiven("");
                   }}
                 >
@@ -3822,7 +3823,9 @@ export default function NewRental() {
 
             {/* IMPORTE A PAGAR - EDITABLE */}
             <div className="space-y-1">
-              <Label className="text-sm font-semibold">Importe a Pagar (€)</Label>
+              <Label className="text-sm font-semibold">
+                {paymentMethodSelected === "pending" ? "Cantidad Pagada Ahora (€)" : "Importe a Pagar (€)"}
+              </Label>
               <Input
                 type="number"
                 value={paidAmount}
@@ -3831,8 +3834,22 @@ export default function NewRental() {
                 className="h-10 text-lg font-bold text-center"
                 min="0"
                 step="0.01"
+                max={paymentMethodSelected === "pending" ? calculateTotal() : undefined}
                 disabled={paymentMethodSelected === "pago_online"}
               />
+              {/* Restante por pagar - readonly, calculado automáticamente */}
+              {paymentMethodSelected === "pending" && (() => {
+                const totalRental = calculateTotal();
+                const paid = parseFloat(paidAmount) || 0;
+                const remaining = Math.max(0, totalRental - paid);
+                return (
+                  <div className="p-2 rounded-lg bg-red-50 border border-red-300">
+                    <p className="text-sm font-bold text-red-700">
+                      Restante por pagar: €{remaining.toFixed(2)}
+                    </p>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Cash Input and Change Calculation */}
@@ -3870,11 +3887,16 @@ export default function NewRental() {
                 <p className="text-xs text-blue-800">✅ Procesa el pago con el datáfono antes de continuar.</p>
               </div>
             )}
-            {paymentMethodSelected === "pending" && (
-              <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-200">
-                <p className="text-xs text-amber-800">⏳ Se guardará con 0€ pagados.</p>
-              </div>
-            )}
+            {paymentMethodSelected === "pending" && (() => {
+              const paid = parseFloat(paidAmount) || 0;
+              return (
+                <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-200">
+                  <p className="text-xs text-amber-800">
+                    ⏳ Se guardará con €{paid.toFixed(2)} pagados. {paid > 0 ? "Pago parcial a cuenta." : "Fiado total."}
+                  </p>
+                </div>
+              );
+            })()}
             {paymentMethodSelected === "pago_online" && (
               <div className="p-2 rounded-lg bg-purple-500/10 border border-purple-200">
                 <p className="text-xs text-purple-800">🌐 Marcado como "Origen Web".</p>
@@ -3886,6 +3908,17 @@ export default function NewRental() {
               const total = calculateTotal();
               const paid = parseFloat(paidAmount) || 0;
               const remaining = Math.max(0, total - paid);
+              const isPending = paymentMethodSelected === "pending";
+              
+              if (isPending) {
+                return (
+                  <div className="p-3 rounded-lg border bg-amber-50 border-amber-400">
+                    <p className="text-lg font-bold text-amber-700">
+                      ⏳ Deuda: €{remaining.toFixed(2)}
+                    </p>
+                  </div>
+                );
+              }
               
               return (
                 <div className={`p-3 rounded-lg border ${
