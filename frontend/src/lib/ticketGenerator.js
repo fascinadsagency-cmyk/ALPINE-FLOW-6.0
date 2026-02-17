@@ -24,85 +24,67 @@ const getMasterCSS = (paperWidth = '80mm') => `
   /* ========== RESET GLOBAL ========== */
   * { margin: 0; padding: 0; box-sizing: border-box; }
   
-  /* ========== THERMAL PRINTER - SISTEMA AGNÓSTICO ========== */
-  /* Funciona con cualquier impresora térmica (58mm, 80mm, etc.) */
-  /* Sin configuración de IP ni drivers especiales */
+  /* ========== THERMAL PRINTER - FORMATO TICKET ========== */
+  /* Fuerza el navegador a usar tamaño de papel 80mm (ticket térmico) */
+  /* En lugar de A4 por defecto */
   
   @page { 
-    size: auto;
-    margin: 0mm !important;
-    padding: 0mm !important;
+    size: ${paperWidth} auto;
+    margin: 0;
   }
   
   @media print {
-    /* ========== CONFIGURACIÓN CRÍTICA PARA TÉRMICA ========== */
     @page {
-      size: auto;
-      margin: 0mm !important;
+      size: ${paperWidth} auto;
+      margin: 0;
     }
     
-    html {
-      width: 100% !important;
+    /* ========== OCULTAR TODA LA UI ========== */
+    /* Solo debe verse el ticket, nada más */
+    html, body {
+      width: ${paperWidth} !important;
+      max-width: ${paperWidth} !important;
       margin: 0 !important;
       padding: 0 !important;
-    }
-    
-    body {
-      width: 100% !important;
-      max-width: 100% !important;
-      margin: 0 !important;
-      padding: 0mm 1mm !important;
       background: #ffffff !important;
       color: #000000 !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
-      color-adjust: exact !important;
-      overflow: hidden !important;
+      overflow: visible !important;
+      height: auto !important;
     }
     
-    /* Ocultar TODO lo que no sea ticket */
-    header, footer, nav, .no-print, .print-btn, 
-    button, [role="button"], .sidebar, .navbar { 
+    /* Ocultar TODO lo que no sea el ticket */
+    header, footer, nav, aside, .no-print, .print-btn, 
+    button, [role="button"], .sidebar, .navbar,
+    script, link, meta { 
       display: none !important; 
     }
     
-    /* Forzar ancho del contenedor del ticket - adaptativo */
+    /* Forzar contenedor del ticket a ancho completo del papel */
     .ticket-container {
       width: 100% !important;
-      max-width: 100% !important;
+      max-width: ${paperWidth} !important;
       margin: 0 !important;
-      padding: 0 !important;
-      overflow: hidden !important;
+      padding: 3px 4px !important;
+      overflow: visible !important;
     }
     
-    /* Forzar texto negro en impresión */
+    /* Texto negro en impresión térmica */
     body, p, span, div, td, th, strong, b, h1, h2, h3, h4, h5, h6,
     .info-row, .item-row, .total-row, .section-title, .header-text, 
     .footer-text, .terms-text, .block-title, .row, .row-value {
       color: #000000 !important;
     }
     
-    /* Prevenir cortes de página - TODO en una sola página */
-    html, body {
-      height: auto !important;
-      overflow: hidden !important;
-    }
-    
+    /* Prevenir cortes de página innecesarios */
     .ticket-container, .section, .item-row, .info-row, .block,
     .total-section, .total-row, tr, td, th, table, tbody {
       page-break-inside: avoid !important;
       break-inside: avoid !important;
     }
     
-    /* Prevenir página en blanco adicional */
-    body::after {
-      content: "";
-      display: block;
-      height: 0;
-      clear: both;
-    }
-    
-    /* Eliminar fondos de color para térmica monocromo */
+    /* Eliminar fondos de color para monocromo */
     .header-title-box, .amount-box, .highlight-box, .result-box {
       background: transparent !important;
       border: 2px solid #000000 !important;
@@ -111,28 +93,44 @@ const getMasterCSS = (paperWidth = '80mm') => `
     .amount-value, .result-value {
       color: #000000 !important;
     }
+    
+    /* Tablas sin bordes, precios alineados a la derecha */
+    table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+      border: none !important;
+    }
+    table td, table th {
+      border: none !important;
+      padding: 2px 0 !important;
+    }
+    table td:last-child, table th:last-child {
+      text-align: right !important;
+    }
   }
   
   /* ========== ESTILOS BASE (PANTALLA Y PRINT) ========== */
   body {
-    font-family: 'Consolas', 'Courier New', 'Monaco', monospace;
-    font-size: 11px;
+    font-family: 'Courier New', 'Consolas', 'Monaco', monospace;
+    font-size: 12px;
     line-height: 1.4;
-    padding: 2px 4px;
+    padding: 2px 5px;
     width: ${paperWidth};
     max-width: ${paperWidth};
-    margin: 0;
+    margin: 0 auto;
     background: #ffffff;
     color: #000000;
   }
   
   .ticket-container {
     width: 100%;
-    max-width: ${paperWidth};
+    max-width: 72mm;
     background: #ffffff;
-    margin: 0;
-    padding: 0;
+    margin: 0 auto;
+    padding: 5px;
     overflow: hidden;
+    font-family: 'Courier New', 'Consolas', 'Monaco', monospace;
+    font-size: 12px;
   }
   
   /* HEADER - Logo o Nombre de Empresa */
