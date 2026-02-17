@@ -545,8 +545,8 @@ async def upgrade_plan(
     current_user: CurrentUser = Depends(require_admin)
 ):
     """
-    Create a Stripe checkout session for plan upgrade with proration.
-    Calculates the difference to pay and charges only that amount.
+    Create a Stripe Checkout session for plan upgrade with proration.
+    Charges the proportional difference for remaining days immediately.
     """
     new_plan_type = request.new_plan_type
     
@@ -566,98 +566,128 @@ async def upgrade_plan(
             }
         )
     
-    # If amount to pay is 0 or negative (credit), just activate
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    plan_info = PLAN_LIMITS[new_plan_type]
+    
+    # If amount to pay is 0 or negative (downgrade credit), just switch plan
     if calculation["amount_to_pay"] <= 0:
-        # Direct activation with credit
-        plan_info = PLAN_LIMITS[new_plan_type]
+        # Direct activation — modify subscription with no proration
+        sub_id = store.get("stripe_subscription_id") if store else None
+        if sub_id:
+            try:
+                if not stripe_billing.init_stripe():
+                    raise ValueError("Stripe not configured")
+                import stripe
+                config = await stripe_billing.get_billing_config(db)
+                new_plan_data = config["plans"].get(new_plan_type)
+                subscription = stripe.Subscription.retrieve(sub_id)
+                stripe.Subscription.modify(
+                    sub_id,
+                    items=[{
+                        "id": subscription["items"]["data"][0].id,
+                        "price": new_plan_data["price_id"],
+                        "tax_rates": [config["tax_rate_id"]],
+                    }],
+                    proration_behavior="none",
+                    metadata={"store_id": str(current_user.store_id), "plan_type": new_plan_type},
+                )
+            except Exception as e:
+                logger.error(f"Stripe subscription modify (downgrade) error: {e}")
+        
         await db.stores.update_one(
             {"store_id": current_user.store_id},
-            {
-                "$set": {
-                    "plan_type": new_plan_type,
-                    "plan_activated_at": datetime.now(timezone.utc).isoformat(),
-                    "plan_expires_at": (datetime.now(timezone.utc) + timedelta(days=365)).isoformat(),
-                    "settings.max_items": plan_info["max_items"],
-                    "settings.max_customers": plan_info["max_customers"],
-                    "settings.max_users": plan_info["max_users"]
-                },
-                "$unset": {"trial_start_date": ""}
-            }
+            {"$set": {
+                "plan_type": new_plan_type,
+                "settings.max_items": plan_info["max_items"],
+                "settings.max_customers": plan_info["max_customers"],
+                "settings.max_users": plan_info["max_users"]
+            }}
         )
         
         return {
             "success": True,
-            "message": f"Plan cambiado a {plan_info['name']}. Tienes un crédito de €{abs(calculation['amount_to_pay']):.2f}",
+            "message": f"Plan cambiado a {plan_info['name']}.",
             "requires_payment": False,
             "plan": new_plan_type
         }
     
-    # Get Stripe API key
-    stripe_api_key = os.environ.get("STRIPE_API_KEY")
-    if not stripe_api_key:
+    # ---- Charge the prorated difference via Stripe Checkout ----
+    if not stripe_billing.init_stripe():
         raise HTTPException(status_code=500, detail="Stripe no configurado")
+    import stripe
     
-    # Build URLs
+    config = await stripe_billing.get_billing_config(db)
+    if not config:
+        raise HTTPException(status_code=500, detail="Stripe billing no configurado")
+    
+    # Get or create Stripe customer
+    customer_id = await stripe_billing.get_or_create_stripe_customer(
+        db, current_user.store_id, current_user.username,
+        store.get("name", "") if store else ""
+    )
+    
     origin_url = request.origin_url.rstrip("/") if request.origin_url else str(http_request.base_url).rstrip("/")
     success_url = f"{origin_url}/pago-exitoso?session_id={{CHECKOUT_SESSION_ID}}&upgrade=true"
     cancel_url = f"{origin_url}/facturacion"
     
-    host_url = str(http_request.base_url).rstrip("/")
-    webhook_url = f"{host_url}/api/webhook/stripe"
+    amount_cents = int(round(calculation["amount_to_pay"] * 100))
     
-    stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url=webhook_url)
-    
-    # Amount to charge (the difference)
-    amount = calculation["amount_to_pay"]
-    
-    checkout_request = CheckoutSessionRequest(
-        amount=amount,
-        currency="eur",
+    # Create one-time payment checkout for the prorated difference
+    session = stripe.checkout.Session.create(
+        customer=customer_id,
+        payment_method_types=["card"],
+        line_items=[{
+            "price_data": {
+                "currency": "eur",
+                "unit_amount": amount_cents,
+                "product_data": {
+                    "name": f"Upgrade a {plan_info['name']}",
+                    "description": f"Prorrateo: {calculation['days_remaining']} días restantes ({calculation['current_plan_name']} → {plan_info['name']})",
+                },
+            },
+            "quantity": 1,
+            "tax_rates": [config["tax_rate_id"]],
+        }],
+        mode="payment",
         success_url=success_url,
         cancel_url=cancel_url,
         metadata={
             "store_id": str(current_user.store_id),
             "plan_type": new_plan_type,
-            "user_id": current_user.user_id,
-            "username": current_user.username,
             "is_upgrade": "true",
             "previous_plan": calculation["current_plan"],
-            "credit_amount": str(calculation["credit_amount"]),
-            "prorate_amount": str(calculation["prorate_amount"])
-        }
+            "days_remaining": str(calculation["days_remaining"]),
+        },
     )
     
-    session = await stripe_checkout.create_checkout_session(checkout_request)
-    
-    # Record the transaction
-    plan_info = PLAN_LIMITS[new_plan_type]
-    payment_transaction = {
+    # Record the pending upgrade transaction
+    await db.payment_transactions.insert_one({
         "id": str(uuid.uuid4()),
-        "session_id": session.session_id,
+        "session_id": session.id,
         "store_id": current_user.store_id,
         "user_id": current_user.user_id,
         "username": current_user.username,
         "plan_type": new_plan_type,
         "plan_name": plan_info["name"],
         "previous_plan": calculation["current_plan"],
-        "amount": amount,
+        "amount": calculation["amount_to_pay"],
         "full_price": plan_info["price"],
         "credit_amount": calculation["credit_amount"],
         "prorate_amount": calculation["prorate_amount"],
+        "days_remaining": calculation["days_remaining"],
         "currency": "EUR",
         "payment_status": "pending",
         "is_upgrade": True,
+        "type": "upgrade",
         "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    
-    await db.payment_transactions.insert_one(payment_transaction)
+    })
     
     return {
         "success": True,
         "requires_payment": True,
         "checkout_url": session.url,
-        "session_id": session.session_id,
-        "amount_to_pay": amount,
+        "session_id": session.id,
+        "amount_to_pay": calculation["amount_to_pay"],
         "calculation": calculation
     }
 
