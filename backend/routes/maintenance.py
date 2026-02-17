@@ -296,7 +296,7 @@ async def deliver_external_repair(
 
 @router.delete("/external-repairs/{repair_id}")
 async def delete_external_repair(repair_id: str, current_user: CurrentUser = Depends(get_current_user)):
-    result = await db.external_repairs.delete_one({"id": repair_id})
+    result = await db.external_repairs.delete_one({**current_user.get_store_filter(), "id": repair_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Repair not found")
     return {"message": "Repair deleted"}
