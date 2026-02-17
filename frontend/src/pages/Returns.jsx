@@ -3292,30 +3292,65 @@ export default function Returns() {
             {settlementData.balance !== 0 && (
               <div className="space-y-2">
                 <Label>Método de {settlementData.balance > 0 ? 'cobro' : 'reembolso'}</Label>
-                <div className="flex gap-2">
-                  <Button
-                    variant={settlementData.paymentMethod === 'cash' ? 'default' : 'outline'}
-                    className={`flex-1 ${settlementData.paymentMethod === 'cash' ? 'bg-emerald-600' : ''}`}
-                    onClick={() => setSettlementData(prev => ({ ...prev, paymentMethod: 'cash' }))}
-                  >
-                    <Banknote className="h-4 w-4 mr-2" />
-                    Efectivo
-                  </Button>
-                  <Button
-                    variant={settlementData.paymentMethod === 'card' ? 'default' : 'outline'}
-                    className={`flex-1 ${settlementData.paymentMethod === 'card' ? 'bg-blue-600' : ''}`}
-                    onClick={() => setSettlementData(prev => ({ ...prev, paymentMethod: 'card' }))}
-                    disabled={settlementData.balance < 0 && settlementData.originalPaymentMethod !== 'card'}
-                  >
-                    <CreditCard className="h-4 w-4 mr-2" />
-                    Tarjeta
-                  </Button>
-                </div>
-                {settlementData.balance < 0 && settlementData.originalPaymentMethod === 'cash' && (
-                  <p className="text-xs text-amber-600 flex items-center gap-1">
-                    <AlertTriangle className="h-3 w-3" />
-                    El pago original fue en efectivo - el reembolso debe ser en efectivo
-                  </p>
+                
+                {/* REEMBOLSO (balance < 0): BLOQUEADO al método original */}
+                {settlementData.balance < 0 ? (
+                  <>
+                    <div className="h-10 px-3 flex items-center justify-between rounded-md border border-slate-300 bg-slate-100 cursor-not-allowed">
+                      <div className="flex items-center gap-2">
+                        {settlementData.originalPaymentMethod === 'pending' ? (
+                          <>
+                            <Clock className="h-4 w-4 text-amber-600" />
+                            <span className="font-medium text-slate-700">Pendiente (se cancela deuda)</span>
+                          </>
+                        ) : settlementData.originalPaymentMethod === 'card' ? (
+                          <>
+                            <CreditCard className="h-4 w-4 text-blue-600" />
+                            <span className="font-medium text-slate-700">Tarjeta</span>
+                          </>
+                        ) : (
+                          <>
+                            <Banknote className="h-4 w-4 text-emerald-600" />
+                            <span className="font-medium text-slate-700">Efectivo</span>
+                          </>
+                        )}
+                      </div>
+                      <Lock className="h-4 w-4 text-slate-400" />
+                    </div>
+                    <p className="text-xs text-amber-600 flex items-center gap-1">
+                      <AlertTriangle className="h-3 w-3" />
+                      El reembolso se realiza siempre por el mismo método de pago original
+                    </p>
+                  </>
+                ) : (
+                  /* COBRO (balance > 0): BLOQUEADO al método original para evitar descuadres */
+                  <>
+                    <div className="h-10 px-3 flex items-center justify-between rounded-md border border-slate-300 bg-slate-100 cursor-not-allowed">
+                      <div className="flex items-center gap-2">
+                        {settlementData.originalPaymentMethod === 'pending' ? (
+                          <>
+                            <Clock className="h-4 w-4 text-amber-600" />
+                            <span className="font-medium text-slate-700">Pendiente (se añade a deuda)</span>
+                          </>
+                        ) : settlementData.originalPaymentMethod === 'card' ? (
+                          <>
+                            <CreditCard className="h-4 w-4 text-blue-600" />
+                            <span className="font-medium text-slate-700">Tarjeta</span>
+                          </>
+                        ) : (
+                          <>
+                            <Banknote className="h-4 w-4 text-emerald-600" />
+                            <span className="font-medium text-slate-700">Efectivo</span>
+                          </>
+                        )}
+                      </div>
+                      <Lock className="h-4 w-4 text-slate-400" />
+                    </div>
+                    <p className="text-xs text-amber-600 flex items-center gap-1">
+                      <AlertTriangle className="h-3 w-3" />
+                      El cobro se realiza por el mismo método de pago original para evitar descuadres
+                    </p>
+                  </>
                 )}
               </div>
             )}
