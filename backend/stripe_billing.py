@@ -290,7 +290,7 @@ async def upgrade_subscription(db, store_id, new_plan_type):
     )
 
     # Update store plan immediately
-    from server import PLAN_LIMITS
+    from helpers import PLAN_LIMITS
     plan_info = PLAN_LIMITS.get(new_plan_type, {})
 
     await db.stores.update_one(
@@ -403,7 +403,7 @@ async def get_subscription_status(db, store_id):
 
 async def _activate_subscription(db, store_id, plan_type, subscription):
     """Internal: activate subscription on the store after successful payment."""
-    from server import PLAN_LIMITS
+    from helpers import PLAN_LIMITS
     plan_info = PLAN_LIMITS.get(plan_type, {})
 
     sub_id = subscription.id if hasattr(subscription, "id") else str(subscription)
@@ -481,7 +481,7 @@ async def _activate_subscription(db, store_id, plan_type, subscription):
 
     # SYNC INVOICE BRANDING to Stripe
     try:
-        from server import get_platform_fiscal_data, _sync_branding_to_stripe
+        from routes.superadmin import get_platform_fiscal_data, _sync_branding_to_stripe
         platform_fiscal = await get_platform_fiscal_data()
         if platform_fiscal:
             await _sync_branding_to_stripe(platform_fiscal)
