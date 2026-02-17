@@ -587,7 +587,29 @@ async def handle_webhook_event(db, payload, sig_header):
 
         if store_id_str and plan_type:
             store_id = int(store_id_str)
-            await _activate_subscription(db, store_id, plan_type, data)
+            # Only update plan info, NOT create a new payment record
+            from helpers import PLAN_LIMITS
+            plan_info = PLAN_LIMITS.get(plan_type, {})
+            period_end_ts = getattr(data, 'current_period_end', None)
+            if period_end_ts:
+                period_end = datetime.fromtimestamp(period_end_ts, tz=timezone.utc).isoformat()
+            else:
+                period_end = None
+            
+            update_fields = {
+                "plan_type": plan_type,
+                "status": "active",
+                "settings.max_items": plan_info.get("max_items", 3000),
+                "settings.max_customers": plan_info.get("max_customers", 10000),
+                "settings.max_users": plan_info.get("max_users", 10),
+            }
+            if period_end:
+                update_fields["plan_expires_at"] = period_end
+            
+            await db.stores.update_one(
+                {"store_id": store_id},
+                {"$set": update_fields}
+            )
 
     elif event_type == "customer.subscription.deleted":
         store_id_str = data.metadata.get("store_id")
