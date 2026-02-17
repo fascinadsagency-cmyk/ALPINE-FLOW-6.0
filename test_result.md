@@ -563,7 +563,21 @@ test_plan:
           agent: "testing"
           comment: "🎉 FINAL MULTI-TENANT ISOLATION TEST COMPLETED AS SPECIFIED IN REVIEW REQUEST! Comprehensive testing validated 100% secure multi-tenant isolation (12/12 tests passed - 100% success rate). CRITICAL VERIFICATION RESULTS: ✅ Store 3 Dashboard Stats (active_rentals: 0, returns_today: 0, customers_today: 0), ✅ Store 3 Returns Control (total_pending: 0), ✅ Store 3 General Dashboard (all stats 0), ✅ Store 3 Pending Returns (404 response - no pending returns data), ✅ Store 3 Maintenance Fleet (in_maintenance_count: 0, needs_maintenance_count: 0, total: 0), ✅ Store 3 Main Data Endpoints (all accessible, data isolated), ✅ Store 1 Data Verification (active_rentals: 2 > 0, 7 packs, 9 sources as expected), ✅ Cross-Store Isolation Verification (Store 3 created unique provider, Store 1 cannot see it). FINAL VERDICT: MULTI-TENANT ISOLATION IS 100% SECURE! NO DATA LEAKS DETECTED BETWEEN STORES. Aislamiento multi-tenant está funcionando correctamente sin fugas de datos críticos de Dashboard, Caja y Mantenimiento. SISTEMA LISTO PARA PRODUCCIÓN."
 
+  - task: "Añadir Rápido - Quick Add from Inventory to New Rental"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/Inventory.jsx, /app/frontend/src/pages/NewRental.jsx, /app/backend/routes/inventory.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Bug reportado: al activar el toggle 'Mostrar en Añadir Rápido' en el diálogo de edición de artículo en Inventario y luego ir a Nuevo Alquiler, el artículo no aparece en la sección de acceso rápido. Backend verificado OK con curl: PUT /api/items/{id} guarda is_quick_add=true correctamente, GET /api/items/quick-add devuelve el artículo correctamente. Posible causa: (1) El toggle no se guarda correctamente desde el frontend, (2) La sección de quick-add en NewRental no es visible/accesible para el usuario, (3) Los artículos se filtran por status='available'. Necesita testing de UI para confirmar el flujo completo."
+
 agent_communication:
+    - agent: "main"
+      message: "🎯 NUEVA TAREA - Bug Añadir Rápido: Backend confirmado funcional via curl. Necesita verificar flujo frontend completo: (1) Ir a Inventario → editar artículo → activar toggle 'Mostrar en Añadir Rápido' → guardar. (2) Ir a Nuevo Alquiler → verificar que aparece sección 'Añadir rápido' con el artículo como botón. (3) Hacer clic en el botón → artículo se añade al alquiler. Credenciales: admin@test.com / admin123. Artículo de test: barcode AU9942L (bota esqui, status=available). IMPORTANTE: La sección de quick-add está ubicada en la zona de pagos de NewRental, puede estar abajo del todo."
     - agent: "testing"
       message: "🎯 STARTING COMPREHENSIVE MULTI-TENANT ISOLATION TESTING: Testing complete data isolation between Store 1 (testcaja/test1234, store_id: 1) and Store 3 (tienda3_admin/test789, store_id: 3) as specified in review request. Validating authentication for both stores, baseline data verification, cross-store data creation and isolation verification, and functionality regression testing."
     - agent: "testing"
