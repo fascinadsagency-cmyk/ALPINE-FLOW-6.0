@@ -1136,6 +1136,15 @@ async def get_billing_data(current_user: CurrentUser = Depends(require_admin)):
     
     billing_data = store.get("billing_data", {})
     return {
+        "billing_data": {
+            "company_name": billing_data.get("company_name", store.get("name", "")),
+            "cif_nif": billing_data.get("cif_nif", ""),
+            "address": billing_data.get("address", ""),
+            "city": billing_data.get("city", ""),
+            "postal_code": billing_data.get("postal_code", ""),
+            "country": billing_data.get("country", "España"),
+            "email": billing_data.get("email", ""),
+        },
         "company_name": billing_data.get("company_name", store.get("name", "")),
         "cif_nif": billing_data.get("cif_nif", ""),
         "address": billing_data.get("address", ""),
