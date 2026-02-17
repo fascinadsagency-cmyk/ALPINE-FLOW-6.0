@@ -3337,7 +3337,17 @@ export default function NewRental() {
             {/* Método de Pago */}
             <div className="flex-shrink-0 w-28">
               <p className="text-[10px] text-slate-500 uppercase font-medium mb-0.5">Pago</p>
-              <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+              <Select value={paymentMethod} onValueChange={(val) => {
+                setPaymentMethod(val);
+                // Reset paidAmount cuando cambia a pendiente
+                if (val === "pending") {
+                  setPaidAmount("0");
+                } else {
+                  // Para otros métodos, auto-fill con el total
+                  const totalToPay = calculateTotalToPay();
+                  setPaidAmount(totalToPay.toFixed(2));
+                }
+              }}>
                 <SelectTrigger className="h-8 text-xs" data-testid="payment-method-select">
                   <SelectValue />
                 </SelectTrigger>
