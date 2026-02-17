@@ -935,24 +935,29 @@ async def verify_subscription_checkout(
             transaction = await db.payment_transactions.find_one({"session_id": session_id})
             amount = transaction.get("amount", 0) if transaction else 0
             
-            # Record in payments collection
-            await db.payments.insert_one({
-                "id": str(uuid.uuid4()),
-                "store_id": store_id,
-                "date": datetime.now(timezone.utc).isoformat(),
-                "plan": plan_type,
-                "plan_name": plan_info.get("name", plan_type),
-                "amount": amount,
-                "iva_rate": stripe_billing.IVA_RATE,
-                "iva_amount": round(amount * stripe_billing.IVA_RATE / 100, 2),
-                "total_with_iva": round(amount * (1 + stripe_billing.IVA_RATE / 100), 2),
-                "status": "paid",
-                "invoice_number": f"UPG-{datetime.now().year}-{store_id:04d}-{uuid.uuid4().hex[:4].upper()}",
-                "type": "upgrade",
-                "previous_plan": session.metadata.get("previous_plan", ""),
-                "days_remaining": int(session.metadata.get("days_remaining", 0)),
-                "created_at": datetime.now(timezone.utc).isoformat(),
-            })
+            # Record in payments collection — use upsert to prevent duplicates
+            await db.payments.update_one(
+                {"store_id": store_id, "session_id": session_id, "type": "upgrade"},
+                {"$setOnInsert": {
+                    "id": str(uuid.uuid4()),
+                    "store_id": store_id,
+                    "session_id": session_id,
+                    "date": datetime.now(timezone.utc).isoformat(),
+                    "plan": plan_type,
+                    "plan_name": plan_info.get("name", plan_type),
+                    "amount": amount,
+                    "iva_rate": stripe_billing.IVA_RATE,
+                    "iva_amount": round(amount * stripe_billing.IVA_RATE / 100, 2),
+                    "total_with_iva": round(amount * (1 + stripe_billing.IVA_RATE / 100), 2),
+                    "status": "paid",
+                    "invoice_number": f"UPG-{datetime.now().year}-{store_id:04d}-{uuid.uuid4().hex[:4].upper()}",
+                    "type": "upgrade",
+                    "previous_plan": session.metadata.get("previous_plan", ""),
+                    "days_remaining": int(session.metadata.get("days_remaining", 0)),
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                }},
+                upsert=True
+            )
         else:
             # --- NEW SUBSCRIPTION FLOW ---
             subscription = session.subscription
