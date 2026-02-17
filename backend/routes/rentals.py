@@ -169,7 +169,7 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
     await db.customers.update_one({**current_user.get_store_filter(), "id": rental.customer_id}, {"$inc": {"total_rentals": 1}})
     
     # AUTO-REGISTER in CAJA: Create cash movement(s) for payment and deposit
-    total_cash_in = rental.paid_amount + rental.deposit
+    total_cash_in = actual_paid + rental.deposit
     if total_cash_in > 0:
         # Get active session (already validated at the beginning)
         date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
