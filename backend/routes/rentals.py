@@ -125,6 +125,26 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
     days = calculate_days(rental.start_date, rental.end_date)
     rental_id = str(uuid.uuid4())
     
+    # === VALIDACIÓN CONTABLE ESTRICTA ===
+    # Regla de oro: un alquiler "pendiente" SIEMPRE debe tener deuda > 0
+    actual_paid = rental.paid_amount
+    actual_pending = rental.total_amount - actual_paid
+    
+    if rental.payment_method == "pending":
+        # Si viene como pendiente pero paid >= total, forzar corrección
+        if actual_paid >= rental.total_amount and rental.total_amount > 0:
+            logger.warning(f"[CREATE_RENTAL] Corrección contable: pending con paid_amount={actual_paid} >= total={rental.total_amount}. Forzando paid=0.")
+            actual_paid = 0
+            actual_pending = rental.total_amount
+        # Si pending_amount sería 0 o negativo, forzar deuda total
+        if actual_pending <= 0 and rental.total_amount > 0:
+            logger.warning(f"[CREATE_RENTAL] Corrección contable: pending con pending_amount={actual_pending}. Forzando pending=total.")
+            actual_paid = 0
+            actual_pending = rental.total_amount
+    else:
+        # Para otros métodos, si pagó el total, pending = 0
+        actual_pending = max(0, rental.total_amount - actual_paid)
+    
     doc = {
         "id": rental_id,
         "store_id": current_user.store_id,  # CRITICAL: Multi-tenant isolation
@@ -137,8 +157,8 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
         "items": items_data,
         "payment_method": rental.payment_method,
         "total_amount": rental.total_amount,
-        "paid_amount": rental.paid_amount,
-        "pending_amount": rental.total_amount - rental.paid_amount,
+        "paid_amount": actual_paid,
+        "pending_amount": actual_pending,
         "deposit": rental.deposit,
         "status": "active",
         "notes": rental.notes or "",
