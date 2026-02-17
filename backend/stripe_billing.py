@@ -403,6 +403,16 @@ async def _activate_subscription(db, store_id, plan_type, subscription):
     if isinstance(subscription, str):
         subscription = stripe.Subscription.retrieve(subscription)
 
+    # PREVENT DUPLICATES: Check if this subscription was already activated
+    existing_payment = await db.payments.find_one({
+        "store_id": store_id,
+        "stripe_subscription_id": sub_id,
+        "status": "paid"
+    })
+    if existing_payment:
+        logger.info(f"Subscription {sub_id} already activated for store {store_id}, skipping")
+        return
+
     # Get period end - handle both attribute and dict access
     period_end_ts = getattr(subscription, 'current_period_end', None)
     if period_end_ts is None:
@@ -411,28 +421,66 @@ async def _activate_subscription(db, store_id, plan_type, subscription):
     if period_end_ts:
         period_end = datetime.fromtimestamp(period_end_ts, tz=timezone.utc).isoformat()
     else:
-        # Fallback: 1 year from now
         period_end = (datetime.now(timezone.utc) + timedelta(days=365)).isoformat()
+
+    # LOCK FISCAL DATA: Get billing details from Stripe customer and lock
+    store_update = {
+        "plan_type": plan_type,
+        "plan_activated_at": datetime.now(timezone.utc).isoformat(),
+        "plan_expires_at": period_end,
+        "stripe_subscription_id": sub_id,
+        "subscription_cancel_at_period_end": False,
+        "status": "active",
+        "settings.max_items": plan_info.get("max_items", 3000),
+        "settings.max_customers": plan_info.get("max_customers", 10000),
+        "settings.max_users": plan_info.get("max_users", 10),
+    }
+    
+    # Fetch and lock billing/fiscal data from Stripe customer
+    try:
+        customer_id = getattr(subscription, 'customer', None)
+        if customer_id:
+            customer = stripe.Customer.retrieve(customer_id)
+            fiscal_data = {}
+            if customer.get("name"):
+                fiscal_data["company_name"] = customer["name"]
+            if customer.get("email"):
+                fiscal_data["email"] = customer["email"]
+            if customer.get("phone"):
+                fiscal_data["phone"] = customer["phone"]
+            addr = customer.get("address") or {}
+            if addr:
+                parts = [addr.get("line1",""), addr.get("line2",""), addr.get("postal_code",""), addr.get("city",""), addr.get("state",""), addr.get("country","")]
+                fiscal_data["address"] = ", ".join(p for p in parts if p)
+            tax_ids = customer.get("tax_ids", {}).get("data", [])
+            if tax_ids:
+                fiscal_data["cif"] = tax_ids[0].get("value", "")
+            if fiscal_data:
+                store_update["fiscal_data"] = fiscal_data
+                store_update["fiscal_locked"] = True
+                logger.info(f"Fiscal data locked for store {store_id}")
+    except Exception as e:
+        logger.warning(f"Could not fetch fiscal data from Stripe: {e}")
 
     await db.stores.update_one(
         {"store_id": store_id},
         {
-            "$set": {
-                "plan_type": plan_type,
-                "plan_activated_at": datetime.now(timezone.utc).isoformat(),
-                "plan_expires_at": period_end,
-                "stripe_subscription_id": sub_id,
-                "subscription_cancel_at_period_end": False,
-                "status": "active",
-                "settings.max_items": plan_info.get("max_items", 3000),
-                "settings.max_customers": plan_info.get("max_customers", 10000),
-                "settings.max_users": plan_info.get("max_users", 10),
-            },
+            "$set": store_update,
             "$unset": {"trial_start_date": ""},
         },
     )
 
-    # Record payment
+    # SYNC INVOICE BRANDING to Stripe
+    try:
+        from server import get_platform_fiscal_data, _sync_branding_to_stripe
+        platform_fiscal = await get_platform_fiscal_data()
+        if platform_fiscal:
+            await _sync_branding_to_stripe(platform_fiscal)
+            logger.info(f"Invoice branding synced to Stripe for store {store_id}")
+    except Exception as e:
+        logger.warning(f"Could not sync branding to Stripe: {e}")
+
+    # Record payment (single record, no duplicates)
     import uuid
     invoice_number = f"ALF-{datetime.now().year}-{store_id:04d}-{uuid.uuid4().hex[:4].upper()}"
     try:
