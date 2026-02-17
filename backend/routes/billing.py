@@ -745,25 +745,31 @@ async def upgrade_plan(
         
         invoice_status = invoice.status if invoice else None
         
-        # Update store plan immediately (subscription items are already changed)
-        period_end = datetime.fromtimestamp(
-            updated_sub.current_period_end, tz=timezone.utc
-        ).isoformat()
-        
-        await db.stores.update_one(
-            {"store_id": current_user.store_id},
-            {"$set": {
+        if invoice_status == "paid":
+            # Payment succeeded automatically — update store plan now
+            period_end = None
+            try:
+                period_end = datetime.fromtimestamp(
+                    updated_sub["current_period_end"], tz=timezone.utc
+                ).isoformat()
+            except Exception:
+                pass
+            
+            update_fields = {
                 "plan_type": new_plan_type,
-                "plan_expires_at": period_end,
                 "settings.max_items": plan_info["max_items"],
                 "settings.max_customers": plan_info["max_customers"],
                 "settings.max_users": plan_info["max_users"],
                 "status": "active",
-            }}
-        )
-        
-        if invoice_status == "paid":
-            # Payment succeeded automatically (card on file worked)
+            }
+            if period_end:
+                update_fields["plan_expires_at"] = period_end
+            
+            await db.stores.update_one(
+                {"store_id": current_user.store_id},
+                {"$set": update_fields}
+            )
+            
             return {
                 "success": True,
                 "requires_payment": False,
