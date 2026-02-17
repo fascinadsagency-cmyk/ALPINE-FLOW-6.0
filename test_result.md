@@ -490,15 +490,18 @@ metadata:
 
   - task: "Días a Descontar en Devoluciones - Bugs Críticos"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/pages/Returns.jsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
           comment: "Se verificó que el código en Returns.jsx ya tiene implementadas las correcciones: (1) maxDays = rental?.days (permite descuento en alquileres de 1 día), (2) usa calculateTariffPrice de tariffCalculator.js para cálculos reales, (3) UI muestra 'Pendiente actual / Nuevo pendiente' para alquileres pendientes (no 'Crédito'), (4) calculateSettlement resta correctamente discountCredit del balance. Pendiente de testing para confirmar que funciona en producción."
+        - working: true
+          agent: "testing"
+          comment: "✅ TODOS LOS BUGS VERIFICADOS COMO CORREGIDOS (100%): BUG#1 FIXED - Botón + habilitado para alquiler de 1 día (discountDays 0→1 con SKI001). BUG#2 FIXED - Calcula con tarifas reales (SKI001 1día=-€30, SKI002 3días=-€20 por 1 día). BUG#3 FIXED - Alquiler pendiente muestra 'Pendiente actual: €60 → Nuevo pendiente: €40'. BUG#4 FIXED - discountCredit se resta del balance en calculateSettlement (líneas 859-865). BONUS: Error de sintaxis JSX corregido (</div> extra en línea 1928 eliminado, app compila correctamente)."
 
 test_plan:
   current_focus:
