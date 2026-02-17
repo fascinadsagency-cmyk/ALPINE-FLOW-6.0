@@ -71,6 +71,11 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("super_admin_token");
+    // Clean store-specific settings to prevent data leaking between stores
+    localStorage.removeItem("company_logo");
+    localStorage.removeItem("auto_print_enabled");
+    localStorage.removeItem("quick_scan_mode");
+    localStorage.removeItem("auto_print_on_payment");
     // Limpiar el carrito persistido al cerrar sesión
     clearPersistedCart();
     delete axios.defaults.headers.common["Authorization"];
