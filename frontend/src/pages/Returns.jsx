@@ -3385,8 +3385,15 @@ export default function Returns() {
                 </div>
                 <Separator className="my-2" />
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">Pagado inicialmente:</span>
-                  <span className="font-medium">€{settlementData.totalPaid?.toFixed(2)}</span>
+                  <span className="text-slate-600">
+                    {settlementData.isFullyPendingRental ? 'Deuda inicial:' : 'Pagado inicialmente:'}
+                  </span>
+                  <span className={`font-medium ${settlementData.isFullyPendingRental ? 'text-red-600' : ''}`}>
+                    {settlementData.isFullyPendingRental 
+                      ? `€${settlementData.pendingAmount?.toFixed(2)} (pendiente)`
+                      : `€${settlementData.totalPaid?.toFixed(2)}`
+                    }
+                  </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-600">Valor servicio usado:</span>
