@@ -407,6 +407,8 @@ export default function Returns() {
     setMaterialDelta(0);
     setTotalDelta(0);
     setChangeComplete(false);
+    setDiscountDays(0);
+    setDiscountCredit(0);
     // Auto-focus barcode input after closing modal
     refocusBarcodeInput();
   };
