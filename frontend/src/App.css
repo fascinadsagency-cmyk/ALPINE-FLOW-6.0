@@ -181,18 +181,18 @@ input, select, textarea, button, [tabindex], a {
         font-family: 'Courier New', 'Consolas', 'Monaco', monospace !important;
         font-size: 12px !important;
         line-height: 1.4 !important;
-        width: 80mm !important;
-        max-width: 80mm !important;
+        width: 100% !important;
+        max-width: 100% !important;
         margin: 0 !important;
-        padding: 0 5px !important;
+        padding: 0 4px !important;
     }
     
     /* Forzar ancho del contenedor del ticket */
     .ticket-container {
-        width: 72mm !important;
-        max-width: 72mm !important;
-        margin: 0 auto !important;
-        padding: 5px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 2px 4px !important;
     }
 
     /* Prevenir cortes de página en elementos importantes */
