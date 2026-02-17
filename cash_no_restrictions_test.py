@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 import sys
 
 # Configuration
-BACKEND_URL = "https://rental-billing-6.preview.emergentagent.com/api"
+BACKEND_URL = "https://invoice-checkout-dev.preview.emergentagent.com/api"
 TEST_DATE = "2026-01-29"
 
 class CashNoRestrictionsTest:

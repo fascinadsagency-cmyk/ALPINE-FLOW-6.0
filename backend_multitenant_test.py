@@ -14,7 +14,7 @@ from datetime import datetime
 import sys
 
 # Configuration
-BACKEND_URL = "https://rental-billing-6.preview.emergentagent.com/api"
+BACKEND_URL = "https://invoice-checkout-dev.preview.emergentagent.com/api"
 
 class MultiTenantTester:
     def __init__(self):

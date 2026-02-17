@@ -223,7 +223,7 @@ class TestSubscriptionCheckoutBugFix:
             f"{BASE_URL}/api/subscription/checkout",
             json={
                 "plan_type": "basic",
-                "origin_url": "https://rental-billing-6.preview.emergentagent.com"
+                "origin_url": "https://invoice-checkout-dev.preview.emergentagent.com"
             },
             headers={"Authorization": f"Bearer {token}"}
         )
