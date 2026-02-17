@@ -7,7 +7,7 @@ from models import (
     SubscriptionCheckoutRequest, SubscriptionUpgradeRequest,
     BillingDataUpdate, PaymentRecord
 )
-from helpers import PLAN_LIMITS, get_plan_limits
+from helpers import PLAN_LIMITS, get_plan_limits, get_platform_fiscal_data
 from multitenant import get_current_user, CurrentUser, require_admin
 from emergentintegrations.payments.stripe.checkout import (
     StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
