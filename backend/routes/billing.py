@@ -436,7 +436,9 @@ async def calculate_plan_change(
         new_plan_info = PLAN_LIMITS[new_plan_type]
         return {
             "current_plan": "trial",
+            "current_plan_name": "Free Trial",
             "new_plan": new_plan_type,
+            "new_plan_name": new_plan_info["name"],
             "current_price": 0,
             "new_price": new_plan_info["price"],
             "days_used": 0,
