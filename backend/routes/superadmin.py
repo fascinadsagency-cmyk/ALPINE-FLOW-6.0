@@ -1106,3 +1106,55 @@ async def delete_faq(
         raise HTTPException(status_code=404, detail="FAQ no encontrado")
     
     return {"message": "FAQ eliminado correctamente"}
+
+
+@router.get("/admin/payments")
+async def get_admin_payments(current_user: CurrentUser = Depends(require_super_admin)):
+    """Get all payments across all stores with monthly stats — SUPER ADMIN ONLY."""
+    # Fetch all payments
+    payments_cursor = db.payments.find({}, {"_id": 0}).sort("created_at", -1)
+    payments = await payments_cursor.to_list(500)
+
+    # Build store_id → name map
+    store_ids = list({p.get("store_id") for p in payments if p.get("store_id")})
+    stores_map = {}
+    if store_ids:
+        stores = await db.stores.find(
+            {"store_id": {"$in": store_ids}}, {"store_id": 1, "name": 1, "_id": 0}
+        ).to_list(100)
+        stores_map = {s["store_id"]: s.get("name", "") for s in stores}
+
+    # Enrich payments with store_name
+    for p in payments:
+        p["store_name"] = stores_map.get(p.get("store_id"), "Desconocida")
+
+    # Monthly stats aggregation
+    monthly_stats = await db.payments.aggregate([
+        {"$match": {"status": "paid"}},
+        {"$addFields": {
+            "month": {"$substr": [{"$ifNull": ["$date", "$created_at"]}, 0, 7]}
+        }},
+        {"$group": {
+            "_id": "$month",
+            "count": {"$sum": 1},
+            "total_base": {"$sum": {"$ifNull": ["$amount", 0]}},
+            "total_iva": {"$sum": {"$ifNull": ["$iva_amount", 0]}},
+            "total_with_iva": {"$sum": {"$ifNull": ["$total_with_iva", {"$ifNull": ["$amount", 0]}]}},
+        }},
+        {"$sort": {"_id": -1}},
+    ]).to_list(24)
+
+    # Summary
+    total_revenue = sum(p.get("amount", 0) for p in payments if p.get("status") == "paid")
+    total_iva = sum(p.get("iva_amount", 0) for p in payments if p.get("status") == "paid")
+
+    return {
+        "payments": payments,
+        "monthly_stats": monthly_stats,
+        "summary": {
+            "total_payments": len([p for p in payments if p.get("status") == "paid"]),
+            "total_revenue": total_revenue,
+            "total_iva": total_iva,
+            "total_with_iva": total_revenue + total_iva,
+        },
+    }
