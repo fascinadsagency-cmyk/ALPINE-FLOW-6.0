@@ -1306,6 +1306,11 @@ async def central_swap_item(rental_id: str, data: CentralSwapRequest, current_us
             category = "swap_refund"
             concept = f"Abono cambio: {data.old_item_barcode} → {data.new_item_barcode}"
         
+        # SEGURIDAD: Forzar método de pago original del alquiler para evitar descuadres
+        original_payment_method = rental.get("payment_method", "cash")
+        if data.payment_method != original_payment_method:
+            logger.warning(f"[SWAP] Corrección: método de pago cambiado de {data.payment_method} a {original_payment_method} (original del alquiler)")
+        
         cash_doc = {
             "id": str(uuid.uuid4()),
             "store_id": current_user.store_id,
@@ -1314,7 +1319,7 @@ async def central_swap_item(rental_id: str, data: CentralSwapRequest, current_us
             "category": category,
             "amount": abs(data.delta_amount),
             "concept": concept,
-            "payment_method": data.payment_method,
+            "payment_method": original_payment_method,
             "reference_id": rental_id,
             "customer_name": rental.get("customer_name"),
             "created_at": datetime.now(timezone.utc).isoformat(),
