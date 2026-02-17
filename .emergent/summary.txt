@@ -1,56 +1,46 @@
 <analysis>**original_problem_statement:**
-El usuario está desarrollando un SaaS de gestión de alquileres. La tarea principal es solucionar varios errores críticos en la página de facturación y mejorar la experiencia del usuario.
+El usuario está desarrollando un SaaS de gestión de alquileres. La tarea principal es solucionar varios errores críticos y de experiencia de usuario relacionados con la facturación, los pagos y la personalización de la marca.
 
 Las solicitudes del usuario incluyen:
-1.  **Error Crítico de Actualización de Plan:** Al cambiar de plan, la aplicación no cobra inmediatamente la diferencia prorrateada por los días restantes.
-2.  **Error Crítico en la Prueba Gratuita:** Los usuarios en el período de prueba gratuita no pueden actualizar a un plan de pago.
-3.  **Errores Fiscales Críticos (Reporte más reciente):**
-    *   Después de que un nuevo usuario realiza un pago e introduce sus datos fiscales, estos no se guardan ni se bloquean en la configuración de la tienda.
-    *   Se generan facturas duplicadas.
-    *   La personalización de la factura (definida por el superadministrador) no se aplica.
-4.  **Errores de UI en la Página de Facturación (Última solicitud):**
-    *   Un usuario que ya está en un plan ve la opción de actualizar a ese mismo plan.
-    *   La insignia Recomendado en una tarjeta de plan se superpone con el texto del descuento.
-    *   El botón Guardar para los datos fiscales permanece activo incluso después de que los datos se han bloqueado tras el primer pago.
+1.  **Error Crítico en la Factura PDF (más reciente):** La factura en formato PDF que se genera para los clientes no utiliza la personalización de marca (color, texto de pie de página) configurada por el superadministrador.
+2.  **Error Crítico de Flujo de Upgrade (Resuelto):** Al intentar mejorar un plan, al usuario se le mostraba el precio prorrateado correcto, pero al ir a la pasarela de pago de Stripe se le intentaba cobrar el importe total del nuevo plan de nuevo, en lugar de solo la diferencia.
+3.  **Error Crítico de Sincronización de Pagos (Resuelto):** Los pagos correspondientes a mejoras de plan no se reflejaban correctamente en Stripe, aunque sí aparecían en el panel de administración interno. Esto ocurría porque el sistema registraba pagos falsos basados en cálculos locales, incluso cuando Stripe no realizaba ningún cobro (debido a créditos o períodos de prueba).
+4.  **Error de Visualización de Pagos (Resuelto):** Las compras de nuevas suscripciones (realizadas desde la página de inicio) no aparecían en la sección de Pagos del panel del superadministrador.
+5.  **Error de UI en Botón de Upgrade (Resuelto):** La página de facturación mostraba la opción de mejorar al plan que el usuario ya tenía activo.
 
 **PRODUCT REQUIREMENTS:**
-1.  **Cobro Proporcional Inmediato:** Las actualizaciones de plan deben generar un cobro inmediato por la diferencia prorrateada a través de una sesión de Stripe Checkout.
-2.  **Flujo de Actualización para Prueba Gratuita:** Los usuarios en prueba gratuita deben poder actualizar sin problemas a un plan de pago, creando una nueva suscripción.
-3.  **Integridad de Datos Fiscales:** Los datos fiscales introducidos durante el pago deben guardarse correctamente en la base de datos, mostrarse en la configuración de la tienda y bloquearse para su edición después del primer pago exitoso.
-4.  **Facturación Única y Personalizada:** Se debe generar una sola factura por pago, y esta debe incluir la personalización de la marca definida por el superadministrador.
-5.  **Correcciones de UI en Facturación:** La interfaz de usuario de la página de facturación debe ser coherente: no mostrar opciones de actualización redundantes, tener un diseño limpio sin elementos superpuestos y deshabilitar los controles de edición para datos bloqueados.
+1.  **Facturas PDF Personalizadas:** La generación de facturas debe usar dinámicamente el color de marca, el nombre de la empresa y el texto de pie de página definidos en la configuración del superadministrador.
+2.  **Flujo de Upgrade Correcto:** Las mejoras de plan deben modificar la suscripción existente en Stripe () y cobrar únicamente la diferencia prorrateada (). No se debe crear una nueva sesión de Stripe Checkout.
+3.  **Consistencia de Datos de Pago:** El sistema local solo debe registrar un pago en la base de datos si Stripe confirma que se ha realizado un cobro (). El importe registrado debe ser el importe real cobrado por Stripe.
+4.  **Visibilidad Completa de Pagos:** El panel del superadministrador debe mostrar una lista completa y precisa de todos los pagos realizados en la plataforma, independientemente de si son nuevas suscripciones o mejoras.
+5.  **Interfaz de Usuario Coherente:** La UI de facturación debe deshabilitar la opción de cambiar al plan actual, mostrando claramente cuál es el plan activo del usuario.
 
 **User's preferred language**: Spanish
 
 **what currently exists?**
-La aplicación es un SaaS de gestión de alquileres con un backend en FastAPI y un frontend en React.
-- **Arquitectura Backend Refactorizada:** El monolítico  (antes de +8000 líneas) ha sido completamente refactorizado en una estructura modular y mantenible con , , , y un  reducido.
-- **Integración con Stripe Robusta:** El flujo de pago se ha reescrito para usar el SDK nativo de Stripe. Ahora maneja correctamente las actualizaciones de plan con cobro prorrateado inmediato, las conversiones de prueba a pago, y se han solucionado problemas de duplicación de facturas y sincronización de datos fiscales mediante una lógica de deduplicación atómica () y un índice único en la base de datos.
-- **Gestión de Configuración:** Los datos fiscales ahora se guardan en los campos correctos () y el estado de bloqueo () se gestiona desde el backend.
-- **Flujo de Usuario:** Los usuarios pueden registrarse, elegir un plan, pagar a través de Stripe Checkout y gestionar su suscripción.
+La aplicación es un SaaS de gestión de alquileres con un backend en FastAPI y un frontend en React. La arquitectura del backend ha sido refactorizada a un formato modular con ,  y . La integración con Stripe es robusta y ahora gestiona correctamente las suscripciones, los upgrades con prorrateo (), los downgrades y las conversiones de prueba a pago. Existe un panel de superadministrador para gestionar tiendas y ver un historial completo de pagos. La generación de facturas en PDF está implementada pero con personalización limitada.
 
 **Last working item**:
-- **Last item agent was working:** El agente recibió un nuevo informe de error del usuario con una imagen que destacaba tres problemas en la página de facturación del frontend: un botón de actualización redundante, un problema de diseño con una insignia y la posibilidad de editar datos fiscales que deberían estar bloqueados. El agente acababa de diagnosticar el problema y estaba a punto de empezar a solucionarlo.
-- **Status:** NOT STARTED
+- **Last item agent was working:** El agente estaba solucionando el bug que impedía que las facturas en PDF utilizaran la personalización de marca (color, pie de página) definida por el superadministrador. El agente identificó que los valores estaban hardcodeados en la función  dentro de  y modificó el código para que obtuviera dinámicamente la configuración () de la base de datos y la aplicara al generar el PDF.
+- **Status:** IN PROGRESS
 - **Agent Testing Done:** N
-- **Which testing method agent to use?** Frontend testing agent. Después de implementar las correcciones de la interfaz de usuario, se debe verificar visualmente con la herramienta de captura de pantalla y luego usar el agente de pruebas de frontend para confirmar que la lógica condicional de la UI funciona como se espera (por ejemplo, que el botón Guardar esté realmente deshabilitado).
+- **Which testing method agent to use?** Manual testing. El agente debe ejecutar un comando  para descargar una factura en PDF después de haber configurado la personalización de marca. Luego, debe verificar que el archivo descargado contenga los colores y textos correctos.
+    
 - **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1: Corregir 3 errores en la página de facturación (P0)**
-    - **Descripción:** El usuario ha reportado tres problemas en  y sus componentes relacionados:
-        1.  **Lógica de Actualización Redundante:** El botón para actualizar a un plan no se deshabilita si el usuario ya está en ese plan.
-        2.  **Error de Diseño:** En , la insignia Recomendado se superpone con el texto de descuento.
-        3.  **Datos Fiscales Editables:** El botón Guardar para los datos fiscales no se deshabilita cuando  es , permitiendo ediciones no deseadas.
-    - **Attempted fixes:** Ninguno.
+- **Issue 1: Verificar la corrección de la personalización de la factura PDF (P0)**
+    - **Descripción:** La factura PDF generada no aplica el  y el  configurados por el superadministrador, usando en su lugar valores fijos.
+    - **Attempted fixes:** Se modificó la función  en  para que busque la , obtenga los valores de personalización y los utilice al crear el PDF con la librería FPDF.
     - **Next debug checklist:**
-        1.  **Botón de Actualización:** En , añadir lógica condicional para deshabilitar o cambiar el texto del botón si  coincide con el plan de la tarjeta.
-        2.  **Diseño de Insignia:** Ajustar las clases de CSS (probablemente Flexbox o Grid) en  para asegurar que la insignia Recomendado y el texto de descuento no se solapen.
-        3.  **Bloqueo del Botón Guardar:** En , usar el estado  (obtenido de la API) para añadir el atributo  al botón Guardar.
-    - **Why fix this issue and what will be achieved with the fix?** Para pulir la experiencia del usuario, prevenir confusiones y garantizar la integridad de los datos fiscales al hacer que la interfaz de usuario respete las reglas de negocio ya implementadas en el backend.
-    - **Status:** NOT STARTED
+        1.  Confirmar que existe una configuración de marca personalizada para el superadministrador en la colección .
+        2.  Obtener un  válido de un pago reciente.
+        3.  Usar  para descargar el PDF a través del endpoint .
+        4.  Confirmar que el PDF se ha generado correctamente y que visualmente (o mediante análisis de su contenido si es posible) aplica el color y el pie de página personalizados.
+    - **Why fix this issue and what will be achieved with the fix?** Proporciona una experiencia de marca profesional y coherente para los clientes del SaaS, permitiendo al administrador de la plataforma personalizar la apariencia de las facturas.
+    - **Status:** IN PROGRESS
     - **Is recurring issue?** N
-    - **Should Test frontend/backend/both after fix?** Frontend.
+    - **Should Test frontend/backend/both after fix?** Backend.
     - **Blocked on other issue:** No.
 
 **In progress Task List**:
@@ -61,12 +51,11 @@ None.
     - **Pop-up de Intento de Salida (P2):** Diseñar e implementar un pop-up que aparece cuando el usuario intenta abandonar el sitio para retenerlo.
 
 **Completed work in this session**
-- **Refactorización Completa del Backend:** Descompuesto el monolítico  en 12 módulos de rutas, un  centralizado,  para funciones compartidas y . El código base es ahora significativamente más estable y mantenible.
-- **Solución de Cobro Proporcional:** Reescrito el flujo de  para usar Stripe Checkout, asegurando que las actualizaciones de plan cobren inmediatamente la diferencia prorrateada.
-- **Solución de Actualización desde Prueba Gratuita:** Corregido el flujo para que los usuarios en prueba gratuita sean dirigidos a  para crear una nueva suscripción, solucionando un error crítico que les impedía pagar.
-- **Solución de Duplicación de Facturas:** Eliminada una condición de carrera entre el webhook de Stripe y el endpoint de verificación () mediante la implementación de una operación  atómica en MongoDB basada en , respaldada por un índice único.
-- **Solución de Sincronización de Datos Fiscales:** Corregido el bug por el cual los datos fiscales no se guardaban/bloqueaban. Ahora se escriben en los campos correctos (, ) en la colección .
-- **Validación Exhaustiva:** Se utilizó el  después de cada corrección importante, logrando una tasa de aprobación del 100% y solucionando problemas menores de importación encontrados por el agente.
+- **Solución del Flujo de Upgrade Crítico:** Se reescribió la lógica en  y  para asegurar que todas las mejoras de plan utilicen un único endpoint () que a su vez llama a , eliminando el error que creaba un Checkout con el precio completo.
+- **Solución del Error de Pago Fantasma:** Se corrigió un bug crítico en  donde se registraban pagos en la base de datos local aunque Stripe no hubiera cobrado nada (por créditos o periodos de prueba). Ahora, solo se crea un registro de pago si  es mayor que cero.
+- **Solución de Cobro en Upgrades desde Trial:** Se añadió  a la llamada de  para forzar a Stripe a finalizar el período de prueba y cobrar inmediatamente cuando un usuario en trial decide hacer un upgrade.
+- **Creación de Endpoint para Pagos de Admin:** Se creó el endpoint  en  que faltaba, permitiendo que la pestaña Pagos del panel de administración finalmente mostrara todos los pagos registrados.
+- **Solución de Botón de Upgrade Redundante:** Se corrigió un error de fusión de estado en  que causaba que se mostrara la opción de Upgrade para el plan actual del usuario.
 
 **Earlier issues found/mentioned but not fixed**
 None.
@@ -78,64 +67,64 @@ None.
 
 
 **Key Technical Concepts**
-- **FastAPI Modular (APIRouter):** La nueva arquitectura del backend, que mejora drásticamente la organización y mantenibilidad.
-- **Stripe SDK (Python):** Uso avanzado para crear sesiones de Checkout para pagos únicos (prorrateo) y suscripciones, modificar suscripciones existentes y gestionar clientes.
-- **MongoDB Atomic Operations:** Uso de  con  y un índice único para prevenir condiciones de carrera y duplicación de datos.
-- **React State Management:** La UI necesita sincronizarse correctamente con el estado del backend (ej. ).
+- **FPDF PDF Generation:** Uso de la librería  en Python para crear dinámicamente facturas, ahora con datos de personalización.
+- **Stripe Data Integrity:** La lógica de negocio ahora depende del  de Stripe como única fuente de verdad para registrar pagos, evitando inconsistencias.
+- **Stripe Subscription Modification:** Uso avanzado de  con parámetros como , , y  para manejar todos los escenarios de upgrade.
+- **FastAPI Backend Development:** Creación de endpoints complejos con agregaciones de MongoDB (e.g., , ) para el panel de administración.
+- **React State Management:** Depuración de problemas complejos de estado derivados de la fusión de múltiples llamadas a la API.
 
 **key DB schema**
-- **stores:**  (campos ahora usados correctamente).
-- **payments:** Se añadió un índice único  para prevenir duplicados.
-- **billing_config:**  (se corrigió su aplicación para que no cause conflictos en Stripe).
+- **billing_config:**  (Leído ahora para la personalización de facturas PDF).
+- **payments:** Se corrigió un índice único conflictivo. El índice correcto para evitar duplicados en los upgrades es .
+- **stores:** .
 
 **All files of reference**
--  (Contiene el botón Guardar que debe ser deshabilitado)
--  (Contiene el botón de Upgrade y la insignia Recomendado)
--  (Lógica de API para obtener datos de facturación, incluyendo )
--  (Define la estructura de datos  que se envía al frontend)
+- : Contiene la lógica central para upgrades, pagos y la generación de facturas PDF.
+- : Contiene el endpoint para el historial de pagos del superadministrador.
+- : Componente de React que gestiona la interfaz de facturación y los cambios de plan.
+- : Componente de React para el panel del superadministrador.
+- : Define los modelos de datos Pydantic, incluyendo .
 
 **Areas that need refactoring**:
-El refactor crítico de  está completo. No hay áreas que necesiten refactorización urgente.
+No hay áreas que necesiten una refactorización urgente. La deuda técnica más significativa del backend ya fue resuelta.
 
 **key api endpoints**
--  (POST): Refactorizado para crear una sesión de Stripe Checkout para el pago prorrateado.
--  (POST): Utilizado ahora para crear nuevas suscripciones, incluso para usuarios que vienen de una prueba.
--  (GET): Refactorizado para usar  y manejar la activación de suscripciones y upgrades de forma atómica.
--  (POST): Refactorizado para usar también la lógica de  y evitar duplicados.
--  (GET): Endpoint que el frontend usa para obtener el estado de los datos fiscales, incluido .
+- : Endpoint unificado para manejar todos los tipos de cambio de plan (trial, upgrade, downgrade) usando .
+- : **NUEVO**. Devuelve un historial completo de pagos y estadísticas para el panel del superadministrador.
+- : **MODIFICADO**. Endpoint que genera la factura en PDF, ahora con la personalización de marca aplicada.
+- : Endpoint para que el superadministrador guarde su configuración de marca.
 
 **Critical Info for New Agent**
-- **Prioridad Absoluta:** La próxima tarea es solucionar los tres problemas de UI en la página de facturación que el usuario reportó. El backend ahora es robusto y proporciona los datos correctos (), por lo que el trabajo se centra en el frontend para que refleje ese estado correctamente.
-- **No Hay Regresiones:** El agente anterior realizó un trabajo masivo de refactorización y corrección de errores. Se debe tener cuidado de no reintroducir problemas, especialmente en la lógica de pago y webhooks.
-- **Probar Flujo Completo:** Para validar las correcciones de UI, es útil probar el flujo completo: registrar un nuevo usuario, realizar un pago, verificar que los datos fiscales se bloquean y que los botones de la UI se actualizan en consecuencia.
+- **Prioridad Inmediata:** La tarea pendiente es **probar** el arreglo de la personalización de la factura PDF. El código ya está escrito en , pero necesita ser verificado descargando un PDF y confirmando que aplica el  y el  personalizados.
+- **Sensibilidad del Flujo de Pago:** El flujo de upgrade ha sido motivo de varios errores críticos. Cualquier modificación futura en  o en la lógica de pago debe ser probada exhaustivamente, considerando todos los casos: usuarios en trial, usuarios con suscripciones activas, y la diferencia entre un cobro real de Stripe y un prorrateo de 0€.
+- **Fuente de Verdad de Pagos:** Es crucial recordar que el importe real cobrado por Stripe () es la única fuente de verdad. No se debe volver a introducir lógica que registre pagos basados en cálculos locales.
 
 **documents and test reports created in this job**
--  (Reporte de pruebas con 100% de éxito tras las últimas correcciones fiscales).
 -  (Actualizado con los últimos requisitos y trabajos completados).
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Hay 3 errores en la página de facturación (upgrade redundante, diseño de insignia, botón guardar no bloqueado). -> **PENDING (This is the current task)**
-2.  **User:** ERROR CRÍTICO: Los datos fiscales no se guardan/bloquean, se crean facturas dobles y la personalización no se aplica. -> **DONE**
-3.  **User:** ERROR: No se puede actualizar desde la prueba gratuita. -> **DONE**
-4.  **User:** Inicia la sesión. -> **(Agent response)**
-5.  **User:** Termina la sesión. -> **(Agent response)**
-6.  **User:** ERROR CRÍTICO: El upgrade de plan no cobra la diferencia. -> **DONE**
-7.  **User:** Inicia la sesión. -> **(Agent response)**
-8.  **User:** El refactor es correcto, procede. -> **DONE (Refactoring was completed)**
-9.  **User:** Procede si es lo mejor para evitar errores fiscales (autorización para refactorizar). -> **DONE**
-10. **User:** Todo correcto (verificación del flujo de numeración de facturas). -> **DONE**
+1.  **User:** La factura PDF no está usando la estética configurada desde el super admin. **(PENDING - Current task)**
+2.  **User:** ¡Gracias! Me alegra que eso haya encajado bien.
+3.  **Agent:** Pregunta por la siguiente tarea.
+4.  **User:** ¡Súper lo de no cobrar porque está en trial aún! ¡Si señor! ¡Bien hecho!
+5.  **Agent:** Confirma que el arreglo de pago fantasma funciona y la coherencia es total.
+6.  **User:** ERROR CRÍTICO REPETITIVO: Un upgrade se hizo, aparece en el panel de admin, pero el pago no está en Stripe. **(RESOLVED)**
+7.  **User:** Cuando haces el upgrade, te dice el precio proporcional pero en el checkout de Stripe te pide el importe total de nuevo. **(RESOLVED)**
+8.  **User:** La compra que hice desde la home no aparece en el panel del admin. **(RESOLVED)**
+9.  **User:** El último pago no aparece en los pagos de Stripe. **(RESOLVED)**
+10. **User:** Desde /facturacion sigue saliendo el upgrade disponible del plan actual. No es correcto. **(RESOLVED)**
 
 **Project Health Check:**
-- **Broken:** Ninguna funcionalidad principal. Los problemas actuales son de UI/UX en el frontend.
+- **Broken:** Ninguna funcionalidad principal. El único problema conocido está en proceso de ser verificado.
 - **Mocked:** N/A.
-- **Technical Debt:** **Baja**. La deuda técnica crítica del backend fue saldada con la refactorización.
+- **Technical Debt:** **Baja**. La mayor parte de la deuda técnica crítica ha sido saldada en esta sesión.
 
 **3rd Party Integrations**
-- **Stripe Billing:** Integración profunda y ahora estable para suscripciones y pagos.
+- **Stripe Billing:** Integración profunda para suscripciones y pagos.
 - **Postmark:** Para emails transaccionales.
 
 **Testing status**
-- **Testing agent used after significant changes:** YES. El agente de pruebas se usó con éxito después de la refactorización del backend y después de corregir los errores fiscales críticos.
+- **Testing agent used after significant changes:** YES. El agente de pruebas se utilizó con éxito para verificar los flujos de pago críticos.
 - **Troubleshoot agent used after agent stuck in loop:** NO.
 - **Test files created:** None.
 - **Known regressions:** None.
@@ -146,4 +135,4 @@ El refactor crítico de  está completo. No hay áreas que necesiten refactoriza
 - **Stripe Test Card:** , fecha futura, CVC .
 
 **What agent forgot to execute**
-Nada. El agente estaba a punto de abordar la última solicitud del usuario cuando terminó la sesión.</analysis>
+El agente no olvidó nada. Estaba en medio del paso de verificación de su última corrección (la personalización del PDF) cuando la sesión terminó. La siguiente acción lógica es completar esa verificación.</analysis>
