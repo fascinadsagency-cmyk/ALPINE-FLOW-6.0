@@ -1464,7 +1464,7 @@ async def download_invoice(
     
     details_table = Table(details_data, colWidths=[8*cm, 2*cm, 3*cm, 3*cm])
     details_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1e40af')),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor(brand_color)),
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
         ('ALIGN', (1, 0), (-1, -1), 'RIGHT'),
         ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
@@ -1480,11 +1480,16 @@ async def download_invoice(
     story.append(details_table)
     story.append(Spacer(1, 40))
     
-    # Footer
-    footer_text = """
+    # Footer — uses super admin invoice_footer + platform company name
+    platform_name = fiscal.get('company_name', 'SkiFlow Rental')
+    footer_lines = f"""
     <b>Forma de pago:</b> Transferencia bancaria / Tarjeta de crédito<br/><br/>
+    """
+    if invoice_footer:
+        footer_lines += f"{invoice_footer}<br/><br/>"
+    footer_lines += f"""
     <i>Esta factura ha sido generada electrónicamente y es válida sin firma.</i><br/>
-    <i>AlpineFlow Software S.L. - Todos los derechos reservados</i>
+    <i>{platform_name} - Todos los derechos reservados</i>
     """
     footer_style = ParagraphStyle(
         'Footer',
@@ -1492,7 +1497,7 @@ async def download_invoice(
         fontSize=9,
         textColor=colors.HexColor('#64748b')
     )
-    story.append(Paragraph(footer_text, footer_style))
+    story.append(Paragraph(footer_lines, footer_style))
     
     # Build PDF
     doc.build(story)
