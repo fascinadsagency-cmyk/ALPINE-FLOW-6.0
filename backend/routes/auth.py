@@ -11,7 +11,10 @@ import email_service
 import uuid
 import os
 import base64
+import logging
 from datetime import datetime, timezone, timedelta
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
 
