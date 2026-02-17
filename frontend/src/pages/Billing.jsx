@@ -71,7 +71,26 @@ export default function Billing() {
     postal_code: "",
     country: "España"
   });
-  const [billingLocked, setBillingLocked] = useState(false);
+  const [upgradeCalc, setUpgradeCalc] = useState(null);
+  const [loadingCalc, setLoadingCalc] = useState(false);
+
+  const openUpgradeDialog = async (planId) => {
+    setSelectedPlan(planId);
+    setShowChangePlanDialog(true);
+    setUpgradeCalc(null);
+    setLoadingCalc(true);
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.get(`${API}/plan/change/calculate/${planId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setUpgradeCalc(res.data);
+    } catch (e) {
+      setUpgradeCalc(null);
+    } finally {
+      setLoadingCalc(false);
+    }
+  };
 
   useEffect(() => {
     if (user && user.role !== "admin" && user.role !== "super_admin") {
