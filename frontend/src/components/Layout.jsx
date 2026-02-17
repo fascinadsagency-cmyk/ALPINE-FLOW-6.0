@@ -16,7 +16,6 @@ import {
   BarChart3,
   Wrench,
   LogOut,
-  Mountain,
   Menu,
   X,
   Wallet,
