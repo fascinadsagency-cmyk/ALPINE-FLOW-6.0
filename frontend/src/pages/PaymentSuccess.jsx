@@ -16,6 +16,7 @@ export default function PaymentSuccess() {
   const [attempts, setAttempts] = useState(0);
   
   const sessionId = searchParams.get("session_id");
+  const isUpgrade = searchParams.get("upgrade") === "true";
 
   useEffect(() => {
     if (!sessionId) {
@@ -27,8 +28,8 @@ export default function PaymentSuccess() {
   }, [sessionId]);
 
   const pollPaymentStatus = async () => {
-    const maxAttempts = 10;
-    const pollInterval = 2000; // 2 seconds
+    const maxAttempts = 15;
+    const pollInterval = 1000; // 1 second for faster response
 
     if (attempts >= maxAttempts) {
       setStatus("error");
