@@ -1031,55 +1031,74 @@ async def delete_item_type(
     current_user: CurrentUser = Depends(get_current_user)
 ):
     """Delete a custom item type with smart handling of linked items"""
-    # Multi-tenant: Check item_type exists in same store
-    item_type = await db.item_types.find_one({**current_user.get_store_filter(), "id": type_id})
-    if not item_type:
-        raise HTTPException(status_code=404, detail="Tipo de artículo no encontrado")
+    # NOTE: The frontend sends the type's `value` (e.g. "test_ski") as the type_id,
+    # because GET /item-types returns `id = value` for compatibility.
+    # We must look up by BOTH `id` (UUID) and `value` to handle both cases.
+    store_filter = current_user.get_store_filter()
     
-    type_value = item_type["value"]
+    item_type = await db.item_types.find_one({
+        **store_filter,
+        "$or": [{"id": type_id}, {"value": type_id}]
+    })
+    
+    if not item_type:
+        # Type only exists in items collection (no item_types record), still allow the flow
+        # by treating type_id as the value directly
+        type_value = type_id
+        real_type_id = None
+    else:
+        type_value = item_type["value"]
+        real_type_id = item_type["id"]
     
     # Count items by status (within same store)
-    total_items = await db.items.count_documents({**current_user.get_store_filter(), "item_type": type_value})
+    total_items = await db.items.count_documents({**store_filter, "item_type": type_value})
     active_items = await db.items.count_documents({
-        **current_user.get_store_filter(),
+        **store_filter,
         "item_type": type_value,
         "status": {"$in": ["available", "rented", "maintenance"]}
     })
     ghost_items = await db.items.count_documents({
-        **current_user.get_store_filter(),
+        **store_filter,
         "item_type": type_value,
         "status": {"$in": ["retired", "deleted", "archived"]},
     })
     soft_deleted = await db.items.count_documents({
-        **current_user.get_store_filter(),
+        **store_filter,
         "item_type": type_value,
         "deleted_at": {"$exists": True, "$ne": None}
     })
     
+    # Helper to delete the item_type record (by real_type_id if known, else by value)
+    async def _delete_type_record():
+        if real_type_id:
+            await db.item_types.delete_one({**store_filter, "id": real_type_id})
+        else:
+            await db.item_types.delete_many({**store_filter, "value": type_value})
+    
     # Case 1: No items at all - delete directly
     if total_items == 0:
-        await db.item_types.delete_one({**current_user.get_store_filter(), "id": type_id})
+        await _delete_type_record()
         # Also delete associated tariff (within same store)
-        await db.tariffs.delete_one({**current_user.get_store_filter(), "item_type": type_value})
+        await db.tariffs.delete_one({**store_filter, "item_type": type_value})
         return {"message": "Tipo eliminado correctamente", "deleted_tariff": True}
     
     # Case 2: Only ghost/retired items and force=True - clean them up
     if force and active_items == 0 and ghost_items > 0:
         # Delete ghost items permanently (within same store)
         await db.items.delete_many({
-            **current_user.get_store_filter(),
+            **store_filter,
             "item_type": type_value,
             "status": {"$in": ["retired", "deleted", "archived"]}
         })
         # Delete soft-deleted items (within same store)
         await db.items.delete_many({
-            **current_user.get_store_filter(),
+            **store_filter,
             "item_type": type_value,
             "deleted_at": {"$exists": True, "$ne": None}
         })
         # Now delete the type
-        await db.item_types.delete_one({**current_user.get_store_filter(), "id": type_id})
-        await db.tariffs.delete_one({**current_user.get_store_filter(), "item_type": type_value})
+        await _delete_type_record()
+        await db.tariffs.delete_one({**store_filter, "item_type": type_value})
         return {
             "message": f"Tipo eliminado. Se eliminaron {ghost_items + soft_deleted} artículos fantasma.",
             "deleted_ghost_items": ghost_items + soft_deleted
@@ -1088,27 +1107,27 @@ async def delete_item_type(
     # Case 3: Active items exist but reassign_to is provided
     if active_items > 0 and reassign_to:
         # Verify target type exists (within same store)
-        target_type = await db.item_types.find_one({**current_user.get_store_filter(), "value": reassign_to})
+        target_type = await db.item_types.find_one({**store_filter, "value": reassign_to})
         if not target_type:
             raise HTTPException(status_code=400, detail=f"El tipo de destino '{reassign_to}' no existe")
         
         # Reassign active items (within same store)
         await db.items.update_many(
-            {**current_user.get_store_filter(), "item_type": type_value, "status": {"$in": ["available", "rented", "maintenance"]}},
+            {**store_filter, "item_type": type_value, "status": {"$in": ["available", "rented", "maintenance"]}},
             {"$set": {"item_type": reassign_to}}
         )
         
         # Delete ghost items if force=True (within same store)
         if force:
             await db.items.delete_many({
-                **current_user.get_store_filter(),
+                **store_filter,
                 "item_type": type_value,
                 "status": {"$in": ["retired", "deleted", "archived"]}
             })
         
         # Delete the type
-        await db.item_types.delete_one({**current_user.get_store_filter(), "id": type_id})
-        await db.tariffs.delete_one({**current_user.get_store_filter(), "item_type": type_value})
+        await _delete_type_record()
+        await db.tariffs.delete_one({**store_filter, "item_type": type_value})
         return {
             "message": f"Tipo eliminado. {active_items} artículos reasignados a '{reassign_to}'.",
             "reassigned": active_items
