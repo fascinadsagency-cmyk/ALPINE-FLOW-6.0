@@ -902,60 +902,53 @@ async def delete_item(item_id: str, force: bool = Query(False), current_user: Cu
 @router.get("/item-types", response_model=List[ItemTypeResponse])
 async def get_item_types(current_user: CurrentUser = Depends(get_current_user)):
     """
-    Get all item types - CRITICAL FIX: Lee DIRECTAMENTE del inventario (DISTINCT) + DEDUPLICA
-    
-    Esto garantiza matemáticamente que:
-    - Si un tipo existe en un artículo → aparecerá en el filtro
-    - Si se borran todos los artículos de un tipo → desaparecerá del filtro
-    - SIEMPRE deduplica tipos similares (ej: "bota" y "Bota" → solo "bota")
-    - No depende de la sincronización de la tabla item_types
-    
-    La fuente de verdad es SIEMPRE el inventario real.
+    Get all item types combining two sources:
+    1. Explicitly created types in the item_types table (even if no items use them yet)
+    2. Types discovered from existing inventory items (items.distinct)
+    Both sources are merged, deduplicated and sorted.
     """
-    # Multi-tenant: Filter by store_id
     store_filter = current_user.get_store_filter()
-    
-    # DISTINCT: Obtener todos los tipos únicos que REALMENTE EXISTEN en el inventario
-    distinct_types = await db.items.distinct("item_type", store_filter)
-    
-    # Filtrar valores nulos/vacíos
-    distinct_types = [t for t in distinct_types if t and t.strip()]
-    
-    # 🔥 DEDUPLICACIÓN: Agrupar por valor normalizado
-    # Si hay "bota snowboard" y "bota_snowboard", solo se mostrará uno
-    normalized_map = {}  # normalized_value -> original_value (primer encontrado)
-    
-    for original_value in distinct_types:
-        normalized = normalize_type_name(original_value)
-        
-        # Si ya existe este normalizado, ignorar (usar el primero encontrado)
-        if normalized not in normalized_map:
-            normalized_map[normalized] = original_value
-    
-    # Usar solo los valores deduplicados
-    deduplicated_types = list(normalized_map.values())
-    deduplicated_types.sort()
-    
-    logger.info(f"[ITEM TYPES] Original distinct: {len(distinct_types)}, After dedup: {len(deduplicated_types)}")
-    
-    # Obtener labels personalizados de la tabla item_types (si existen)
+
+    # --- Source 1: Explicitly created types in item_types table ---
     type_docs = await db.item_types.find(store_filter, {"_id": 0}).to_list(5000)
+    # Exclude soft-deleted records
+    type_docs = [t for t in type_docs if not t.get("deleted_at")]
+
+    # Build lookup maps from the table
     type_labels = {t["value"]: t["label"] for t in type_docs if "value" in t and "label" in t}
-    
-    # Construir respuesta: usar label personalizado si existe, sino usar el valor tal cual
-    # También obtener created_at si existe
     type_created_at = {t["value"]: t.get("created_at", "") for t in type_docs if "value" in t}
-    
+    explicit_values = {t["value"] for t in type_docs if "value" in t}
+
+    # --- Source 2: Types in use by actual inventory items ---
+    distinct_types = await db.items.distinct("item_type", store_filter)
+    distinct_types = [t for t in distinct_types if t and t.strip()]
+
+    # --- Merge both sources ---
+    all_values = list(explicit_values | set(distinct_types))
+    all_values.sort()
+
+    # Deduplicate by normalized value (handles "bota snowboard" vs "bota_snowboard")
+    normalized_map = {}  # normalized -> original (prefer explicit table value)
+    # Process explicit values first so they take priority
+    for v in all_values:
+        norm = normalize_type_name(v)
+        if norm not in normalized_map:
+            normalized_map[norm] = v
+
+    deduplicated = sorted(normalized_map.values())
+
+    logger.info(f"[ITEM TYPES] Explicit: {len(explicit_values)}, Inventory distinct: {len(distinct_types)}, Merged: {len(deduplicated)}")
+
     result = []
-    for type_value in deduplicated_types:  # ✅ USAR DEDUPLICADOS
+    for type_value in deduplicated:
         result.append(ItemTypeResponse(
-            id=type_value,  # Para compatibilidad
+            id=type_value,
             value=type_value,
             label=type_labels.get(type_value, type_value.replace('_', ' ').title()),
             is_default=False,
             created_at=type_created_at.get(type_value, datetime.now(timezone.utc).isoformat())
         ))
-    
+
     return result
 
 @router.post("/item-types/sync")
