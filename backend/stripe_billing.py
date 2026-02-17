@@ -146,6 +146,15 @@ async def get_or_create_stripe_customer(db, store_id, email, store_name):
     }
     if valid_email:
         create_params["email"] = valid_email
+    
+    # Apply invoice prefix from platform config
+    try:
+        platform_fiscal = await db.platform_config.find_one({"_id": "fiscal_data"})
+        invoice_prefix = (platform_fiscal or {}).get("invoice_prefix")
+        if invoice_prefix:
+            create_params["invoice_prefix"] = invoice_prefix.upper().replace(" ", "")[:12]
+    except Exception:
+        pass
 
     customer = stripe.Customer.create(**create_params)
 
