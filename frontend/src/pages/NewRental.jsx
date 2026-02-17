@@ -1927,6 +1927,15 @@ export default function NewRental() {
       cleanPaidAmount = paymentMethodSelected === 'pending' ? 0 : cleanTotal;
     }
     
+    // === VALIDACIÓN CONTABLE: Red de seguridad para "Pendiente" ===
+    if (paymentMethodSelected === 'pending') {
+      // No permitir que paid >= total en modo pendiente
+      if (cleanPaidAmount >= cleanTotal && cleanTotal > 0) {
+        console.warn('[Rental] Corrección contable: pending con paid >= total. Forzando paid=0');
+        cleanPaidAmount = 0;
+      }
+    }
+    
     // === VERIFICACIÓN DE CAJA ===
     // SOLO verificar si hay un pago > 0 (sin importar el método)
     if (cleanPaidAmount > 0 || cleanDeposit > 0) {
