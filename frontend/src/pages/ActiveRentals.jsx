@@ -3995,23 +3995,16 @@ export default function ActiveRentals() {
                       
                       {changeDateDelta !== 0 && (
                         <div className={`mt-3 p-2 rounded text-center ${
-                          changeDateDelta > 0 ? 'bg-orange-100' : 'bg-amber-500/20'
+                          changeDateDelta > 0 ? 'bg-orange-100' : 'bg-emerald-50'
                         }`}>
                           <p className="text-xs text-slate-600">
-                            {changeDateDelta > 0 ? 'Suplemento por extensión' : 
-                             changeDiscountDays > 0 ? 'Crédito por días no disfrutados' :
-                             'Abono por devolución anticipada'}
+                            {changeDateDelta > 0 ? 'Suplemento por extensión' : 'Abono por devolución anticipada'}
                           </p>
                           <p className={`text-lg font-bold ${
-                            changeDateDelta > 0 ? 'text-orange-700' : 'text-amber-700'
+                            changeDateDelta > 0 ? 'text-orange-700' : 'text-emerald-700'
                           }`}>
                             {changeDateDelta > 0 ? '+' : ''}€{Math.abs(changeDateDelta).toFixed(2)}
                           </p>
-                          {changeDiscountDays > 0 && (
-                            <p className="text-xs text-amber-600 mt-1 font-medium">
-                              💳 Se aplicará en la devolución final
-                            </p>
-                          )}
                         </div>
                       )}
                     </div>
