@@ -10,71 +10,39 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 - **Email:** Postmark (transaccional)
 - **Generación PDF:** ReportLab
 
-## Estructura del código
-```
-/app
-├── backend/
-│   ├── routes/
-│   │   ├── billing.py       # Lógica de pagos, upgrades, facturas PDF
-│   │   ├── superadmin.py    # Panel de administración, configuración de marca
-│   │   ├── rentals.py       # CRUD de alquileres con validación contable
-│   │   └── auth.py          # Autenticación
-│   ├── database.py
-│   ├── helpers.py
-│   ├── models.py
-│   ├── server.py
-│   └── .env
-└── frontend/
-    └── src/
-        ├── pages/
-        │   ├── NewRental.jsx        # Creación de alquileres + checkout modal
-        │   ├── ActiveRentals.jsx    # Lista de alquileres activos
-        │   ├── Returns.jsx          # Devoluciones + historial reciente
-        │   ├── Billing.jsx          # Facturación y planes
-        │   └── SuperAdmin/
-        │       └── SuperAdmin.jsx
-        └── ...
-```
-
 ## Requisitos Completados
 
-### Flujo de Upgrade (RESUELTO - Feb 2026)
-- Mejoras de plan modifican suscripción existente en Stripe
+### Flujo de Upgrade Stripe (RESUELTO - Feb 2026)
+- Mejoras de plan vía stripe.Subscription.modify
 
 ### Consistencia de Datos de Pago (RESUELTO - Feb 2026)
-- Solo se registra pago local si Stripe confirma cobro real
-
-### Visibilidad de Pagos en Admin (RESUELTO - Feb 2026)
-- Endpoint GET /api/admin/payments muestra historial completo
-
-### Botón de Upgrade Coherente (RESUELTO - Feb 2026)
-- UI deshabilita opción de cambiar al plan actual
+- Solo registra pago local si Stripe confirma cobro real
 
 ### Facturas PDF Personalizadas (VERIFICADO - Feb 2026)
-- brand_color, invoice_footer, company_name aplicados dinámicamente al PDF
+- brand_color, invoice_footer, company_name aplicados al PDF
 
-### Bug Contable Alquileres Pendientes (VERIFICADO - Feb 2026)
-- Frontend: Al seleccionar "Pendiente", paidAmount se resetea a 0
-- Backend: Validación estricta para payment_method='pending'
-- Testing: 6/6 tests backend passed
+### Bug Contable Alquileres Pendientes (CORREGIDO - Feb 2026)
+- **4 capas de protección:**
+  1. Botón "Pendiente" en modal → setPaidAmount("0")
+  2. Dropdown barra inferior → reset a "0" al cambiar a pendiente  
+  3. Validación frontend al guardar → si pending y paid >= total, fuerza paid=0
+  4. Validación backend → si pending y paid >= total, fuerza paid=0, pending=total
+- Testing: 6/6 backend tests passed
 
-### Devoluciones Recientes No Aparecían (CORREGIDO - Feb 2026)
-- Causa raíz: faltaba `timedelta` en el import de rentals.py
-- El endpoint GET /api/rentals/recent/completed crasheaba con NameError
-- Fix: añadir timedelta al import de datetime
-- Verificado: muestra correctamente las devoluciones de las últimas 12h
-
-## Credenciales de Test
-- **Super Admin:** admin_master / admin123
-- **Regular Admin:** admin@test.com / admin123
+### Devoluciones Recientes (CORREGIDO - Feb 2026)
+- Faltaba `timedelta` en import de rentals.py → NameError
+- Endpoint GET /api/rentals/recent/completed ahora funciona
 
 ## Endpoints Clave
 - POST /api/rentals - Crear alquiler (con validación contable)
 - GET /api/rentals?status=active - Listar alquileres activos
 - GET /api/rentals/recent/completed - Devoluciones últimas 12h
-- POST /api/plan/upgrade - Cambio de plan
-- GET /api/admin/payments - Historial de pagos superadmin
+- POST /api/plan/upgrade - Cambio de plan Stripe
 - GET /api/billing/invoice/{payment_id}/download - Factura PDF
+
+## Credenciales de Test
+- Super Admin: admin_master / admin123
+- Regular Admin: admin@test.com / admin123
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
