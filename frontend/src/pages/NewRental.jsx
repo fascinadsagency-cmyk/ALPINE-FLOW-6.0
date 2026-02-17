@@ -1385,6 +1385,13 @@ export default function NewRental() {
           return;
         }
         
+        // Check if item is in another open ticket
+        const otherTicket = findItemInOtherTicket(quickItem.barcode, quickItem.internal_code);
+        if (otherTicket) {
+          toast.error(`Artículo ya está en otro ticket abierto`);
+          return;
+        }
+        
         setItems([...items, { 
           ...quickItem, 
           customPrice: null,
