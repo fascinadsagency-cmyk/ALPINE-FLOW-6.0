@@ -208,7 +208,7 @@ export default function Layout() {
 
           {/* Navigation */}
           <nav
-            className={cn("flex-1 space-y-1 overflow-y-auto", sidebarCollapsed ? "px-2 py-3" : "p-4")}
+            className={cn("flex-1 overflow-y-auto", sidebarCollapsed ? "px-2 py-2 space-y-0.5" : "p-3 space-y-0.5")}
             role="navigation"
             aria-label="Main navigation"
           >
