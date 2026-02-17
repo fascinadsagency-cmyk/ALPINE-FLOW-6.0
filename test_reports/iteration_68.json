@@ -1,0 +1,73 @@
+{
+  "summary": "Plan upgrade proration bug fix VERIFIED. All backend endpoints working correctly. Frontend upgrade dialog shows prorated calculation with days_remaining, credit_amount, prorate_amount, and amount_to_pay including IVA.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "backend_tests": {
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "endpoints_tested": [
+        "GET /api/plan/status - Returns current plan (pro) with usage stats",
+        "GET /api/plan/change/calculate/enterprise - Returns proration: 365 days remaining, 1450€ credit, 1950€ prorate, 500€ to pay",
+        "GET /api/plan/change/calculate/basic - Returns 0€ to pay for downgrade, blockers for excess items/customers",
+        "POST /api/plan/upgrade (enterprise) - Returns requires_payment=true, checkout_url, session_id",
+        "POST /api/plan/upgrade (basic) - Correctly blocked due to limits exceeded",
+        "GET /api/subscription/verify/invalid - Handles gracefully with pending status",
+        "GET /api/plan/available - Returns all 3 plans with prices"
+      ]
+    },
+    "frontend_tests": {
+      "billing_page": "PASS - Shows current PRO plan with usage (1,953 items, 17,596 customers, 4 users)",
+      "plan_cards": "PASS - Shows 3 plans (Basic, PRO, Enterprise) with proper badges",
+      "upgrade_button": "PASS - UPGRADE button visible for Enterprise",
+      "upgrade_dialog": "PASS - Shows prorated calculation with all details",
+      "dialog_content_verified": [
+        "Días restantes de tu período: 365 días",
+        "Crédito plan actual (Plan PRO): -1450.00 €",
+        "Coste proporcional Plan Enterprise: 1950.00 €",
+        "Diferencia a pagar: 500.00 € + IVA (21%) = 605.00 €"
+      ],
+      "confirm_button": "PASS - Shows 'Pagar 605.00 €' with IVA included"
+    }
+  },
+  "bug_fix_verification": {
+    "issue": "Plan upgrade was not charging proportional difference for remaining days",
+    "fix_verified": true,
+    "proration_calculation_working": true,
+    "stripe_checkout_redirect": true,
+    "prorated_amount_formula": "amount_to_pay = max(0, prorate_amount - credit_amount) = max(0, 1950 - 1450) = 500€"
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_plan_upgrade_proration.py",
+    "/app/test_reports/pytest/pytest_plan_upgrade_proration.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Proration logic in /api/plan/change/calculate/{plan} is correct",
+    "Stripe Checkout session creation in /api/plan/upgrade is correct",
+    "Frontend properly fetches and displays proration details",
+    "IVA (21%) is correctly added to the button amount"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_plan_upgrade_proration.py"
+  ],
+  "success_rate": {
+    "backend": "100% (7/7 passed)",
+    "frontend": "100% (all flows working)"
+  },
+  "test_credentials": {
+    "admin": "admin@test.com / admin123"
+  },
+  "seed_data_creation": "None - used existing store on PRO plan",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Plan upgrade proration bug fix has been verified. Current store is on PRO plan with 365 days remaining. Upgrading to Enterprise shows 500€ proration (1950-1450). The upgrade flow creates a Stripe Checkout session with the prorated amount. Downgrade to basic is blocked due to exceeding limits (1953 items > 1000 limit, 17596 customers > 5000 limit)."
+}
