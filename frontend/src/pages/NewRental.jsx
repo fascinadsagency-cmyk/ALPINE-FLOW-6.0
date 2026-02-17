@@ -203,6 +203,25 @@ export default function NewRental() {
     getTicketDisplayName
   } = useMultiTicketPersistence();
   
+  // ============ CROSS-TICKET DUPLICATE CHECK ============
+  // Checks if an item (by barcode or internal_code) exists in ANY other open ticket
+  const findItemInOtherTicket = useCallback((barcode, internalCode) => {
+    if (!tickets || tickets.length <= 1) return null;
+    
+    for (const ticket of tickets) {
+      if (ticket.id === activeTicketId) continue;
+      const ticketItems = ticket.data?.items || [];
+      const found = ticketItems.find(i => 
+        (barcode && (i.barcode === barcode || i.internal_code === barcode)) ||
+        (internalCode && (i.barcode === internalCode || i.internal_code === internalCode))
+      );
+      if (found) {
+        return { ticket, item: found };
+      }
+    }
+    return null;
+  }, [tickets, activeTicketId]);
+
   // ============ NON-PERSISTENT STATE (UI/Transient) ============
   const [searchTerm, setSearchTerm] = useState("");
   const [customerSuggestions, setCustomerSuggestions] = useState([]);
