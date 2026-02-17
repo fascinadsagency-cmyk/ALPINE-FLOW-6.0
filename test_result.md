@@ -488,8 +488,21 @@ metadata:
           agent: "testing"
           comment: "✅ COMPREHENSIVE FRONTEND CASH MANAGEMENT TESTING COMPLETED (11/11): Login with admin2/admin123 ✅, Navigation to /caja page ✅, Main page structure verification (5 summary cards: Entradas €895.45, Salidas €40.00, Devoluciones €109.00, Efectivo €626.45, Tarjeta €120.00) ✅, Balance card showing €746.45 with 25 operations ✅, Cash closing dialog opening ✅, Resumen del Día section with 3 colored cards (green Total Ventas, red Total Salidas, orange Devoluciones) ✅, Desglose Detallado por Método section with EFECTIVO card (blue bg-blue-50 with 💵 icon) and TARJETA card (purple bg-purple-50 with 💳 icon) ✅, Detailed breakdown lines (+ Ventas, - Salidas, - Devoluc., Esperado) in both cards ✅, Arqueo Manual section with dark bg-slate-900 and large input fields for 'Efectivo Real Contado' and 'Total Datáfono/Tarjeta' ✅, Dynamic discrepancy calculation with contextual messages (¡Cuadra perfectamente!, Hay más dinero del esperado, Falta dinero) ✅, History tab with detailed table structure and reprint functionality ✅. ALL FRONTEND VISUAL ELEMENTS, PROFESSIONAL STYLING, AND DETAILED BREAKDOWN BY PAYMENT METHOD WORKING EXACTLY AS SPECIFIED IN REQUIREMENTS."
 
+  - task: "Días a Descontar en Devoluciones - Bugs Críticos"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/Returns.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Se verificó que el código en Returns.jsx ya tiene implementadas las correcciones: (1) maxDays = rental?.days (permite descuento en alquileres de 1 día), (2) usa calculateTariffPrice de tariffCalculator.js para cálculos reales, (3) UI muestra 'Pendiente actual / Nuevo pendiente' para alquileres pendientes (no 'Crédito'), (4) calculateSettlement resta correctamente discountCredit del balance. Pendiente de testing para confirmar que funciona en producción."
+
 test_plan:
-  current_focus: []
+  current_focus:
+    - "Días a Descontar en Devoluciones - Bugs Críticos"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
