@@ -881,6 +881,17 @@ export function SettingsProvider({ children }) {
     
     // Pequeño delay para asegurar que el token existe
     setTimeout(loadSettingsFromBackend, 1000);
+    
+    // Re-load settings when token changes (login/logout/store switch)
+    const handleStorageChange = (e) => {
+      if (e.key === 'token') {
+        if (e.newValue) {
+          setTimeout(loadSettingsFromBackend, 500);
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, [API]);
 
   // ========== TICKET DESIGN ==========
