@@ -889,6 +889,14 @@ export default function Returns() {
       balanceReason += `${discountDays} día(s) descontado(s): -€${discountApplied.toFixed(2)}`;
     }
     
+    // PROTECCIÓN CRÍTICA para alquileres pendientes:
+    // Si el cliente nunca pagó, el balance NUNCA puede ser negativo.
+    // Un balance negativo significaría que la tienda le debe dinero al cliente,
+    // lo cual es imposible si el cliente no pagó nada.
+    if (isFullyPendingRental) {
+      balance = Math.max(0, balance);
+    }
+    
     // NUEVO: Considerar el depósito/fianza a devolver
     const depositToReturn = rental.deposit || 0;
     
