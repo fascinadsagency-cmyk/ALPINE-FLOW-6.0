@@ -516,8 +516,11 @@ async def _activate_subscription(db, store_id, plan_type, subscription, session_
             plan_data = config.get("plans", {}).get(plan_type, {})
             amount = plan_data.get("base_price", 0)
 
-    await db.payments.insert_one(
-        {
+    # Use update_one with upsert to prevent race-condition duplicates
+    payment_key = {"store_id": store_id, "stripe_subscription_id": sub_id, "type": "subscription"}
+    await db.payments.update_one(
+        payment_key,
+        {"$setOnInsert": {
             "id": str(uuid.uuid4()),
             "store_id": store_id,
             "date": datetime.now(timezone.utc).isoformat(),
@@ -531,9 +534,11 @@ async def _activate_subscription(db, store_id, plan_type, subscription, session_
             "invoice_number": invoice_number,
             "stripe_invoice_id": stripe_invoice_id,
             "stripe_subscription_id": sub_id,
+            "session_id": session_id,
             "type": "subscription",
             "created_at": datetime.now(timezone.utc).isoformat(),
-        }
+        }},
+        upsert=True
     )
 
 
