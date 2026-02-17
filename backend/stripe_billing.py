@@ -7,7 +7,7 @@ Uses native Stripe SDK with live keys (NOT emergentintegrations proxy).
 import stripe
 import os
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import email_service
 
 logger = logging.getLogger("stripe_billing")
