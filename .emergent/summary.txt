@@ -1,46 +1,54 @@
 <analysis>**original_problem_statement:**
-El usuario está desarrollando un SaaS de gestión de alquileres. La tarea principal es solucionar varios errores críticos y de experiencia de usuario relacionados con la facturación, los pagos y la personalización de la marca.
+El usuario está desarrollando un SaaS de gestión de alquileres. La tarea principal es solucionar varios errores críticos y de experiencia de usuario en el flujo de alquileres, devoluciones y cobros.
 
-Las solicitudes del usuario incluyen:
-1.  **Error Crítico en la Factura PDF (más reciente):** La factura en formato PDF que se genera para los clientes no utiliza la personalización de marca (color, texto de pie de página) configurada por el superadministrador.
-2.  **Error Crítico de Flujo de Upgrade (Resuelto):** Al intentar mejorar un plan, al usuario se le mostraba el precio prorrateado correcto, pero al ir a la pasarela de pago de Stripe se le intentaba cobrar el importe total del nuevo plan de nuevo, en lugar de solo la diferencia.
-3.  **Error Crítico de Sincronización de Pagos (Resuelto):** Los pagos correspondientes a mejoras de plan no se reflejaban correctamente en Stripe, aunque sí aparecían en el panel de administración interno. Esto ocurría porque el sistema registraba pagos falsos basados en cálculos locales, incluso cuando Stripe no realizaba ningún cobro (debido a créditos o períodos de prueba).
-4.  **Error de Visualización de Pagos (Resuelto):** Las compras de nuevas suscripciones (realizadas desde la página de inicio) no aparecían en la sección de Pagos del panel del superadministrador.
-5.  **Error de UI en Botón de Upgrade (Resuelto):** La página de facturación mostraba la opción de mejorar al plan que el usuario ya tenía activo.
+Las solicitudes más recientes del usuario se centran en la funcionalidad Días a descontar en la página de devoluciones:
+1.  **Error Crítico de Lógica:** No se pueden descontar días en alquileres de 1 día, ya que el máximo de días a descontar está fijado en .
+2.  **Error Crítico de Cálculo:** El descuento por día se calcula de forma incorrecta () en lugar de utilizar las tarifas reales por día del producto.
+3.  **Error de UI/UX:** Al aplicar un descuento a un alquiler con un pago pendiente, la interfaz muestra el texto Crédito a devolver, lo cual es confuso. Debería indicar que la cantidad se resta del importe pendiente.
+4.  **Error de Lógica de Negocio:** El importe pendiente no se reduce correctamente cuando se aplica un descuento de días, lo que lleva a un cálculo de liquidación incorrecto.
 
 **PRODUCT REQUIREMENTS:**
-1.  **Facturas PDF Personalizadas:** La generación de facturas debe usar dinámicamente el color de marca, el nombre de la empresa y el texto de pie de página definidos en la configuración del superadministrador.
-2.  **Flujo de Upgrade Correcto:** Las mejoras de plan deben modificar la suscripción existente en Stripe () y cobrar únicamente la diferencia prorrateada (). No se debe crear una nueva sesión de Stripe Checkout.
-3.  **Consistencia de Datos de Pago:** El sistema local solo debe registrar un pago en la base de datos si Stripe confirma que se ha realizado un cobro (). El importe registrado debe ser el importe real cobrado por Stripe.
-4.  **Visibilidad Completa de Pagos:** El panel del superadministrador debe mostrar una lista completa y precisa de todos los pagos realizados en la plataforma, independientemente de si son nuevas suscripciones o mejoras.
-5.  **Interfaz de Usuario Coherente:** La UI de facturación debe deshabilitar la opción de cambiar al plan actual, mostrando claramente cuál es el plan activo del usuario.
+1.  **Cálculo de Descuento Correcto:** La función Días a descontar debe permitir descontar días incluso en alquileres de 1 día.
+2.  **Cálculo Basado en Tarifas:** El valor del descuento debe calcularse utilizando las tarifas de precios reales () para determinar el coste de los días restantes, no con una simple división.
+3.  **UI Clara para Pagos Pendientes:** Cuando un alquiler tiene un importe pendiente, el texto de la liquidación debe reflejar claramente que el descuento se aplica sobre la deuda (ej: Se descuenta del pendiente) y no generar un crédito.
+4.  **Consistencia Contable:** El importe pendiente de un alquiler debe reducirse correctamente al aplicar un descuento por días, y el resumen de la liquidación final debe reflejar el nuevo saldo.
 
 **User's preferred language**: Spanish
 
 **what currently exists?**
-La aplicación es un SaaS de gestión de alquileres con un backend en FastAPI y un frontend en React. La arquitectura del backend ha sido refactorizada a un formato modular con ,  y . La integración con Stripe es robusta y ahora gestiona correctamente las suscripciones, los upgrades con prorrateo (), los downgrades y las conversiones de prueba a pago. Existe un panel de superadministrador para gestionar tiendas y ver un historial completo de pagos. La generación de facturas en PDF está implementada pero con personalización limitada.
+La aplicación es un SaaS de gestión de alquileres con un backend en FastAPI y un frontend en React. La sesión actual ha estado enfocada en resolver errores críticos de contabilidad y flujo de usuario. Se han completado las siguientes tareas:
+*   Se solucionó un bug que impedía que las facturas PDF usaran la personalización de marca.
+*   Se corrigió un error contable grave donde los alquileres pendientes se guardaban con una deuda de 0€. Se implementó una validación de seguridad en el backend.
+*   Se solucionó un bug que bloqueaba la visualización del historial de devoluciones recientes.
+*   Se corrigió un error crítico que permitía devolver dinero por un método de pago distinto al original, bloqueando ahora esta opción para mantener la consistencia contable.
+*   Se mejoró el formato de impresión de tickets para que sea compatible con impresoras térmicas.
+*   Se refactorizó la UI moviendo la funcionalidad Días a descontar desde el modal de Cambios al panel principal de Devoluciones.
 
 **Last working item**:
-- **Last item agent was working:** El agente estaba solucionando el bug que impedía que las facturas en PDF utilizaran la personalización de marca (color, pie de página) definida por el superadministrador. El agente identificó que los valores estaban hardcodeados en la función  dentro de  y modificó el código para que obtuviera dinámicamente la configuración () de la base de datos y la aplicara al generar el PDF.
+- **Last item agent was working:** El agente estaba a punto de solucionar un conjunto de bugs críticos en la funcionalidad Días a descontar dentro de la página de Devoluciones (). El agente había identificado las causas de los 3 problemas reportados por el usuario (lógica de , texto de UI confuso y cálculo incorrecto del pendiente) y localizado el helper  para realizar los cálculos de tarifa correctamente.
 - **Status:** IN PROGRESS
 - **Agent Testing Done:** N
-- **Which testing method agent to use?** Manual testing. El agente debe ejecutar un comando  para descargar una factura en PDF después de haber configurado la personalización de marca. Luego, debe verificar que el archivo descargado contenga los colores y textos correctos.
-    
+- **Which testing method agent to use?** frontend testing agent. El agente deberá probar el flujo completo en la página de devoluciones, verificando que para un alquiler pendiente de 1 día:
+    1. El botón  de Días a descontar está habilitado.
+    2. Al pulsarlo, el cálculo del descuento usa las tarifas correctas.
+    3. La UI muestra que el descuento se aplica sobre el importe pendiente.
+    4. El importe pendiente final se reduce correctamente.
 - **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1: Verificar la corrección de la personalización de la factura PDF (P0)**
-    - **Descripción:** La factura PDF generada no aplica el  y el  configurados por el superadministrador, usando en su lugar valores fijos.
-    - **Attempted fixes:** Se modificó la función  en  para que busque la , obtenga los valores de personalización y los utilice al crear el PDF con la librería FPDF.
+- **Issue 1: La funcionalidad Días a descontar en la página de Devoluciones es incorrecta (P0)**
+    - **Descripción:** La función, recientemente movida a , tiene tres errores graves: no funciona para alquileres de 1 día, utiliza un texto confuso (Crédito) para alquileres pendientes y no actualiza el saldo pendiente correctamente, basando además su cálculo en una división simple en lugar de las tarifas reales.
+    - **Attempted fixes:** El agente diagnosticó el problema, identificando que la lógica  en  era incorrecta, y que los cálculos y textos de la UI no consideraban el caso de un .
     - **Next debug checklist:**
-        1.  Confirmar que existe una configuración de marca personalizada para el superadministrador en la colección .
-        2.  Obtener un  válido de un pago reciente.
-        3.  Usar  para descargar el PDF a través del endpoint .
-        4.  Confirmar que el PDF se ha generado correctamente y que visualmente (o mediante análisis de su contenido si es posible) aplica el color y el pie de página personalizados.
-    - **Why fix this issue and what will be achieved with the fix?** Proporciona una experiencia de marca profesional y coherente para los clientes del SaaS, permitiendo al administrador de la plataforma personalizar la apariencia de las facturas.
+        1.  Abrir .
+        2.  Modificar la lógica de  para que sea , permitiendo el descuento en alquileres de 1 día.
+        3.  Importar y utilizar  para calcular  basándose en las tarifas reales de los artículos y los días descontados.
+        4.  En la sección de  y en la UI, añadir una condición: si , el texto debe ser Se descuenta del pendiente y el cálculo del balance final debe restar el  del .
+        5.  Asegurar que el estado se actualiza y la UI refleja el nuevo importe pendiente en tiempo real.
+    - **Why fix this issue and what will be achieved with the fix?** Es un error crítico de lógica de negocio y contabilidad. Arreglarlo asegurará que los descuentos se apliquen correctamente, evitando descuadres de caja y confusión para el personal de la tienda.
     - **Status:** IN PROGRESS
     - **Is recurring issue?** N
-    - **Should Test frontend/backend/both after fix?** Backend.
+    - **Should Test frontend/backend/both after fix?** Frontend (principalmente) y Backend (para la liquidación final).
     - **Blocked on other issue:** No.
 
 **In progress Task List**:
@@ -51,11 +59,13 @@ None.
     - **Pop-up de Intento de Salida (P2):** Diseñar e implementar un pop-up que aparece cuando el usuario intenta abandonar el sitio para retenerlo.
 
 **Completed work in this session**
-- **Solución del Flujo de Upgrade Crítico:** Se reescribió la lógica en  y  para asegurar que todas las mejoras de plan utilicen un único endpoint () que a su vez llama a , eliminando el error que creaba un Checkout con el precio completo.
-- **Solución del Error de Pago Fantasma:** Se corrigió un bug crítico en  donde se registraban pagos en la base de datos local aunque Stripe no hubiera cobrado nada (por créditos o periodos de prueba). Ahora, solo se crea un registro de pago si  es mayor que cero.
-- **Solución de Cobro en Upgrades desde Trial:** Se añadió  a la llamada de  para forzar a Stripe a finalizar el período de prueba y cobrar inmediatamente cuando un usuario en trial decide hacer un upgrade.
-- **Creación de Endpoint para Pagos de Admin:** Se creó el endpoint  en  que faltaba, permitiendo que la pestaña Pagos del panel de administración finalmente mostrara todos los pagos registrados.
-- **Solución de Botón de Upgrade Redundante:** Se corrigió un error de fusión de estado en  que causaba que se mostrara la opción de Upgrade para el plan actual del usuario.
+- **Refactor de UI: Días a descontar movido a Devoluciones:** Se eliminó la funcionalidad del modal de cambios en  y se implementó en el panel izquierdo de .
+- **Formato de Ticket para Impresora Térmica:** Se modificó el CSS de impresión (, ) para usar un diseño fluido (, ) compatible con distintos anchos de papel de ticket.
+- **Corrección Crítica de Método de Devolución:** Se bloqueó la posibilidad de cambiar el método de pago durante una devolución o abono, forzando a que coincida con el método de pago original del alquiler para evitar descuadres contables. La corrección se aplicó en  y en el backend .
+- **Verificación de Arreglo de Pago Pendiente:** Se confirmó que la validación del backend protege contra la creación de alquileres pendientes con deuda cero, incluso si el frontend (por caché) envía datos incorrectos.
+- **Corrección de Historial de Devoluciones:** Se solucionó un crash en el endpoint  causado por la falta de un import () en .
+- **Corrección Crítica de Contabilidad en Pagos Pendientes:** Se arregló un bug grave donde marcar un alquiler como PENDIENTE lo guardaba con . Se añadió una validación robusta en el backend () y se mejoró la lógica en el frontend ().
+- **Personalización de Facturas PDF:** Se verificó y completó la tarea de asegurar que las facturas PDF usen el color de marca y el pie de página configurados por el superadministrador.
 
 **Earlier issues found/mentioned but not fixed**
 None.
@@ -64,75 +74,70 @@ None.
 None.
 
 **Code Architecture**
-
+timedelta
 
 **Key Technical Concepts**
-- **FPDF PDF Generation:** Uso de la librería  en Python para crear dinámicamente facturas, ahora con datos de personalización.
-- **Stripe Data Integrity:** La lógica de negocio ahora depende del  de Stripe como única fuente de verdad para registrar pagos, evitando inconsistencias.
-- **Stripe Subscription Modification:** Uso avanzado de  con parámetros como , , y  para manejar todos los escenarios de upgrade.
-- **FastAPI Backend Development:** Creación de endpoints complejos con agregaciones de MongoDB (e.g., , ) para el panel de administración.
-- **React State Management:** Depuración de problemas complejos de estado derivados de la fusión de múltiples llamadas a la API.
+- **Refactorización de UI/Lógica:** Mover una funcionalidad compleja () entre dos componentes grandes ( -> ), incluyendo su estado y lógica de cálculo.
+- **CSS para Impresión ():** Adaptar estilos para un formato específico (ticket térmico) y asegurar la compatibilidad entre impresoras usando .
+- **Validación Backend Defensiva:** Implementar reglas de negocio en el servidor () como última línea de defensa contra datos inconsistentes enviados por el cliente.
+- **Gestión de Estado Complejo en React:** Manejar múltiples estados interdependientes en componentes grandes para calcular precios, descuentos y liquidaciones.
 
 **key DB schema**
-- **billing_config:**  (Leído ahora para la personalización de facturas PDF).
-- **payments:** Se corrigió un índice único conflictivo. El índice correcto para evitar duplicados en los upgrades es .
-- **stores:** .
+- **rentals:** . La lógica de negocio alrededor de estos campos ha sido el foco principal de las correcciones.
 
 **All files of reference**
-- : Contiene la lógica central para upgrades, pagos y la generación de facturas PDF.
-- : Contiene el endpoint para el historial de pagos del superadministrador.
-- : Componente de React que gestiona la interfaz de facturación y los cambios de plan.
-- : Componente de React para el panel del superadministrador.
-- : Define los modelos de datos Pydantic, incluyendo .
+- : **Archivo principal para el trabajo actual.** Contiene la lógica rota de Días a descontar.
+- : Contiene la lógica de negocio para calcular precios por día, necesaria para el fix.
+- : Archivo del que se eliminó la funcionalidad.
+- : Lógica de backend que podría necesitar revisión si la liquidación del pago pendiente se maneja en el servidor.
 
 **Areas that need refactoring**:
-No hay áreas que necesiten una refactorización urgente. La deuda técnica más significativa del backend ya fue resuelta.
+- Los archivos  y  son extremadamente grandes y complejos. Contienen múltiples modales y una lógica de estado muy densa, lo que dificulta su mantenimiento. Se beneficiarían de una descomposición en componentes más pequeños y hooks personalizados.
 
 **key api endpoints**
-- : Endpoint unificado para manejar todos los tipos de cambio de plan (trial, upgrade, downgrade) usando .
-- : **NUEVO**. Devuelve un historial completo de pagos y estadísticas para el panel del superadministrador.
-- : **MODIFICADO**. Endpoint que genera la factura en PDF, ahora con la personalización de marca aplicada.
-- : Endpoint para que el superadministrador guarde su configuración de marca.
+- : Endpoint principal para procesar devoluciones. Su lógica frontend asociada en  es donde reside el bug actual.
+- : Endpoint para crear alquileres, ahora con una validación robusta para el estado .
 
 **Critical Info for New Agent**
-- **Prioridad Inmediata:** La tarea pendiente es **probar** el arreglo de la personalización de la factura PDF. El código ya está escrito en , pero necesita ser verificado descargando un PDF y confirmando que aplica el  y el  personalizados.
-- **Sensibilidad del Flujo de Pago:** El flujo de upgrade ha sido motivo de varios errores críticos. Cualquier modificación futura en  o en la lógica de pago debe ser probada exhaustivamente, considerando todos los casos: usuarios en trial, usuarios con suscripciones activas, y la diferencia entre un cobro real de Stripe y un prorrateo de 0€.
-- **Fuente de Verdad de Pagos:** Es crucial recordar que el importe real cobrado por Stripe () es la única fuente de verdad. No se debe volver a introducir lógica que registre pagos basados en cálculos locales.
+- **Prioridad Inmediata:** La única tarea pendiente es arreglar la funcionalidad Días a descontar en la página de Devoluciones ().
+- **Detalles del Bug:** El arreglo debe abordar cuatro puntos: habilitar el descuento para alquileres de 1 día, usar  para un cálculo de precio exacto, cambiar el texto Crédito por uno más adecuado para deudas pendientes, y asegurar que el  se reduce correctamente en el cálculo de la liquidación.
+- **Complejidad del Código:** Los archivos del frontend son muy grandes. Procede con cautela, leyendo el código circundante para entender el flujo de estado antes de aplicar cambios. Cualquier modificación en los cálculos de precios es extremadamente sensible.
 
 **documents and test reports created in this job**
--  (Actualizado con los últimos requisitos y trabajos completados).
+- 
+- 
+-  (actualizado)
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** La factura PDF no está usando la estética configurada desde el super admin. **(PENDING - Current task)**
-2.  **User:** ¡Gracias! Me alegra que eso haya encajado bien.
-3.  **Agent:** Pregunta por la siguiente tarea.
-4.  **User:** ¡Súper lo de no cobrar porque está en trial aún! ¡Si señor! ¡Bien hecho!
-5.  **Agent:** Confirma que el arreglo de pago fantasma funciona y la coherencia es total.
-6.  **User:** ERROR CRÍTICO REPETITIVO: Un upgrade se hizo, aparece en el panel de admin, pero el pago no está en Stripe. **(RESOLVED)**
-7.  **User:** Cuando haces el upgrade, te dice el precio proporcional pero en el checkout de Stripe te pide el importe total de nuevo. **(RESOLVED)**
-8.  **User:** La compra que hice desde la home no aparece en el panel del admin. **(RESOLVED)**
-9.  **User:** El último pago no aparece en los pagos de Stripe. **(RESOLVED)**
-10. **User:** Desde /facturacion sigue saliendo el upgrade disponible del plan actual. No es correcto. **(RESOLVED)**
+1.  **User:** **(CURRENT TASK)** Reporta los 3 errores en Días a descontar: no funciona para 1 día, Crédito es confuso para pendientes y el pendiente no se descuenta. Pide usar tarifas reales.
+2.  **User:** Confirma que el arreglo anterior (ticket de impresora) es correcto.
+3.  **User:** Solicita mover la funcionalidad Días a descontar desde Alquileres Activos a Devoluciones.
+4.  **User:** Aclara que el formato del ticket de impresión debe ser compatible con todo tipo de impresoras de tickets.
+5.  **User:** Reporta que la previsualización de impresión del ticket es incorrecta (formato A4) y proporciona especificaciones CSS exactas.
+6.  **User:** Confirma que el arreglo del bug de pago pendiente funciona.
+7.  **User:** Reporta un error crítico: las devoluciones de dinero deben usar el mismo método de pago original.
+8.  **User:** Aclara el comportamiento esperado para devoluciones de alquileres pendientes.
+9.  **User:** Reporta que el bug de pago pendiente persiste, mostrando una captura con la UI antigua (problema de caché).
+10. **User:** Reporta que el historial de devoluciones recientes ha dejado de funcionar.
 
 **Project Health Check:**
-- **Broken:** Ninguna funcionalidad principal. El único problema conocido está en proceso de ser verificado.
-- **Mocked:** N/A.
-- **Technical Debt:** **Baja**. La mayor parte de la deuda técnica crítica ha sido saldada en esta sesión.
+- **Broken:** La funcionalidad Días a descontar en la página de devoluciones.
+- **Mocked:** N/A
+- **Technical Debt:** **Alta** en el frontend, específicamente en los archivos  y  por su gran tamaño y complejidad.
 
 **3rd Party Integrations**
-- **Stripe Billing:** Integración profunda para suscripciones y pagos.
-- **Postmark:** Para emails transaccionales.
+- Stripe Billing
+- Postmark
 
 **Testing status**
-- **Testing agent used after significant changes:** YES. El agente de pruebas se utilizó con éxito para verificar los flujos de pago críticos.
-- **Troubleshoot agent used after agent stuck in loop:** NO.
-- **Test files created:** None.
+- **Testing agent used after significant changes:** YES. Se usó el agente de pruebas con éxito para validar los flujos críticos de contabilidad.
+- **Troubleshoot agent used after agent stuck in loop:** NO
+- **Test files created:** El agente de pruebas creó tests, pero no hay archivos de test manuales persistentes.
 - **Known regressions:** None.
 
 **Credentials to test flow:**
 - **Super Admin:**  (password: )
 - **Regular Admin:**  (password: )
-- **Stripe Test Card:** , fecha futura, CVC .
 
 **What agent forgot to execute**
-El agente no olvidó nada. Estaba en medio del paso de verificación de su última corrección (la personalización del PDF) cuando la sesión terminó. La siguiente acción lógica es completar esa verificación.</analysis>
+El agente estaba en el proceso de análisis y planificación para corregir el último bug reportado por el usuario (Días a descontar) y no había comenzado la implementación del código. La siguiente acción es ejecutar el plan de corrección en .</analysis>

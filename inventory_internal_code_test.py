@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Dict, Any, Optional
 
 class InventoryInternalCodeTester:
-    def __init__(self, base_url: str = "https://stripe-payments-dev.preview.emergentagent.com"):
+    def __init__(self, base_url: str = "https://pending-settlement.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.token = None

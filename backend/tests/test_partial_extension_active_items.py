@@ -24,7 +24,7 @@ import os
 from datetime import datetime, timedelta
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://stripe-payments-dev.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://pending-settlement.preview.emergentagent.com')
 
 # Test credentials
 ADMIN_CREDENTIALS = {"username": "admin@test.com", "password": "admin123"}

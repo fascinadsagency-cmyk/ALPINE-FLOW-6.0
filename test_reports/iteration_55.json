@@ -124,7 +124,7 @@
   "main_agent_can_self_test": false,
   "context_for_next_testing_agent": "Stripe Billing module fully tested. All subscription endpoints work. Store admin@test.com has plan_type=enterprise but no stripe_subscription_id, so upgrade/cancel return expected 'No active subscription' error. This is correct behavior per agent context. Checkout endpoint validates plan limits and returns Stripe checkout URL. Frontend shows prices with 21% IVA breakdown correctly.",
   "test_environment": {
-    "api_url": "https://stripe-payments-dev.preview.emergentagent.com",
+    "api_url": "https://pending-settlement.preview.emergentagent.com",
     "test_date": "2026-01-17"
   }
 }

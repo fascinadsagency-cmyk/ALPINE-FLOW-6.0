@@ -91,6 +91,6 @@
   "test_environment": {
     "server_time": "~09:20 UTC",
     "test_date": "2026-02-16",
-    "api_url": "https://stripe-payments-dev.preview.emergentagent.com"
+    "api_url": "https://pending-settlement.preview.emergentagent.com"
   }
 }

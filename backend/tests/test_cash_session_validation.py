@@ -18,7 +18,7 @@ import requests
 import os
 from datetime import datetime
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://stripe-payments-dev.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://pending-settlement.preview.emergentagent.com')
 
 class TestCashSessionValidation:
     """Tests for cash session validation on financial operations"""
