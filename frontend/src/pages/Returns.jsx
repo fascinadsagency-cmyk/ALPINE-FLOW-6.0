@@ -3032,28 +3032,35 @@ export default function Returns() {
                 <div className="space-y-2">
                   <Label className="shrink-0">Método de {changeTotalDelta > 0 ? 'cobro' : 'abono'}:</Label>
                   
-                  {/* If positive (cobro), allow choice. If negative (abono), lock to original */}
+                  {/* LOCKED: Siempre al método de pago original para evitar descuadres */}
                   {changeTotalDelta > 0 ? (
-                    <div className="flex gap-2">
-                      <Button
-                        variant={changePaymentMethod === "cash" ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => setChangePaymentMethod("cash")}
-                        className="gap-1"
-                      >
-                        <Banknote className="h-4 w-4" />
-                        Efectivo
-                      </Button>
-                      <Button
-                        variant={changePaymentMethod === "card" ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => setChangePaymentMethod("card")}
-                        className="gap-1"
-                      >
-                        <CreditCard className="h-4 w-4" />
-                        Tarjeta
-                      </Button>
-                    </div>
+                    <>
+                      <div className="h-10 px-3 flex items-center justify-between rounded-md border border-slate-300 bg-slate-100 cursor-not-allowed max-w-xs">
+                        <div className="flex items-center gap-2">
+                          {(changeRental?.payment_method || 'cash') === 'pending' ? (
+                            <>
+                              <Clock className="h-4 w-4 text-amber-600" />
+                              <span className="font-medium text-slate-700">Pendiente (se añade a deuda)</span>
+                            </>
+                          ) : (changeRental?.payment_method || 'cash') === 'card' ? (
+                            <>
+                              <CreditCard className="h-4 w-4 text-blue-600" />
+                              <span className="font-medium text-slate-700">Tarjeta</span>
+                            </>
+                          ) : (
+                            <>
+                              <Banknote className="h-4 w-4 text-emerald-600" />
+                              <span className="font-medium text-slate-700">Efectivo</span>
+                            </>
+                          )}
+                        </div>
+                        <Lock className="h-4 w-4 text-slate-400" />
+                      </div>
+                      <p className="text-xs text-amber-600 flex items-center gap-1">
+                        <AlertCircle className="h-3 w-3 flex-shrink-0" />
+                        <span>El cobro se realiza por el mismo método de pago original.</span>
+                      </p>
+                    </>
                   ) : (
                     /* LOCKED for refunds/abonos */
                     <>
