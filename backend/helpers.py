@@ -568,3 +568,21 @@ class FinancialCalculatorService:
         }
 
 financial_service = FinancialCalculatorService()
+
+# ==================== PLATFORM FISCAL DATA ====================
+
+PLATFORM_FISCAL_DATA_DEFAULT = {
+    "company_name": "AlpineFlow Software S.L.",
+    "cif": "B12345678",
+    "address": "Calle Tecnología 123, 28001 Madrid, España",
+    "email": "facturacion@alpineflow.es",
+    "phone": "+34 900 123 456"
+}
+
+async def get_platform_fiscal_data():
+    """Get platform fiscal data from DB, falling back to defaults."""
+    data = await db.platform_config.find_one({"_id": "fiscal_data"})
+    if data:
+        return {k: v for k, v in data.items() if k != "_id"}
+    return PLATFORM_FISCAL_DATA_DEFAULT
+
