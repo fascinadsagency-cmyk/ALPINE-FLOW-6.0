@@ -734,7 +734,6 @@ async def upgrade_plan(
             }],
             proration_behavior="always_invoice",
             payment_behavior="pending_if_incomplete",
-            metadata={"store_id": str(current_user.store_id), "plan_type": new_plan_type},
         )
         
         # Check the latest invoice status
