@@ -83,14 +83,32 @@ async def create_item(item: ItemCreate, current_user: CurrentUser = Depends(get_
         raise HTTPException(status_code=400, detail="El código de barras es obligatorio para artículos con trazabilidad")
     
     # Check for duplicate internal_code (primary identifier)
-    existing_internal = await db.items.find_one({**current_user.get_store_filter(), **{"internal_code": item.internal_code}})
+    # IMPORTANT: Exclude soft-deleted items (deleted_at != null).
+    # If the duplicate is a ghost/soft-deleted item, purge it and allow re-creation.
+    existing_internal = await db.items.find_one({
+        **current_user.get_store_filter(),
+        "internal_code": item.internal_code
+    })
     if existing_internal:
-        raise HTTPException(status_code=400, detail=f"Ya existe un artículo con código interno '{item.internal_code}'")
+        is_soft_deleted = existing_internal.get("deleted_at") is not None
+        if is_soft_deleted:
+            # Ghost item — remove permanently so the new item can be created cleanly
+            await db.items.delete_one({"id": existing_internal["id"]})
+        else:
+            raise HTTPException(status_code=400, detail=f"Ya existe un artículo con código interno '{item.internal_code}'")
     
     # Check for duplicate barcode
-    existing_barcode = await db.items.find_one({**current_user.get_store_filter(), **{"barcode": item.barcode}})
+    existing_barcode = await db.items.find_one({
+        **current_user.get_store_filter(),
+        "barcode": item.barcode
+    })
     if existing_barcode:
-        raise HTTPException(status_code=400, detail=f"Ya existe un artículo con código '{item.barcode}'")
+        is_soft_deleted = existing_barcode.get("deleted_at") is not None
+        if is_soft_deleted:
+            # Ghost item — remove permanently so the barcode can be reused
+            await db.items.delete_one({"id": existing_barcode["id"]})
+        else:
+            raise HTTPException(status_code=400, detail=f"Ya existe un artículo con código '{item.barcode}'")
     
     item_id = str(uuid.uuid4())
     
