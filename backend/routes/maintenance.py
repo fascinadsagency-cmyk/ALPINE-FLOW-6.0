@@ -228,12 +228,12 @@ async def update_external_repair(repair_id: str, repair: ExternalRepairCreate, c
 
 @router.post("/external-repairs/{repair_id}/complete")
 async def complete_external_repair(repair_id: str, current_user: CurrentUser = Depends(get_current_user)):
-    repair = await db.external_repairs.find_one({"id": repair_id}, {"_id": 0})
+    repair = await db.external_repairs.find_one({**current_user.get_store_filter(), "id": repair_id}, {"_id": 0})
     if not repair:
         raise HTTPException(status_code=404, detail="Repair not found")
     
     await db.external_repairs.update_one(
-        {"id": repair_id},
+        {**current_user.get_store_filter(), "id": repair_id},
         {"$set": {"status": "completed", "completed_at": datetime.now(timezone.utc).isoformat()}}
     )
     
