@@ -39,7 +39,7 @@ class TestBillingDataEndpoint:
             "password": ADMIN_PASSWORD
         })
         if resp.status_code == 200:
-            self.token = resp.json().get("token")
+            self.token = resp.json().get("access_token")
             self.session.headers.update({"Authorization": f"Bearer {self.token}"})
         else:
             pytest.skip(f"Could not login as admin: {resp.status_code}")
@@ -87,7 +87,7 @@ class TestPaymentHistory:
             "password": ADMIN_PASSWORD
         })
         if resp.status_code == 200:
-            self.token = resp.json().get("token")
+            self.token = resp.json().get("access_token")
             self.session.headers.update({"Authorization": f"Bearer {self.token}"})
         else:
             pytest.skip(f"Could not login as admin: {resp.status_code}")
@@ -136,7 +136,7 @@ class TestPlanChangeCalculation:
             "password": ADMIN_PASSWORD
         })
         if resp.status_code == 200:
-            self.token = resp.json().get("token")
+            self.token = resp.json().get("access_token")
             self.session.headers.update({"Authorization": f"Bearer {self.token}"})
         else:
             pytest.skip(f"Could not login as admin: {resp.status_code}")
@@ -181,7 +181,7 @@ class TestTrialUserUpgrade:
             "password": TRIAL_PASSWORD
         })
         if resp.status_code == 200:
-            self.token = resp.json().get("token")
+            self.token = resp.json().get("access_token")
             self.session.headers.update({"Authorization": f"Bearer {self.token}"})
         else:
             pytest.skip(f"Could not login as trial user: {resp.status_code}")
@@ -227,7 +227,7 @@ class TestSubscriptionCheckout:
             "password": TRIAL_PASSWORD
         })
         if resp.status_code == 200:
-            self.token = resp.json().get("token")
+            self.token = resp.json().get("access_token")
             self.session.headers.update({"Authorization": f"Bearer {self.token}"})
         else:
             pytest.skip(f"Could not login as trial user: {resp.status_code}")
@@ -263,7 +263,7 @@ class TestSubscriptionVerify:
             "password": TRIAL_PASSWORD
         })
         if resp.status_code == 200:
-            self.token = resp.json().get("token")
+            self.token = resp.json().get("access_token")
             self.session.headers.update({"Authorization": f"Bearer {self.token}"})
         else:
             pytest.skip(f"Could not login as trial user: {resp.status_code}")
@@ -294,7 +294,7 @@ class TestPaidUserUpgrade:
             "password": ADMIN_PASSWORD
         })
         if resp.status_code == 200:
-            self.token = resp.json().get("token")
+            self.token = resp.json().get("access_token")
             self.session.headers.update({"Authorization": f"Bearer {self.token}"})
         else:
             pytest.skip(f"Could not login as admin: {resp.status_code}")
@@ -348,7 +348,7 @@ class TestPlanUpgradeEndpoint:
             "password": TRIAL_PASSWORD
         })
         if resp.status_code == 200:
-            self.token = resp.json().get("token")
+            self.token = resp.json().get("access_token")
             self.session.headers.update({"Authorization": f"Bearer {self.token}"})
         else:
             pytest.skip(f"Could not login as trial user: {resp.status_code}")
