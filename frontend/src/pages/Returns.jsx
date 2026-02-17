@@ -805,9 +805,9 @@ export default function Returns() {
     const pricePaid = calculateTariffPrice(allItemTypes, daysPaid, storePacks, storeTariffs);
     const priceForDaysUsed = calculateTariffPrice(allItemTypes, daysUsed, storePacks, storeTariffs);
     
-    // Si no hay tarifas configuradas, fallback al paid_amount
-    const effectivePricePaid = pricePaid > 0 ? pricePaid : (rental.paid_amount || rental.total_amount);
-    const effectivePriceUsed = pricePaid > 0 ? priceForDaysUsed : (rental.paid_amount || rental.total_amount) * daysUsed / daysPaid;
+    // Si no hay tarifas configuradas, fallback al total_amount
+    const effectivePricePaid = pricePaid > 0 ? pricePaid : rental.total_amount;
+    const effectivePriceUsed = pricePaid > 0 ? priceForDaysUsed : rental.total_amount * daysUsed / daysPaid;
     
     // Precio por día (para mostrar, aproximado)
     const pricePerDay = effectivePricePaid / daysPaid;
@@ -820,32 +820,57 @@ export default function Returns() {
     // Servicio usado basado en tarifa real para días usados
     let serviceUsed = effectivePriceUsed * returnRatio;
     
-    // Total pagado proporcionalmente
-    const totalPaidForItems = (rental.paid_amount || effectivePricePaid) * returnRatio;
+    // Total pagado REAL (lo que el cliente realmente pagó, no el precio calculado)
+    const actualPaidAmount = rental.paid_amount || 0;
+    const totalPaidForItems = actualPaidAmount * returnRatio;
     
-    // Ajustar por devolución anticipada vs tardía usando tarifas reales
+    // Detectar alquiler completamente pendiente: cliente NO ha pagado nada
+    // (paid_amount = 0 y tiene deuda pendiente)
+    const isFullyPendingRental = actualPaidAmount === 0 && (rental.pending_amount || 0) > 0;
+    
+    // Ajustar balance según si el alquiler está pagado o pendiente
     let balance = 0;
     let balanceReason = "";
     
-    if (daysUsed < daysPaid) {
-      // DEVOLUCIÓN ANTICIPADA - Diferencia real entre precio pagado y precio por días usados
-      const refundAmount = (effectivePricePaid - effectivePriceUsed) * returnRatio;
-      balance = -refundAmount; // Negativo = hay que devolver
-      balanceReason = `Devolución anticipada (${daysPaid - daysUsed} días no usados)`;
-    } else if (daysUsed > daysPaid) {
-      // DEVOLUCIÓN TARDÍA - Diferencia real entre precio por días usados y precio pagado
-      const chargeAmount = (effectivePriceUsed - effectivePricePaid) * returnRatio;
-      balance = chargeAmount; // Positivo = cliente debe
-      balanceReason = `Devolución tardía (+${daysUsed - daysPaid} días extra)`;
+    if (isFullyPendingRental) {
+      // ALQUILER PENDIENTE (nunca pagó): solo cobrar por los días realmente usados
+      // NO hay devolución posible porque no se pagó nada
+      // El balance siempre es >= 0 (deuda) y nunca genera salida de caja
+      if (daysUsed > daysPaid) {
+        // Devolución tardía: cobra por todos los días usados (incluyendo extra)
+        balance = effectivePriceUsed * returnRatio;
+        balanceReason = `Devolución tardía (+${daysUsed - daysPaid} días extra) - cobro por ${daysUsed} días usados`;
+      } else {
+        // En fecha o anticipada: cobra solo por días usados (no por los contratados)
+        balance = effectivePriceUsed * returnRatio;
+        if (daysUsed < daysPaid) {
+          balanceReason = `Cobro por días usados (${daysUsed} de ${daysPaid} contratados)`;
+        } else {
+          balanceReason = `Cobro por días usados (${daysUsed} días)`;
+        }
+      }
     } else {
-      balanceReason = "Devolución en fecha";
-    }
-    
-    // Añadir el pending_amount del rental si existe (saldos anteriores no pagados)
-    if (rental.pending_amount > 0) {
-      balance += rental.pending_amount * returnRatio;
-      if (balanceReason) balanceReason += " + ";
-      balanceReason += `Saldo pendiente anterior`;
+      // ALQUILER PAGADO (total o parcialmente): lógica normal de devolución anticipada/tardía
+      if (daysUsed < daysPaid) {
+        // DEVOLUCIÓN ANTICIPADA - Diferencia real entre precio pagado y precio por días usados
+        const refundAmount = (effectivePricePaid - effectivePriceUsed) * returnRatio;
+        balance = -refundAmount; // Negativo = hay que devolver
+        balanceReason = `Devolución anticipada (${daysPaid - daysUsed} días no usados)`;
+      } else if (daysUsed > daysPaid) {
+        // DEVOLUCIÓN TARDÍA - Diferencia real entre precio por días usados y precio pagado
+        const chargeAmount = (effectivePriceUsed - effectivePricePaid) * returnRatio;
+        balance = chargeAmount; // Positivo = cliente debe
+        balanceReason = `Devolución tardía (+${daysUsed - daysPaid} días extra)`;
+      } else {
+        balanceReason = "Devolución en fecha";
+      }
+      
+      // Añadir el pending_amount si existe (para alquileres parcialmente pagados)
+      if (rental.pending_amount > 0) {
+        balance += rental.pending_amount * returnRatio;
+        if (balanceReason) balanceReason += " + ";
+        balanceReason += `Saldo pendiente anterior`;
+      }
     }
     
     // Aplicar crédito pendiente por días descontados (pending_refund = dinero que se debe AL cliente)
