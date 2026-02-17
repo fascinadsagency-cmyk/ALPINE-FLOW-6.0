@@ -2528,7 +2528,12 @@ export default function Returns() {
                 <Label>Método de devolución</Label>
                 <div className="mt-1 h-11 px-3 flex items-center justify-between rounded-md border border-slate-300 bg-slate-100 cursor-not-allowed">
                   <div className="flex items-center gap-2">
-                    {refundMethod === 'cash' ? (
+                    {refundMethod === 'pending' ? (
+                      <>
+                        <Clock className="h-4 w-4 text-amber-600" />
+                        <span className="font-medium text-slate-700">Pendiente (se cancela deuda)</span>
+                      </>
+                    ) : refundMethod === 'cash' ? (
                       <>
                         <Banknote className="h-4 w-4 text-emerald-600" />
                         <span className="font-medium text-slate-700">Efectivo</span>
