@@ -974,9 +974,23 @@ async def create_item_type(item_type: ItemTypeCreate, current_user: CurrentUser 
     normalized_value = item_type.value.strip()
     
     # Multi-tenant: Check existing within same store
-    existing = await db.item_types.find_one({**current_user.get_store_filter(), "value": normalized_value})
+    # IMPORTANT: Exclude soft-deleted types (deleted_at != null) from the uniqueness check.
+    # A user must be able to re-create a type with the same name after deleting it.
+    existing = await db.item_types.find_one({
+        **current_user.get_store_filter(),
+        "value": normalized_value,
+        "deleted_at": {"$exists": False}  # Ignore soft-deleted types
+    })
     if existing:
         raise HTTPException(status_code=400, detail="Este tipo ya existe")
+    
+    # If there's a soft-deleted type with the same value, clean it up first
+    # (avoids ghost duplicates in the collection)
+    await db.item_types.delete_many({
+        **current_user.get_store_filter(),
+        "value": normalized_value,
+        "deleted_at": {"$exists": True}
+    })
     
     type_id = str(uuid.uuid4())
     doc = {
