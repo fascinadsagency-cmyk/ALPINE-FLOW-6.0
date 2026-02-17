@@ -5730,6 +5730,15 @@ async def quick_return(rental_id: str, current_user: CurrentUser = Depends(get_c
     if rental["status"] == "returned":
         raise HTTPException(status_code=400, detail="Rental already fully returned")
     
+    # CRITICAL: Require open cash session for ALL returns
+    date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    active_session = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date, "status": "open"}})
+    if not active_session:
+        raise HTTPException(
+            status_code=400,
+            detail="No hay sesión de caja activa. Abre la caja primero desde 'Gestión de Caja'."
+        )
+    
     # Mark all items as returned
     for item in rental["items"]:
         if item.get("returned"):
