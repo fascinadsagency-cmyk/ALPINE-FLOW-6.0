@@ -130,22 +130,25 @@ export default function Billing() {
     setProcessingUpgrade(true);
     try {
       const token = localStorage.getItem("token");
-      
-      // Check if store has active subscription
-      const store = planStatus;
-      const hasSubscription = store?.stripe_subscription_id || store?.has_subscription;
+      const hasSubscription = planStatus?.stripe_subscription_id || planStatus?.has_subscription;
       
       if (hasSubscription) {
-        // Upgrade via Stripe proration (automatic)
-        const res = await axios.post(`${API}/subscription/upgrade`, {
+        // Upgrade with prorated checkout — always redirect to Stripe
+        const res = await axios.post(`${API}/plan/upgrade`, {
           new_plan_type: selectedPlan,
+          origin_url: window.location.origin
         }, {
           headers: { Authorization: `Bearer ${token}` }
         });
         
-        toast.success(res.data.message || "Plan actualizado con prorrateo automático");
-        setShowChangePlanDialog(false);
-        fetchData();
+        if (res.data.requires_payment && res.data.checkout_url) {
+          window.location.href = res.data.checkout_url;
+        } else {
+          // No payment needed (e.g. downgrade with credit)
+          toast.success(res.data.message || "Plan actualizado");
+          setShowChangePlanDialog(false);
+          fetchData();
+        }
       } else {
         // No subscription yet — redirect to subscription checkout
         const res = await axios.post(`${API}/subscription/checkout`, {
