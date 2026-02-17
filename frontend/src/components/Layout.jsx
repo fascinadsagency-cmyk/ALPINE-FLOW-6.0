@@ -2,6 +2,7 @@ import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import OfflineIndicator from "@/components/OfflineIndicator";
 import TrialBanner from "@/components/TrialBanner";
 import PaywallOverlay from "@/components/PaywallOverlay";
@@ -24,7 +25,9 @@ import {
   Cog,
   HelpCircle,
   Headphones,
-  UserCircle
+  UserCircle,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
