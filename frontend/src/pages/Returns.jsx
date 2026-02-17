@@ -1831,6 +1831,63 @@ export default function Returns() {
                       </div>
                     </div>
                     
+                    {/* Días a descontar (No facturables) */}
+                    <div className="mt-4 p-3 rounded-lg bg-amber-500/10 border border-amber-200">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium text-amber-800">Días a descontar</p>
+                          <p className="text-xs text-amber-600">Cierre estación, enfermedad, etc.</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 w-7 p-0"
+                            onClick={() => {
+                              const newDiscount = Math.max(0, discountDays - 1);
+                              setDiscountDays(newDiscount);
+                              if (rental && rental.days > 0) {
+                                const pricePerDay = rental.total_amount / rental.days;
+                                setDiscountCredit(+(pricePerDay * newDiscount).toFixed(2));
+                              }
+                            }}
+                            disabled={discountDays <= 0}
+                          >
+                            <Minus className="h-3 w-3" />
+                          </Button>
+                          <span className="w-8 text-center font-bold text-lg">{discountDays}</span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 w-7 p-0"
+                            onClick={() => {
+                              const maxDays = (rental?.days || 1) - 1;
+                              const newDiscount = Math.min(maxDays, discountDays + 1);
+                              setDiscountDays(newDiscount);
+                              if (rental && rental.days > 0) {
+                                const pricePerDay = rental.total_amount / rental.days;
+                                setDiscountCredit(+(pricePerDay * newDiscount).toFixed(2));
+                              }
+                            }}
+                            disabled={discountDays >= (rental?.days || 1) - 1}
+                          >
+                            <Plus className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+                      {discountDays > 0 && (
+                        <div className="mt-2 pt-2 border-t border-amber-200 space-y-1">
+                          <div className="flex justify-between text-xs text-amber-800">
+                            <span>€{(rental.total_amount / rental.days).toFixed(2)}/día x {discountDays} día(s)</span>
+                            <span className="font-bold">Crédito: €{discountCredit.toFixed(2)}</span>
+                          </div>
+                          <p className="text-xs text-amber-600">
+                            Se aplicará en la liquidación de esta devolución.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                    
                     {/* Alerta de pago pendiente */}
                     {rental.pending_amount > 0 && (
                       <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-200 flex items-center gap-2">
