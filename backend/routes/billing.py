@@ -959,7 +959,7 @@ async def verify_subscription_checkout(
             if subscription:
                 if isinstance(subscription, str):
                     subscription = stripe.Subscription.retrieve(subscription)
-                await stripe_billing._activate_subscription(db, store_id, plan_type, subscription)
+                await stripe_billing._activate_subscription(db, store_id, plan_type, subscription, session_id=session_id)
         
         # Update transaction record
         await db.payment_transactions.update_one(
