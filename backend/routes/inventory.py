@@ -988,38 +988,33 @@ async def sync_item_types(current_user: CurrentUser = Depends(get_current_user))
 @router.post("/item-types", response_model=ItemTypeResponse)
 async def create_item_type(item_type: ItemTypeCreate, current_user: CurrentUser = Depends(get_current_user)):
     """Create a new custom item type"""
-    # Preserve original value (only trim whitespace)
     normalized_value = item_type.value.strip()
-    
-    # Multi-tenant: Check existing within same store
-    # IMPORTANT: Exclude soft-deleted types (deleted_at != null) from the uniqueness check.
-    # A user must be able to re-create a type with the same name after deleting it.
-    existing = await db.item_types.find_one({
-        **current_user.get_store_filter(),
+    store_filter = current_user.get_store_filter()
+
+    # Check ONLY active (non-soft-deleted) duplicates.
+    # A previously deleted type must NOT block re-creation.
+    existing_active = await db.item_types.find_one({
+        **store_filter,
         "value": normalized_value,
-        "deleted_at": {"$exists": False}  # Ignore soft-deleted types
+        "deleted_at": {"$exists": False}
     })
-    if existing:
+    if existing_active:
         raise HTTPException(status_code=400, detail="Este tipo ya existe")
-    
-    # If there's a soft-deleted type with the same value, clean it up first
-    # (avoids ghost duplicates in the collection)
-    await db.item_types.delete_many({
-        **current_user.get_store_filter(),
-        "value": normalized_value,
-        "deleted_at": {"$exists": True}
-    })
-    
+
+    # Purge ALL existing records with the same value (ghost or soft-deleted)
+    # before inserting the fresh one, to avoid duplicates.
+    await db.item_types.delete_many({**store_filter, "value": normalized_value})
+
     type_id = str(uuid.uuid4())
     doc = {
         "id": type_id,
-        "store_id": current_user.store_id,  # Multi-tenant: Add store_id
+        "store_id": current_user.store_id,
         "value": normalized_value,
         "label": item_type.label,
         "is_default": False,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
-    
+
     await db.item_types.insert_one(doc)
     return ItemTypeResponse(**doc)
 
