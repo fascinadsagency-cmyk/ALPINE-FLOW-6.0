@@ -853,6 +853,19 @@ export default function StoreManagement() {
                 <p className="text-xs text-muted-foreground">JPG o PNG. Max 2MB. Stripe recomienda fondos transparentes. Se sube automaticamente a Stripe.</p>
               </div>
 
+              {/* Invoice Prefix */}
+              <div className="space-y-2 max-w-md">
+                <Label>Prefijo de Factura (Stripe)</Label>
+                <Input
+                  value={fiscalData.invoice_prefix || ""}
+                  onChange={(e) => setFiscalData({ ...fiscalData, invoice_prefix: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) })}
+                  placeholder="Ej: ALF, SKF, SKIFLOW"
+                  maxLength={12}
+                  data-testid="invoice-prefix"
+                />
+                <p className="text-xs text-muted-foreground">Prefijo para la numeracion de facturas en Stripe (max 12 caracteres). Las facturas seran: PREFIJO-0001, PREFIJO-0002, etc.</p>
+              </div>
+
               {/* Invoice Footer */}
               <div className="space-y-2 max-w-2xl">
                 <Label>Pie de Pagina / Notas Legales</Label>
