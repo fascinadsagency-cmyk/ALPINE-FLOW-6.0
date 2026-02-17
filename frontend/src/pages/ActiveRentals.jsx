@@ -1271,16 +1271,15 @@ export default function ActiveRentals() {
 
     const itemsToSwap = changeItems.filter(i => i.isSwapping && i.swapNewItem);
     const hasDateChange = changeAdjustDate && changeDateDelta !== 0;
-    const hasDiscountDays = changeDiscountDays > 0;
 
-    if (itemsToSwap.length === 0 && !hasDateChange && !hasDiscountDays) {
+    if (itemsToSwap.length === 0 && !hasDateChange) {
       toast.error("No hay cambios que procesar");
       return;
     }
 
     // Check if any operation involves money
     const hasSwapWithDelta = itemsToSwap.some(i => (i.swapDelta || 0) !== 0);
-    if (hasSwapWithDelta || hasDateChange || hasDiscountDays) {
+    if (hasSwapWithDelta || hasDateChange) {
       const cashOk = await requireCashSession();
       if (!cashOk) return;
     }
@@ -1300,22 +1299,19 @@ export default function ActiveRentals() {
         });
       }
 
-      // Process date adjustment if active and has delta OR has discount days
-      if (hasDateChange || hasDiscountDays) {
-        const chargableDays = changeNewTotalDays - changeDiscountDays;
-        
+      // Process date adjustment if active and has delta
+      if (hasDateChange) {
         // Calcular nuevo total usando tarifas/packs reales (SOLO items activos)
         const activeItems = (changeRental.items || []).filter(i => !i.returned);
         const itemTypes = activeItems.map(i => i.item_type);
         const activeItemsCost = activeItems.reduce((sum, i) => sum + (i.unit_price || 0), 0);
         
-        const tariffPrice = calculateTariffPriceLocal(itemTypes, chargableDays > 0 ? chargableDays : 0);
+        const tariffPrice = calculateTariffPriceLocal(itemTypes, changeNewTotalDays);
         const originalTariffPrice = calculateTariffPriceLocal(itemTypes, changeOriginalDays);
         
-        // Si hay tarifas configuradas, usar el precio de tarifa; si no, fallback a coste de items activos
         const newTotal = tariffPrice > 0 
           ? tariffPrice 
-          : activeItemsCost * chargableDays / changeOriginalDays;
+          : activeItemsCost * changeNewTotalDays / changeOriginalDays;
         
         const effectiveOriginal = originalTariffPrice > 0 
           ? originalTariffPrice 
@@ -1329,10 +1325,10 @@ export default function ActiveRentals() {
           new_total: newTotal,
           payment_method: changePaymentMethod,
           difference_amount: differenceAmount,
-          discount_days: changeDiscountDays,
-          refund_amount: changeRefundAmount,
-          chargable_days: chargableDays,
-          defer_refund: changeDiscountDays > 0 && changePaymentMethod === "pending"
+          discount_days: 0,
+          refund_amount: 0,
+          chargable_days: changeNewTotalDays,
+          defer_refund: false
         }, {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
         });
@@ -1341,13 +1337,8 @@ export default function ActiveRentals() {
       // Success
       setChangeComplete(true);
       
-      // Mensaje diferente según método de pago y tipo de cambio
-      if (changeDiscountDays > 0 && changePaymentMethod === "pending") {
-        toast.success(`✅ Cambios registrados. Crédito de €${changeRefundAmount.toFixed(2)} pendiente de abonar en devolución.`);
-      } else if (changeDiscountDays > 0) {
-        toast.success(`✅ Cambios registrados. €${changeRefundAmount.toFixed(2)} abonado al cliente (${changePaymentMethod === 'cash' ? 'Efectivo' : 'Tarjeta'}).`);
-      } else {
-        const totalDeltaWithDiscount = changeTotalDelta - changeRefundAmount;
+      {
+        const totalDeltaWithDiscount = changeTotalDelta;
         if (totalDeltaWithDiscount !== 0) {
           toast.success(`✅ Cambios completados. ${totalDeltaWithDiscount > 0 ? 'Total cobrado' : 'Total abonado'}: €${Math.abs(totalDeltaWithDiscount).toFixed(2)}`);
         } else {
