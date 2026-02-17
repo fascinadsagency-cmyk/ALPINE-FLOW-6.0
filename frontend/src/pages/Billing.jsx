@@ -150,41 +150,27 @@ export default function Billing() {
     setProcessingUpgrade(true);
     try {
       const token = localStorage.getItem("token");
-      const hasSubscription = planStatus?.stripe_subscription_id || planStatus?.has_subscription;
       
-      if (hasSubscription) {
-        // Upgrade via subscription modify — Stripe handles proration
-        const res = await axios.post(`${API}/plan/upgrade`, {
-          new_plan_type: selectedPlan,
-          origin_url: window.location.origin
-        }, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        
-        if (res.data.requires_payment && res.data.hosted_invoice_url) {
-          // Redirect to Stripe hosted invoice page for payment
-          window.location.href = res.data.hosted_invoice_url;
-        } else if (res.data.requires_payment && res.data.checkout_url) {
-          // Fallback: redirect to Stripe Checkout (trial → paid)
-          window.location.href = res.data.checkout_url;
-        } else {
-          // Payment succeeded automatically or no payment needed
-          toast.success(res.data.message || "Plan actualizado");
-          setShowChangePlanDialog(false);
-          fetchData();
-        }
+      // Always use /plan/upgrade — backend handles all cases:
+      // trial → new subscription checkout, upgrade → subscription modify, downgrade → direct switch
+      const res = await axios.post(`${API}/plan/upgrade`, {
+        new_plan_type: selectedPlan,
+        origin_url: window.location.origin
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      if (res.data.requires_payment && res.data.hosted_invoice_url) {
+        // Proration invoice — redirect to Stripe hosted invoice page
+        window.location.href = res.data.hosted_invoice_url;
+      } else if (res.data.requires_payment && res.data.checkout_url) {
+        // New subscription — redirect to Stripe Checkout
+        window.location.href = res.data.checkout_url;
       } else {
-        // No subscription yet — redirect to subscription checkout
-        const res = await axios.post(`${API}/subscription/checkout`, {
-          plan_type: selectedPlan,
-          origin_url: window.location.origin
-        }, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        
-        if (res.data.checkout_url) {
-          window.location.href = res.data.checkout_url;
-        }
+        // Payment auto-charged or no payment needed
+        toast.success(res.data.message || "Plan actualizado");
+        setShowChangePlanDialog(false);
+        fetchData();
       }
     } catch (error) {
       const detail = error.response?.data?.detail;
