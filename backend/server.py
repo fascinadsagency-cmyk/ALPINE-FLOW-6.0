@@ -8763,6 +8763,11 @@ class BusinessSettings(BaseModel):
     default_vat: float = 21.0
     vat_included_in_prices: bool = True
     language: str = "es"
+    dark_mode: bool = False
+    auto_print: bool = False
+    auto_print_ticket: bool = True
+    quick_scan_mode: bool = True
+    auto_print_on_payment: bool = True
 
 # ==================== HELP CENTER MODELS ====================
 
