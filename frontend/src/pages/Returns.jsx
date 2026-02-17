@@ -940,12 +940,13 @@ export default function Returns() {
       itemsToReturn: toReturnItems.map(i => i.barcode),
       balanceReason: balanceDetails,
       originalPaymentMethod: rental.payment_method || "cash",
-      // NUEVO: Información detallada para el modal
+      // Información detallada para el modal
       depositOriginal: depositToReturn,
       depositRefund: Math.round(depositRefund * 100) / 100,
       pendingAmount: rental.pending_amount || 0,
       pendingRefund: pendingRefund,
-      rawBalance: Math.round(balance * 100) / 100 // Balance antes de aplicar depósito
+      rawBalance: Math.round(balance * 100) / 100, // Balance antes de aplicar depósito
+      isFullyPendingRental  // Indicador para la UI del modal
     };
     
     console.log('Resultado liquidación:', result);
