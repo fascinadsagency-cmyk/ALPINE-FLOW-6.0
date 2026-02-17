@@ -1858,10 +1858,14 @@ export default function Returns() {
                             onClick={() => {
                               const newDiscount = Math.max(0, discountDays - 1);
                               setDiscountDays(newDiscount);
-                              if (rental && rental.days > 0) {
-                                const pricePerDay = rental.total_amount / rental.days;
-                                setDiscountCredit(+(pricePerDay * newDiscount).toFixed(2));
-                              }
+                              // Calcular con tarifas reales
+                              const itemTypes = (rental.items || []).filter(i => !i.returned).map(i => i.item_type);
+                              const originalPrice = calculateTariffPrice(itemTypes, rental.days, storePacks, storeTariffs);
+                              const effectivePrice = calculateTariffPrice(itemTypes, rental.days - newDiscount, storePacks, storeTariffs);
+                              const fallbackOriginal = rental.total_amount;
+                              const fallbackNew = rental.total_amount * (rental.days - newDiscount) / rental.days;
+                              const credit = (originalPrice > 0 ? originalPrice : fallbackOriginal) - (effectivePrice > 0 ? effectivePrice : fallbackNew);
+                              setDiscountCredit(+(Math.max(0, credit)).toFixed(2));
                             }}
                             disabled={discountDays <= 0}
                           >
@@ -1873,31 +1877,54 @@ export default function Returns() {
                             size="sm"
                             className="h-7 w-7 p-0"
                             onClick={() => {
-                              const maxDays = (rental?.days || 1) - 1;
+                              const maxDays = rental?.days || 1;
                               const newDiscount = Math.min(maxDays, discountDays + 1);
                               setDiscountDays(newDiscount);
-                              if (rental && rental.days > 0) {
-                                const pricePerDay = rental.total_amount / rental.days;
-                                setDiscountCredit(+(pricePerDay * newDiscount).toFixed(2));
-                              }
+                              // Calcular con tarifas reales
+                              const itemTypes = (rental.items || []).filter(i => !i.returned).map(i => i.item_type);
+                              const originalPrice = calculateTariffPrice(itemTypes, rental.days, storePacks, storeTariffs);
+                              const effectivePrice = calculateTariffPrice(itemTypes, rental.days - newDiscount, storePacks, storeTariffs);
+                              const fallbackOriginal = rental.total_amount;
+                              const fallbackNew = newDiscount >= rental.days ? 0 : rental.total_amount * (rental.days - newDiscount) / rental.days;
+                              const credit = (originalPrice > 0 ? originalPrice : fallbackOriginal) - (effectivePrice > 0 ? effectivePrice : fallbackNew);
+                              setDiscountCredit(+(Math.max(0, credit)).toFixed(2));
                             }}
-                            disabled={discountDays >= (rental?.days || 1) - 1}
+                            disabled={discountDays >= (rental?.days || 1)}
                           >
                             <Plus className="h-3 w-3" />
                           </Button>
                         </div>
                       </div>
-                      {discountDays > 0 && (
-                        <div className="mt-2 pt-2 border-t border-amber-200 space-y-1">
-                          <div className="flex justify-between text-xs text-amber-800">
-                            <span>€{(rental.total_amount / rental.days).toFixed(2)}/día x {discountDays} día(s)</span>
-                            <span className="font-bold">Crédito: €{discountCredit.toFixed(2)}</span>
+                      {discountDays > 0 && (() => {
+                        const isPending = rental.payment_method === 'pending' || (rental.pending_amount || 0) > 0;
+                        const currentPending = rental.pending_amount || 0;
+                        const newPending = isPending ? Math.max(0, currentPending - discountCredit) : 0;
+                        return (
+                          <div className="mt-2 pt-2 border-t border-amber-200 space-y-1.5">
+                            <div className="flex justify-between text-xs text-amber-800">
+                              <span>{rental.days}d → {rental.days - discountDays}d facturables</span>
+                              <span className="font-bold">-€{discountCredit.toFixed(2)}</span>
+                            </div>
+                            {isPending ? (
+                              <div className="bg-amber-50 border border-amber-200/60 rounded-md px-3 py-2">
+                                <div className="flex justify-between text-xs text-amber-900">
+                                  <span>Pendiente actual:</span>
+                                  <span className="line-through">€{currentPending.toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between text-sm font-bold text-amber-900 mt-0.5">
+                                  <span>Nuevo pendiente:</span>
+                                  <span>€{newPending.toFixed(2)}</span>
+                                </div>
+                              </div>
+                            ) : (
+                              <p className="text-xs text-amber-600">
+                                Se abonará al cliente en la liquidación.
+                              </p>
+                            )}
                           </div>
-                          <p className="text-xs text-amber-600">
-                            Se aplicará en la liquidación de esta devolución.
-                          </p>
-                        </div>
-                      )}
+                        );
+                      })()}
+                    </div>
                     </div>
                     
                     {/* Alerta de pago pendiente */}
