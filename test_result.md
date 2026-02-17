@@ -574,6 +574,9 @@ test_plan:
         - working: "NA"
           agent: "main"
           comment: "Bug reportado: al activar el toggle 'Mostrar en Añadir Rápido' en el diálogo de edición de artículo en Inventario y luego ir a Nuevo Alquiler, el artículo no aparece en la sección de acceso rápido. Backend verificado OK con curl: PUT /api/items/{id} guarda is_quick_add=true correctamente, GET /api/items/quick-add devuelve el artículo correctamente. Posible causa: (1) El toggle no se guarda correctamente desde el frontend, (2) La sección de quick-add en NewRental no es visible/accesible para el usuario, (3) Los artículos se filtran por status='available'. Necesita testing de UI para confirmar el flujo completo."
+        - working: true
+          agent: "testing"
+          comment: "✅ FLUJO COMPLETO VERIFICADO (4/4 tests passed - 100%): Flow 1 - Toggle en Inventario encontrado y activado correctamente ✓. Flow 2 - Guardado con toast 'Artículo actualizado correctamente' ✓. Flow 3 - Sección 'Añadir rápido:' visible en Nuevo Alquiler con botón '+ 3025' ✓. Flow 4 - Clic en botón añade artículo al carrito con toast '✓ 3025' y aparece en 'Artículos Seleccionados' ✓. Feature completamente funcional."
 
 agent_communication:
     - agent: "main"
