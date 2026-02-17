@@ -18,8 +18,50 @@ import logging
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional
 
+import io
+
 router = APIRouter(prefix="/api")
 logger = logging.getLogger(__name__)
+
+# ==================== PLATFORM FISCAL DATA HELPERS ====================
+
+PLATFORM_FISCAL_DATA_DEFAULT = {
+    "company_name": "AlpineFlow Software S.L.",
+    "cif": "B12345678",
+    "address": "Calle Tecnología 123, 28001 Madrid, España",
+    "email": "facturacion@alpineflow.es",
+    "phone": "+34 900 123 456"
+}
+
+async def get_platform_fiscal_data():
+    """Get platform fiscal data from DB, falling back to defaults."""
+    data = await db.platform_config.find_one({"_id": "fiscal_data"})
+    if data:
+        return {k: v for k, v in data.items() if k != "_id"}
+    return PLATFORM_FISCAL_DATA_DEFAULT
+
+async def _sync_branding_to_stripe(fiscal_data: dict):
+    """Sync branding settings (color, footer) to the Stripe platform account."""
+    if not stripe_billing.init_stripe():
+        return
+    import stripe
+    update_params = {}
+    brand_color = fiscal_data.get("brand_color")
+    if brand_color and brand_color.startswith("#"):
+        update_params.setdefault("settings", {}).setdefault("branding", {})["primary_color"] = brand_color
+    invoice_footer = fiscal_data.get("invoice_footer")
+    if invoice_footer:
+        update_params.setdefault("settings", {}).setdefault("invoices", {})["default_footer"] = invoice_footer
+    invoice_logo_file_id = fiscal_data.get("invoice_logo_stripe_file_id")
+    if invoice_logo_file_id:
+        update_params.setdefault("settings", {}).setdefault("branding", {})["icon"] = invoice_logo_file_id
+    if update_params:
+        try:
+            stripe.Account.modify(**update_params)
+            logger.info(f"Stripe branding synced: {list(update_params.get('settings', {}).keys())}")
+        except Exception as e:
+            logger.error(f"Stripe Account.modify failed: {e}")
+            raise
 
 @router.delete("/admin/cleanup-store-data")
 async def cleanup_store_data(current_user: CurrentUser = Depends(get_current_user)):
