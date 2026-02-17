@@ -9204,62 +9204,32 @@ async def create_stripe_checkout(
     if errors:
         raise HTTPException(status_code=400, detail={"message": "Datos superan límites del plan", "errors": errors})
     
-    # Get Stripe API key
-    stripe_api_key = os.environ.get("STRIPE_API_KEY")
-    if not stripe_api_key:
+    # Create subscription checkout via native Stripe SDK
+    if not stripe_billing.init_stripe():
         raise HTTPException(status_code=500, detail="Stripe no configurado")
     
-    # Build URLs from frontend origin
     origin_url = request.origin_url.rstrip("/")
-    success_url = f"{origin_url}/pago-exitoso?session_id={{CHECKOUT_SESSION_ID}}"
-    cancel_url = f"{origin_url}/seleccionar-plan"
+    admin_user = await db.users.find_one({"store_id": current_user.store_id, "role": "admin"}, {"_id": 0})
+    store = await db.stores.find_one({"store_id": current_user.store_id}, {"_id": 0})
     
-    # Webhook URL
-    host_url = str(http_request.base_url).rstrip("/")
-    webhook_url = f"{host_url}/api/webhook/stripe"
+    email = admin_user.get("username", "") if admin_user else current_user.username
+    store_name = store.get("name", "") if store else ""
     
-    # Initialize Stripe
-    stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url=webhook_url)
-    
-    # Get amount from server-side definition (SECURITY: Never accept amount from frontend)
-    amount = float(plan_info["price"])  # EUR
-    
-    # Create checkout session
-    checkout_request = CheckoutSessionRequest(
-        amount=amount,
-        currency="eur",
-        success_url=success_url,
-        cancel_url=cancel_url,
-        metadata={
-            "store_id": str(current_user.store_id),
-            "plan_type": plan_type,
-            "user_id": current_user.user_id,
-            "username": current_user.username
-        }
+    result = await stripe_billing.create_subscription_checkout(
+        db, 
+        current_user.store_id, 
+        plan_type, 
+        email, 
+        store_name, 
+        origin_url
     )
     
-    session = await stripe_checkout.create_checkout_session(checkout_request)
-    
-    # Create payment transaction record BEFORE redirect
-    payment_transaction = {
-        "id": str(uuid.uuid4()),
-        "session_id": session.session_id,
-        "store_id": current_user.store_id,
-        "user_id": current_user.user_id,
-        "username": current_user.username,
-        "plan_type": plan_type,
-        "plan_name": plan_info["name"],
-        "amount": amount,
-        "currency": "EUR",
-        "payment_status": "pending",
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    
-    await db.payment_transactions.insert_one(payment_transaction)
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
     
     return {
-        "checkout_url": session.url,
-        "session_id": session.session_id
+        "checkout_url": result["url"],
+        "session_id": result["session_id"]
     }
 
 
