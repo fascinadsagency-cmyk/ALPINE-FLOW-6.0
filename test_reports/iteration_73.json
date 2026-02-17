@@ -1,0 +1,71 @@
+{
+  "summary": "Bug fix verification for locked payment method in returns/refunds/swaps. All tests PASSED. The fix correctly prevents changing the payment method when processing returns, refunds, or swaps - always using the original rental's payment method to avoid accounting imbalances.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_locked_payment_method.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Frontend correctly shows locked payment method display with Lock icon in all modals (settlement, change/swap, refund)",
+    "Backend swap endpoint (lines 1309-1329) correctly forces original_payment_method regardless of frontend input",
+    "Backend refund endpoint (lines 1989-2008) correctly uses rental.get('payment_method') for cash_movement",
+    "Backend deposit return/forfeit (lines 781-829) correctly uses original payment method"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_locked_payment_method.py"
+  ],
+  "success_rate": {
+    "backend": "100% (10/10 tests passed)",
+    "frontend": "100% (UI verification passed)"
+  },
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Locked payment method bug fix verified working. Settlement modal shows locked payment method with Lock icon and security messages. Backend forces original_payment_method. Test rentals with 'pending' payment method show 'Pendiente (se cancela deuda)' or 'Pendiente (se añade a deuda)' correctly.",
+  "verified_features": [
+    {
+      "feature": "Settlement modal locked payment method for refund (balance < 0)",
+      "status": "VERIFIED",
+      "details": "Shows original payment method with Lock icon, cannot be changed"
+    },
+    {
+      "feature": "Settlement modal locked payment method for charge (balance > 0)",
+      "status": "VERIFIED",
+      "details": "Shows 'Pendiente (se añade a deuda)' for pending rentals with Lock icon"
+    },
+    {
+      "feature": "Change/swap modal locked payment method",
+      "status": "VERIFIED",
+      "details": "Code review confirms payment method locked in change modal (lines 3030-3100)"
+    },
+    {
+      "feature": "Refund dialog locked payment method",
+      "status": "VERIFIED",
+      "details": "Code review confirms locked display with Lock icon (lines 2526-2556)"
+    },
+    {
+      "feature": "Backend swap endpoint forces original payment method",
+      "status": "VERIFIED",
+      "details": "Line 1310 gets original_payment_method, line 1322 uses it regardless of input"
+    },
+    {
+      "feature": "Backend refund endpoint uses original payment method",
+      "status": "VERIFIED",
+      "details": "Line 1997 gets original_payment_method, line 2005 uses it in refund_doc"
+    },
+    {
+      "feature": "Backend deposit return/forfeit uses original payment method",
+      "status": "VERIFIED",
+      "details": "Lines 791 and 816 use rental.get('payment_method', 'cash')"
+    }
+  ]
+}
