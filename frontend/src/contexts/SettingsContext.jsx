@@ -1088,7 +1088,10 @@ export function SettingsProvider({ children }) {
         vat_included_in_prices: vatIncludedInPrices,
         language: language,
         dark_mode: darkMode,
-        auto_print: autoPrint
+        auto_print: autoPrint,
+        auto_print_ticket: autoPrint,
+        quick_scan_mode: quickScanMode,
+        auto_print_on_payment: autoPrintOnPayment
       };
       
       const response = await fetch(`${API}/api/settings`, {
