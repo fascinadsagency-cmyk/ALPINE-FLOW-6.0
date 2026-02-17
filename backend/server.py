@@ -9389,83 +9389,21 @@ async def get_checkout_status(
 @api_router.post("/webhook/stripe")
 async def stripe_webhook(request: Request):
     """
-    Handle Stripe webhook events (checkout.session.completed).
+    Handle Stripe webhook events using native Stripe SDK.
     """
-    stripe_api_key = os.environ.get("STRIPE_API_KEY")
-    if not stripe_api_key:
+    # Initialize Stripe with live key
+    if not stripe_billing.init_stripe():
         raise HTTPException(status_code=500, detail="Stripe no configurado")
     
-    # Get webhook body and signature
     body = await request.body()
     signature = request.headers.get("Stripe-Signature", "")
     
-    stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url="")
-    
     try:
-        webhook_response = await stripe_checkout.handle_webhook(body, signature)
-        
-        if webhook_response.event_type == "checkout.session.completed":
-            session_id = webhook_response.session_id
-            metadata = webhook_response.metadata
-            
-            # Find transaction
-            transaction = await db.payment_transactions.find_one({"session_id": session_id})
-            
-            if transaction and transaction.get("payment_status") != "paid":
-                store_id = int(metadata.get("store_id", transaction.get("store_id")))
-                plan_type = metadata.get("plan_type", transaction.get("plan_type"))
-                plan_info = PLAN_LIMITS.get(plan_type, {})
-                
-                # Update store
-                await db.stores.update_one(
-                    {"store_id": store_id},
-                    {
-                        "$set": {
-                            "plan_type": plan_type,
-                            "plan_activated_at": datetime.now(timezone.utc).isoformat(),
-                            "plan_expires_at": (datetime.now(timezone.utc) + timedelta(days=365)).isoformat(),
-                            "status": "active",
-                            "settings.max_items": plan_info.get("max_items", 3000),
-                            "settings.max_customers": plan_info.get("max_customers", 10000),
-                            "settings.max_users": plan_info.get("max_users", 10)
-                        },
-                        "$unset": {"trial_start_date": ""}
-                    }
-                )
-                
-                # Update transaction
-                await db.payment_transactions.update_one(
-                    {"session_id": session_id},
-                    {
-                        "$set": {
-                            "payment_status": "paid",
-                            "paid_at": datetime.now(timezone.utc).isoformat()
-                        }
-                    }
-                )
-                
-                # Create billing record
-                invoice_number = f"ALF-{datetime.now().year}-{store_id:04d}-{str(uuid.uuid4())[:4].upper()}"
-                await db.payments.insert_one({
-                    "id": str(uuid.uuid4()),
-                    "store_id": store_id,
-                    "date": datetime.now(timezone.utc).isoformat(),
-                    "plan": plan_type,
-                    "plan_name": plan_info.get("name", plan_type),
-                    "amount": transaction.get("amount", 0),
-                    "status": "paid",
-                    "invoice_number": invoice_number,
-                    "stripe_session_id": session_id,
-                    "created_at": datetime.now(timezone.utc).isoformat()
-                })
-                
-                logger.info(f"Webhook: Payment processed for store {store_id}, plan {plan_type}")
-        
+        result = await stripe_billing.handle_webhook_event(db, body, signature)
         return {"status": "ok"}
-        
     except Exception as e:
         logger.error(f"Webhook error: {e}")
-        return {"status": "error", "message": str(e)}
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @api_router.post("/plan/simulate-payment")
