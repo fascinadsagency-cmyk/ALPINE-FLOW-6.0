@@ -405,10 +405,7 @@ export default function Billing() {
                                   ? 'bg-white text-black hover:bg-slate-100' 
                                   : 'bg-black text-white hover:bg-black/90'
                               }`}
-                              onClick={() => {
-                                setSelectedPlan(plan.id);
-                                setShowChangePlanDialog(true);
-                              }}
+                              onClick={() => openUpgradeDialog(plan.id)}
                               data-testid={`plan-btn-upgrade-${plan.id}`}
                             >
                               UPGRADE
