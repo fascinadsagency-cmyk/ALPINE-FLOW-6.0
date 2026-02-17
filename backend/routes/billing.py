@@ -785,6 +785,7 @@ async def upgrade_plan(
                     pass
             invoice_number = f"ALF-{year}-{current_user.store_id:04d}-{sequence:04d}"
             
+            iva_amount = round(amount_paid * stripe_billing.IVA_RATE / 100, 2)
             await db.payments.insert_one({
                 "id": str(uuid.uuid4()),
                 "store_id": current_user.store_id,
@@ -792,6 +793,9 @@ async def upgrade_plan(
                 "plan": new_plan_type,
                 "plan_name": plan_info["name"],
                 "amount": amount_paid,
+                "iva_rate": stripe_billing.IVA_RATE,
+                "iva_amount": iva_amount,
+                "total_with_iva": round(amount_paid + iva_amount, 2),
                 "status": "paid",
                 "type": "upgrade",
                 "previous_plan": calculation["current_plan"],
