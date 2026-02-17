@@ -770,6 +770,36 @@ async def upgrade_plan(
                 {"$set": update_fields}
             )
             
+            # Record payment in payments collection
+            amount_paid = invoice.amount_paid / 100 if invoice.amount_paid else calculation["amount_to_pay"]
+            year = datetime.now().year
+            last_payment = await db.payments.find_one(
+                {"store_id": current_user.store_id},
+                sort=[("created_at", -1)]
+            )
+            sequence = 1
+            if last_payment and last_payment.get("invoice_number", "").startswith(f"ALF-{year}"):
+                try:
+                    sequence = int(last_payment["invoice_number"].split("-")[-1]) + 1
+                except Exception:
+                    pass
+            invoice_number = f"ALF-{year}-{current_user.store_id:04d}-{sequence:04d}"
+            
+            await db.payments.insert_one({
+                "id": str(uuid.uuid4()),
+                "store_id": current_user.store_id,
+                "date": datetime.now(timezone.utc).isoformat(),
+                "plan": new_plan_type,
+                "plan_name": plan_info["name"],
+                "amount": amount_paid,
+                "status": "paid",
+                "type": "upgrade",
+                "previous_plan": calculation["current_plan"],
+                "stripe_invoice_id": invoice.id if invoice else None,
+                "invoice_number": invoice_number,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            })
+            
             return {
                 "success": True,
                 "requires_payment": False,
