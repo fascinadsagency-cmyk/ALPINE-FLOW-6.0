@@ -3461,17 +3461,44 @@ export default function Returns() {
               <div className="space-y-2">
                 <Label>Método de {settlementData.balance > 0 ? 'cobro' : 'reembolso'}</Label>
                 
-                {/* REEMBOLSO (balance < 0): BLOQUEADO al método original */}
-                {settlementData.balance < 0 ? (
+                {/* COBRO (balance > 0) con método original PENDIENTE → selector libre */}
+                {settlementData.balance > 0 && settlementData.originalPaymentMethod === 'pending' ? (
+                  <>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => setSettlementData(prev => ({...prev, paymentMethod: 'cash'}))}
+                        className={`h-10 px-3 flex items-center justify-center gap-2 rounded-md border-2 font-medium transition-colors ${
+                          settlementData.paymentMethod === 'cash'
+                            ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                        }`}
+                      >
+                        <Banknote className="h-4 w-4" />
+                        Efectivo
+                      </button>
+                      <button
+                        onClick={() => setSettlementData(prev => ({...prev, paymentMethod: 'card'}))}
+                        className={`h-10 px-3 flex items-center justify-center gap-2 rounded-md border-2 font-medium transition-colors ${
+                          settlementData.paymentMethod === 'card'
+                            ? 'border-blue-500 bg-blue-50 text-blue-700'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                        }`}
+                      >
+                        <CreditCard className="h-4 w-4" />
+                        Tarjeta
+                      </button>
+                    </div>
+                    <p className="text-xs text-blue-600 flex items-center gap-1">
+                      <AlertTriangle className="h-3 w-3" />
+                      Pago pendiente: elige cómo cobra el cliente en este momento
+                    </p>
+                  </>
+                ) : settlementData.balance < 0 ? (
+                  /* REEMBOLSO (balance < 0): BLOQUEADO al método original */
                   <>
                     <div className="h-10 px-3 flex items-center justify-between rounded-md border border-slate-300 bg-slate-100 cursor-not-allowed">
                       <div className="flex items-center gap-2">
-                        {settlementData.originalPaymentMethod === 'pending' ? (
-                          <>
-                            <Clock className="h-4 w-4 text-amber-600" />
-                            <span className="font-medium text-slate-700">Pendiente (se cancela deuda)</span>
-                          </>
-                        ) : settlementData.originalPaymentMethod === 'card' ? (
+                        {settlementData.originalPaymentMethod === 'card' ? (
                           <>
                             <CreditCard className="h-4 w-4 text-blue-600" />
                             <span className="font-medium text-slate-700">Tarjeta</span>
@@ -3491,16 +3518,11 @@ export default function Returns() {
                     </p>
                   </>
                 ) : (
-                  /* COBRO (balance > 0): BLOQUEADO al método original para evitar descuadres */
+                  /* COBRO (balance > 0) con método original NO pendiente: BLOQUEADO */
                   <>
                     <div className="h-10 px-3 flex items-center justify-between rounded-md border border-slate-300 bg-slate-100 cursor-not-allowed">
                       <div className="flex items-center gap-2">
-                        {settlementData.originalPaymentMethod === 'pending' ? (
-                          <>
-                            <Clock className="h-4 w-4 text-amber-600" />
-                            <span className="font-medium text-slate-700">Pendiente (se añade a deuda)</span>
-                          </>
-                        ) : settlementData.originalPaymentMethod === 'card' ? (
+                        {settlementData.originalPaymentMethod === 'card' ? (
                           <>
                             <CreditCard className="h-4 w-4 text-blue-600" />
                             <span className="font-medium text-slate-700">Tarjeta</span>
