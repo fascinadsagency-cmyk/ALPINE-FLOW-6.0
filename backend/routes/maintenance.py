@@ -163,6 +163,7 @@ async def create_external_repair(repair: ExternalRepairCreate, current_user: Cur
     
     doc = {
         "id": repair_id,
+        "store_id": current_user.store_id,  # CRITICAL: multi-tenant isolation
         "customer_name": repair.customer_name,
         "customer_phone": repair.customer_phone,
         "customer_id": repair.customer_id,
