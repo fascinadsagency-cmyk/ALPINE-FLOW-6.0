@@ -147,12 +147,13 @@ async def get_or_create_stripe_customer(db, store_id, email, store_name):
     if valid_email:
         create_params["email"] = valid_email
     
-    # Apply invoice prefix from platform config
+    # Apply unique invoice prefix per customer (Stripe requires unique prefixes)
     try:
         platform_fiscal = await db.platform_config.find_one({"_id": "fiscal_data"})
         invoice_prefix = (platform_fiscal or {}).get("invoice_prefix")
         if invoice_prefix:
-            create_params["invoice_prefix"] = invoice_prefix.upper().replace(" ", "")[:12]
+            base = invoice_prefix.upper().replace(" ", "")[:8]
+            create_params["invoice_prefix"] = f"{base}{store_id:04d}"[:12]
     except Exception:
         pass
 
