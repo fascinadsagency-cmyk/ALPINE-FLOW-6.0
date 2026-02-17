@@ -578,9 +578,21 @@ test_plan:
           agent: "testing"
           comment: "✅ FLUJO COMPLETO VERIFICADO (4/4 tests passed - 100%): Flow 1 - Toggle en Inventario encontrado y activado correctamente ✓. Flow 2 - Guardado con toast 'Artículo actualizado correctamente' ✓. Flow 3 - Sección 'Añadir rápido:' visible en Nuevo Alquiler con botón '+ 3025' ✓. Flow 4 - Clic en botón añade artículo al carrito con toast '✓ 3025' y aparece en 'Artículos Seleccionados' ✓. Feature completamente funcional."
 
+  - task: "Sidebar colapsable con persistencia en localStorage"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/components/Layout.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Implementado sidebar colapsable en Layout.jsx: estado sidebarCollapsed en localStorage, botón toggle con ChevronLeft/ChevronRight, animación CSS transition-all duration-300, tooltips con TooltipProvider de shadcn, modo colapsado w-16 (solo iconos), modo expandido w-64, main padding dinámico lg:pl-16/lg:pl-64, usuario colapsado muestra solo avatar+logout. Compilación exitosa."
+
 agent_communication:
     - agent: "main"
-      message: "🎯 NUEVA TAREA - Bug Añadir Rápido: Backend confirmado funcional via curl. Necesita verificar flujo frontend completo: (1) Ir a Inventario → editar artículo → activar toggle 'Mostrar en Añadir Rápido' → guardar. (2) Ir a Nuevo Alquiler → verificar que aparece sección 'Añadir rápido' con el artículo como botón. (3) Hacer clic en el botón → artículo se añade al alquiler. Credenciales: admin@test.com / admin123. Artículo de test: barcode AU9942L (bota esqui, status=available). IMPORTANTE: La sección de quick-add está ubicada en la zona de pagos de NewRental, puede estar abajo del todo."
+      message: "🎯 NUEVA TAREA - Sidebar colapsable: Se implementó sidebar colapsable en Layout.jsx. Necesita testing de: (1) Estado expandido por defecto al cargar la app. (2) Botón 'Contraer menú' visible en la parte inferior del sidebar. (3) Al hacer clic, el menú se contrae a w-16 (solo iconos centrados, textos ocultos). (4) Tooltips aparecen al pasar el ratón sobre los iconos cuando está contraído. (5) Contenido principal (main) se ensancha cuando el sidebar se contrae. (6) Persistencia: si se cierra y se recarga la página, sigue cerrado. Credenciales: admin@test.com / admin123."
     - agent: "testing"
       message: "🎯 STARTING COMPREHENSIVE MULTI-TENANT ISOLATION TESTING: Testing complete data isolation between Store 1 (testcaja/test1234, store_id: 1) and Store 3 (tienda3_admin/test789, store_id: 3) as specified in review request. Validating authentication for both stores, baseline data verification, cross-store data creation and isolation verification, and functionality regression testing."
     - agent: "testing"
