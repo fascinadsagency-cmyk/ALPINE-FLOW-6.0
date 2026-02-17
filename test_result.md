@@ -502,6 +502,9 @@ metadata:
         - working: true
           agent: "testing"
           comment: "✅ TODOS LOS BUGS VERIFICADOS COMO CORREGIDOS (100%): BUG#1 FIXED - Botón + habilitado para alquiler de 1 día (discountDays 0→1 con SKI001). BUG#2 FIXED - Calcula con tarifas reales (SKI001 1día=-€30, SKI002 3días=-€20 por 1 día). BUG#3 FIXED - Alquiler pendiente muestra 'Pendiente actual: €60 → Nuevo pendiente: €40'. BUG#4 FIXED - discountCredit se resta del balance en calculateSettlement (líneas 859-865). BONUS: Error de sintaxis JSX corregido (</div> extra en línea 1928 eliminado, app compila correctamente)."
+        - working: "NA"
+          agent: "main"
+          comment: "NUEVO BUG CRÍTICO reportado por usuario: Para alquileres con paid_amount=0 (pendiente), el sistema calculaba una 'devolución anticipada' ficticia que podía hacer el balance NEGATIVO (salida de caja). Causa raíz: `(rental.paid_amount || effectivePricePaid)` usaba el precio calculado cuando paid_amount=0. Fix implementado: (1) Detectar isFullyPendingRental = paid_amount===0 && pending_amount>0; (2) Para pending: balance = max(0, effectivePriceUsed - discountCredit) — nunca sale de caja; (3) UI: muestra 'Deuda inicial: €X (pendiente)' en lugar de 'Pagado inicialmente'. Necesita retesting."
 
 test_plan:
   current_focus: []
