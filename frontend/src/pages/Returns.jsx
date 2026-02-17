@@ -1012,9 +1012,15 @@ export default function Returns() {
       
       // CASO B o C: Hay saldo pendiente - Mostrar modal de liquidación
       console.log('CASO B/C: Saldo pendiente - Mostrando modal');
+      // Si el método original es 'pending' y hay que COBRAR al cliente,
+      // inicializar a 'cash' para que el personal elija cómo cobrar (evitar bucle infinito)
+      const initialPaymentMethod = 
+        (settlement.originalPaymentMethod === 'pending' && settlement.balance > 0)
+          ? 'cash'
+          : settlement.originalPaymentMethod;
       setSettlementData({
         ...settlement,
-        paymentMethod: settlement.originalPaymentMethod
+        paymentMethod: initialPaymentMethod
       });
       setShowSettlementModal(true);
       
