@@ -205,7 +205,7 @@ async def get_external_repair(repair_id: str, current_user: CurrentUser = Depend
 
 @router.put("/external-repairs/{repair_id}")
 async def update_external_repair(repair_id: str, repair: ExternalRepairCreate, current_user: CurrentUser = Depends(get_current_user)):
-    existing = await db.external_repairs.find_one({"id": repair_id}, {"_id": 0})
+    existing = await db.external_repairs.find_one({**current_user.get_store_filter(), "id": repair_id}, {"_id": 0})
     if not existing:
         raise HTTPException(status_code=404, detail="Repair not found")
     
