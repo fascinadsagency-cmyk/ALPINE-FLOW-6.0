@@ -403,9 +403,16 @@ async def _activate_subscription(db, store_id, plan_type, subscription):
     if isinstance(subscription, str):
         subscription = stripe.Subscription.retrieve(subscription)
 
-    period_end = datetime.fromtimestamp(
-        subscription.current_period_end, tz=timezone.utc
-    ).isoformat()
+    # Get period end - handle both attribute and dict access
+    period_end_ts = getattr(subscription, 'current_period_end', None)
+    if period_end_ts is None:
+        period_end_ts = subscription.get('current_period_end') if hasattr(subscription, 'get') else None
+    
+    if period_end_ts:
+        period_end = datetime.fromtimestamp(period_end_ts, tz=timezone.utc).isoformat()
+    else:
+        # Fallback: 1 year from now
+        period_end = (datetime.now(timezone.utc) + timedelta(days=365)).isoformat()
 
     await db.stores.update_one(
         {"store_id": store_id},
