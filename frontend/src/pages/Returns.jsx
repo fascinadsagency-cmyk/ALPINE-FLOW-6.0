@@ -1925,7 +1925,6 @@ export default function Returns() {
                         );
                       })()}
                     </div>
-                    </div>
                     
                     {/* Alerta de pago pendiente */}
                     {rental.pending_amount > 0 && (
