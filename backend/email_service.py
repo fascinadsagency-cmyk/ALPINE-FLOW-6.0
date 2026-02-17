@@ -179,11 +179,12 @@ DEFAULT_TEMPLATES = [
 
 def _postmark_client():
     """Get a configured Postmark client."""
-    if not POSTMARK_SERVER_TOKEN:
+    token = os.environ.get("POSTMARK_SERVER_TOKEN")
+    if not token:
         logger.warning("POSTMARK_SERVER_TOKEN not configured")
         return None
     from postmarker.core import PostmarkClient
-    return PostmarkClient(server_token=POSTMARK_SERVER_TOKEN)
+    return PostmarkClient(server_token=token)
 
 
 def render_template(template_text, variables: dict) -> str:
