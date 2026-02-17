@@ -833,20 +833,21 @@ export default function Returns() {
     let balanceReason = "";
     
     if (isFullyPendingRental) {
-      // ALQUILER PENDIENTE (nunca pagó): solo cobrar por los días realmente usados
-      // NO hay devolución posible porque no se pagó nada
-      // El balance siempre es >= 0 (deuda) y nunca genera salida de caja
+      // ALQUILER PENDIENTE (nunca pagó): el cliente debe el importe acordado
+      // La devolución anticipada NO reduce la deuda — el cliente contrató esos días
+      // Solo se aplica reducción en caso de devolución TARDÍA (días extra)
       if (daysUsed > daysPaid) {
-        // Devolución tardía: cobra por todos los días usados (incluyendo extra)
+        // Devolución tardía: cobra el precio calculado para los días reales usados
         balance = effectivePriceUsed * returnRatio;
-        balanceReason = `Devolución tardía (+${daysUsed - daysPaid} días extra) - cobro por ${daysUsed} días usados`;
+        balanceReason = `Cobro por ${daysUsed} días usados (${daysUsed - daysPaid} días extra)`;
       } else {
-        // En fecha o anticipada: cobra solo por días usados (no por los contratados)
-        balance = effectivePriceUsed * returnRatio;
+        // Devolución en fecha o anticipada: el cliente debe el importe pendiente acordado
+        // La devolución anticipada es decisión del cliente y no reduce la deuda contractual
+        balance = (rental.pending_amount || 0) * returnRatio;
         if (daysUsed < daysPaid) {
-          balanceReason = `Cobro por días usados (${daysUsed} de ${daysPaid} contratados)`;
+          balanceReason = `Saldo pendiente a cobrar (devuelve ${daysPaid - daysUsed} días antes)`;
         } else {
-          balanceReason = `Cobro por días usados (${daysUsed} días)`;
+          balanceReason = `Saldo pendiente a cobrar`;
         }
       }
     } else {
