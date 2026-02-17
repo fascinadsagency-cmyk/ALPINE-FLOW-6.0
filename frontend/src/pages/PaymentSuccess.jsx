@@ -104,6 +104,9 @@ export default function PaymentSuccess() {
               <p className="text-slate-600 mb-4">
                 Tu plan <strong>{paymentInfo?.plan_name}</strong> ha sido activado correctamente.
               </p>
+              <p className="text-lg font-semibold text-slate-800 mb-4">
+                ¡Enhorabuena por haber dado el paso! ¡Tu tienda está lista para volar!
+              </p>
               <div className="bg-emerald-500/10 border border-emerald-200 rounded-lg p-4 mb-6">
                 <p className="text-sm text-emerald-700">
                   Tu suscripción está activa por 1 año. Recibirás un email con los detalles de tu factura.
