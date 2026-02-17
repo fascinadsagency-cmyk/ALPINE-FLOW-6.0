@@ -1,0 +1,1228 @@
+from fastapi import APIRouter, HTTPException, Depends, Request, Query
+from fastapi.responses import FileResponse
+from database import db
+from models import (
+    PlanStatusResponse, PlanSelectionRequest,
+    CreateCheckoutRequest, PlanChangeRequest, PlanChangeCalculation,
+    SubscriptionCheckoutRequest, SubscriptionUpgradeRequest,
+    BillingDataUpdate, PaymentRecord
+)
+from helpers import PLAN_LIMITS, get_plan_limits
+from multitenant import get_current_user, CurrentUser, require_admin
+from emergentintegrations.payments.stripe.checkout import (
+    StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
+)
+import stripe_billing
+import email_service
+import uuid
+import os
+import logging
+from datetime import datetime, timezone, timedelta
+from typing import Optional, List
+from pathlib import Path
+
+# PDF Generation
+from reportlab.lib.pagesizes import A4
+from reportlab.lib import colors
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image
+from reportlab.lib.units import cm, mm
+
+router = APIRouter(prefix="/api")
+logger = logging.getLogger(__name__)
+
+@router.get("/plan/status", response_model=PlanStatusResponse)
+async def get_plan_status(current_user: CurrentUser = Depends(get_current_user)):
+    """
+    Get current plan status including trial information.
+    Returns remaining trial days and current usage.
+    """
+    # SUPER_ADMIN BYPASS: Always return active status
+    if current_user.role == "super_admin":
+        return PlanStatusResponse(
+            plan_type="enterprise",
+            plan_name="Admin Master (Bypass)",
+            is_trial=False,
+            trial_days_remaining=0,
+            trial_expired=False,
+            current_items=0,
+            current_customers=0,
+            current_users=0,
+            max_items=999999,
+            max_customers=999999,
+            max_users=999,
+            price=0
+        )
+    
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    if not store:
+        raise HTTPException(status_code=404, detail="Store not found")
+    
+    # Get current plan or default to trial
+    plan_type = store.get("plan_type", "trial")
+    trial_start = store.get("trial_start_date")
+    
+    # Calculate trial status
+    is_trial = plan_type == "trial"
+    trial_days_remaining = 0
+    trial_hours_remaining = 0
+    trial_expired = False
+    trial_end_date = ""
+    
+    if is_trial:
+        if trial_start:
+            # Parse trial start date
+            if isinstance(trial_start, str):
+                trial_start_dt = datetime.fromisoformat(trial_start.replace('Z', '+00:00'))
+            else:
+                trial_start_dt = trial_start
+            
+            # Calculate exact time remaining
+            trial_end_dt = trial_start_dt + timedelta(days=15)
+            trial_end_date = trial_end_dt.isoformat()
+            time_remaining = trial_end_dt - datetime.now(timezone.utc)
+            
+            if time_remaining.total_seconds() > 0:
+                trial_days_remaining = time_remaining.days
+                # If less than 24 hours, show hours
+                if trial_days_remaining == 0:
+                    trial_hours_remaining = int(time_remaining.total_seconds() // 3600)
+            else:
+                trial_expired = True
+        else:
+            # No trial start date, set it now
+            await db.stores.update_one(
+                {"store_id": current_user.store_id},
+                {"$set": {"trial_start_date": datetime.now(timezone.utc).isoformat()}}
+            )
+            trial_days_remaining = 15
+            trial_end_date = (datetime.now(timezone.utc) + timedelta(days=15)).isoformat()
+    
+    # Get plan limits
+    plan_info = PLAN_LIMITS.get(plan_type, PLAN_LIMITS["trial"])
+    
+    # Count current usage
+    store_filter = current_user.get_store_filter()
+    current_items = await db.items.count_documents(store_filter)
+    current_customers = await db.customers.count_documents(store_filter)
+    current_users = await db.users.count_documents(store_filter)
+    
+    return PlanStatusResponse(
+        plan_type=plan_type,
+        plan_name=plan_info["name"],
+        is_trial=is_trial,
+        trial_days_remaining=trial_days_remaining,
+        trial_hours_remaining=trial_hours_remaining,
+        trial_expired=trial_expired,
+        trial_end_date=trial_end_date,
+        current_items=current_items,
+        current_customers=current_customers,
+        current_users=current_users,
+        max_items=plan_info["max_items"],
+        max_customers=plan_info["max_customers"],
+        max_users=plan_info["max_users"],
+        price=plan_info.get("price", 0)
+    )
+
+@router.get("/plan/available")
+async def get_available_plans():
+    """
+    Get all available plans with their limits and prices.
+    Returns customized plans from DB if they exist, otherwise uses PLAN_LIMITS.
+    """
+    
+    # Get plans from /api/plans endpoint logic (merges custom + defaults)
+    plans_dict = {}
+    for plan_type, limits in PLAN_LIMITS.items():
+        plans_dict[plan_type] = {
+            "plan_type": plan_type,
+            **limits
+        }
+    
+    # Override with custom plans from DB
+    custom_plans = await db.plans.find({}, {"_id": 0}).to_list(10)
+    for custom_plan in custom_plans:
+        plan_type = custom_plan.get("plan_type")
+        if plan_type in plans_dict:
+            plans_dict[plan_type].update(custom_plan)
+    
+    # Build response for frontend
+    plans = []
+    
+    # Basic Plan
+    basic = plans_dict["basic"]
+    plans.append({
+        "id": "basic",
+        "name": basic["name"],
+        "max_items": basic["max_items"],
+        "max_customers": basic["max_customers"],
+        "max_users": basic["max_users"],
+        "price": basic["price"],
+        "price_display": f"{basic['price']}€/año",
+        "features": [
+            f"{basic['max_items']:,} artículos",
+            f"{basic['max_customers']:,} clientes",
+            f"{basic['max_users']} usuarios",
+            "Soporte por email"
+        ]
+    })
+    
+    # PRO Plan
+    pro = plans_dict["pro"]
+    plans.append({
+        "id": "pro",
+        "name": pro["name"],
+        "max_items": pro["max_items"],
+        "max_customers": pro["max_customers"],
+        "max_users": pro["max_users"],
+        "price": pro["price"],
+        "price_display": f"{pro['price']}€/año",
+        "recommended": True,
+        "features": [
+            f"{pro['max_items']:,} artículos",
+            f"{pro['max_customers']:,} clientes",
+            f"{pro['max_users']} usuarios",
+            "Soporte prioritario",
+            "Informes avanzados"
+        ]
+    })
+    
+    # Enterprise Plan
+    enterprise = plans_dict["enterprise"]
+    plans.append({
+        "id": "enterprise",
+        "name": enterprise["name"],
+        "max_items": -1 if enterprise["max_items"] >= 999999 else enterprise["max_items"],  # Show unlimited if very high
+        "max_customers": -1 if enterprise["max_customers"] >= 999999 else enterprise["max_customers"],
+        "max_users": enterprise["max_users"],
+        "price": enterprise["price"],
+        "price_display": f"{enterprise['price']}€/año",
+        "features": [
+            "Artículos ilimitados" if enterprise["max_items"] >= 999999 else f"{enterprise['max_items']:,} artículos",
+            "Clientes ilimitados" if enterprise["max_customers"] >= 999999 else f"{enterprise['max_customers']:,} clientes",
+            f"{enterprise['max_users']} usuarios",
+            "Soporte 24/7",
+            "API personalizada",
+            "Integraciones premium"
+        ]
+    })
+    
+    return {"plans": plans}
+
+@router.post("/plan/select")
+async def select_plan(
+    request: PlanSelectionRequest,
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """
+    Select a plan for the store. 
+    Validates that current data doesn't exceed plan limits.
+    Only ADMIN can change plan.
+    """
+    plan_type = request.plan_type
+    
+    if plan_type not in ["basic", "pro", "enterprise"]:
+        raise HTTPException(status_code=400, detail="Plan inválido. Opciones: basic, pro, enterprise")
+    
+    plan_info = PLAN_LIMITS[plan_type]
+    store_filter = current_user.get_store_filter()
+    
+    # Count current usage
+    current_items = await db.items.count_documents(store_filter)
+    current_customers = await db.customers.count_documents(store_filter)
+    
+    # Validate limits
+    errors = []
+    if plan_info["max_items"] != 999999 and current_items > plan_info["max_items"]:
+        errors.append(f"Tu inventario actual ({current_items} artículos) supera el límite del {plan_info['name']} ({plan_info['max_items']})")
+    
+    if plan_info["max_customers"] != 999999 and current_customers > plan_info["max_customers"]:
+        errors.append(f"Tu base de clientes ({current_customers}) supera el límite del {plan_info['name']} ({plan_info['max_customers']})")
+    
+    if errors:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": "Tu uso actual supera los límites del plan seleccionado",
+                "errors": errors,
+                "suggestion": "Elimina artículos/clientes o elige un plan superior"
+            }
+        )
+    
+    # Update store plan (for direct activation without payment)
+    await db.stores.update_one(
+        {"store_id": current_user.store_id},
+        {
+            "$set": {
+                "plan_type": plan_type,
+                "plan_activated_at": datetime.now(timezone.utc).isoformat(),
+                "plan_expires_at": (datetime.now(timezone.utc) + timedelta(days=365)).isoformat(),
+                "settings.max_items": plan_info["max_items"],
+                "settings.max_customers": plan_info["max_customers"],
+                "settings.max_users": plan_info["max_users"]
+            },
+            "$unset": {
+                "trial_start_date": ""  # Remove trial info
+            }
+        }
+    )
+    
+    return {
+        "success": True,
+        "message": f"Plan {plan_info['name']} activado correctamente",
+        "plan": plan_type,
+        "plan_name": plan_info["name"]
+    }
+
+
+
+@router.post("/plan/checkout")
+async def create_stripe_checkout(
+    request: CreateCheckoutRequest,
+    http_request: Request,
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """
+    Create a Stripe Checkout session for plan payment.
+    Returns checkout URL to redirect user to Stripe.
+    """
+    plan_type = request.plan_type
+    
+    if plan_type not in ["basic", "pro", "enterprise"]:
+        raise HTTPException(status_code=400, detail="Plan inválido")
+    
+    plan_info = PLAN_LIMITS[plan_type]
+    store_filter = current_user.get_store_filter()
+    
+    # Validate limits BEFORE creating checkout
+    current_items = await db.items.count_documents(store_filter)
+    current_customers = await db.customers.count_documents(store_filter)
+    
+    errors = []
+    if plan_info["max_items"] != 999999 and current_items > plan_info["max_items"]:
+        errors.append(f"Tu inventario actual ({current_items}) supera el límite del plan ({plan_info['max_items']})")
+    if plan_info["max_customers"] != 999999 and current_customers > plan_info["max_customers"]:
+        errors.append(f"Tus clientes ({current_customers}) superan el límite del plan ({plan_info['max_customers']})")
+    
+    if errors:
+        raise HTTPException(status_code=400, detail={"message": "Datos superan límites del plan", "errors": errors})
+    
+    # Create subscription checkout via native Stripe SDK
+    if not stripe_billing.init_stripe():
+        raise HTTPException(status_code=500, detail="Stripe no configurado")
+    
+    origin_url = request.origin_url.rstrip("/")
+    admin_user = await db.users.find_one({"store_id": current_user.store_id, "role": "admin"}, {"_id": 0})
+    store = await db.stores.find_one({"store_id": current_user.store_id}, {"_id": 0})
+    
+    email = admin_user.get("username", "") if admin_user else current_user.username
+    store_name = store.get("name", "") if store else ""
+    
+    result = await stripe_billing.create_subscription_checkout(
+        db, 
+        current_user.store_id, 
+        plan_type, 
+        email, 
+        store_name, 
+        origin_url
+    )
+    
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+    
+    return {
+        "checkout_url": result["url"],
+        "session_id": result["session_id"]
+    }
+
+
+@router.get("/plan/checkout/status/{session_id}")
+async def get_checkout_status(
+    session_id: str,
+    current_user: CurrentUser = Depends(get_current_user)
+):
+    """
+    Check status of a Stripe checkout session using native Stripe SDK.
+    """
+    if not stripe_billing.init_stripe():
+        raise HTTPException(status_code=500, detail="Stripe no configurado")
+    
+    try:
+        result = await stripe_billing.verify_checkout_session(db, session_id)
+        
+        if result.get("status") == "complete":
+            return {
+                "status": "complete",
+                "payment_status": "paid",
+                "plan_type": result.get("plan_type"),
+                "message": f"¡Pago exitoso! Plan activado."
+            }
+        elif result.get("status") == "expired":
+            return {
+                "status": "expired",
+                "payment_status": "expired",
+                "message": "La sesión de pago ha expirado"
+            }
+        else:
+            return {
+                "status": result.get("status", "pending"),
+                "payment_status": result.get("payment_status", "pending"),
+                "message": "Procesando pago..."
+            }
+    except Exception as e:
+        logger.error(f"Error checking checkout status: {e}")
+        return {
+            "status": "pending",
+            "payment_status": "pending",
+            "message": "Verificando pago..."
+        }
+
+
+@router.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    """
+    Handle Stripe webhook events using native Stripe SDK.
+    """
+    # Initialize Stripe with live key
+    if not stripe_billing.init_stripe():
+        raise HTTPException(status_code=500, detail="Stripe no configurado")
+    
+    body = await request.body()
+    signature = request.headers.get("Stripe-Signature", "")
+    
+    try:
+        result = await stripe_billing.handle_webhook_event(db, body, signature)
+        return {"status": "ok"}
+    except Exception as e:
+        logger.error(f"Webhook error: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/plan/simulate-payment")
+async def simulate_payment(
+    request: PlanSelectionRequest,
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """
+    Simulate payment success and activate plan.
+    For testing purposes - bypasses Stripe.
+    """
+    # First validate and select the plan
+    return await select_plan(request, current_user)
+
+
+# ==================== PLAN UPGRADE/DOWNGRADE WITH PRORATION ====================
+
+class PlanChangeRequest(BaseModel):
+    new_plan_type: str  # 'basic', 'pro', 'enterprise'
+    origin_url: str = ""
+
+class PlanChangeCalculation(BaseModel):
+    current_plan: str
+    new_plan: str
+    current_price: float
+    new_price: float
+    days_used: int
+    days_remaining: int
+    credit_amount: float  # Amount to credit from current plan
+    prorate_amount: float  # Amount to charge for new plan (prorated)
+    amount_to_pay: float  # Final amount (new_prorated - credit)
+    is_upgrade: bool
+    can_change: bool
+    blockers: list = []
+
+@router.get("/plan/change/calculate/{new_plan_type}")
+async def calculate_plan_change(
+    new_plan_type: str,
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """
+    Calculate the prorated amount for a plan change.
+    Returns: credit from current plan, cost of new plan, and amount to pay.
+    """
+    if new_plan_type not in ["basic", "pro", "enterprise"]:
+        raise HTTPException(status_code=400, detail="Plan inválido")
+    
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    if not store:
+        raise HTTPException(status_code=404, detail="Tienda no encontrada")
+    
+    current_plan = store.get("plan_type", "trial")
+    
+    # If on trial, no proration needed
+    if current_plan == "trial":
+        new_plan_info = PLAN_LIMITS[new_plan_type]
+        return {
+            "current_plan": "trial",
+            "new_plan": new_plan_type,
+            "current_price": 0,
+            "new_price": new_plan_info["price"],
+            "days_used": 0,
+            "days_remaining": 365,
+            "credit_amount": 0,
+            "prorate_amount": new_plan_info["price"],
+            "amount_to_pay": new_plan_info["price"],
+            "is_upgrade": True,
+            "can_change": True,
+            "blockers": []
+        }
+    
+    # Get current plan info
+    current_plan_info = PLAN_LIMITS.get(current_plan, PLAN_LIMITS["basic"])
+    new_plan_info = PLAN_LIMITS[new_plan_type]
+    
+    # Calculate days used/remaining
+    plan_activated_at = store.get("plan_activated_at")
+    if plan_activated_at:
+        if isinstance(plan_activated_at, str):
+            activated_dt = datetime.fromisoformat(plan_activated_at.replace('Z', '+00:00'))
+        else:
+            activated_dt = plan_activated_at
+        days_used = (datetime.now(timezone.utc) - activated_dt).days
+        days_remaining = max(0, 365 - days_used)
+    else:
+        days_used = 0
+        days_remaining = 365
+    
+    # Calculate proration
+    current_daily_rate = current_plan_info["price"] / 365
+    new_daily_rate = new_plan_info["price"] / 365
+    
+    # Credit = unused portion of current plan
+    credit_amount = round(current_daily_rate * days_remaining, 2)
+    
+    # New plan cost = prorated for remaining days
+    prorate_amount = round(new_daily_rate * days_remaining, 2)
+    
+    # Amount to pay = new cost - credit
+    amount_to_pay = round(max(0, prorate_amount - credit_amount), 2)
+    
+    is_upgrade = new_plan_info["price"] > current_plan_info["price"]
+    
+    # Check for blockers (downgrade validation)
+    blockers = []
+    store_filter = current_user.get_store_filter()
+    current_items = await db.items.count_documents(store_filter)
+    current_customers = await db.customers.count_documents(store_filter)
+    current_users = await db.users.count_documents(store_filter)
+    
+    if new_plan_info["max_items"] != 999999 and current_items > new_plan_info["max_items"]:
+        excess = current_items - new_plan_info["max_items"]
+        blockers.append({
+            "type": "items",
+            "current": current_items,
+            "limit": new_plan_info["max_items"],
+            "excess": excess,
+            "message": f"Debes eliminar {excess} artículo(s) para cambiar al plan {new_plan_info['name']}"
+        })
+    
+    if new_plan_info["max_customers"] != 999999 and current_customers > new_plan_info["max_customers"]:
+        excess = current_customers - new_plan_info["max_customers"]
+        blockers.append({
+            "type": "customers",
+            "current": current_customers,
+            "limit": new_plan_info["max_customers"],
+            "excess": excess,
+            "message": f"Debes eliminar {excess} cliente(s) para cambiar al plan {new_plan_info['name']}"
+        })
+    
+    if current_users > new_plan_info["max_users"]:
+        excess = current_users - new_plan_info["max_users"]
+        blockers.append({
+            "type": "users",
+            "current": current_users,
+            "limit": new_plan_info["max_users"],
+            "excess": excess,
+            "message": f"Debes eliminar {excess} usuario(s) para cambiar al plan {new_plan_info['name']}"
+        })
+    
+    can_change = len(blockers) == 0
+    
+    return {
+        "current_plan": current_plan,
+        "current_plan_name": current_plan_info["name"],
+        "new_plan": new_plan_type,
+        "new_plan_name": new_plan_info["name"],
+        "current_price": current_plan_info["price"],
+        "new_price": new_plan_info["price"],
+        "days_used": days_used,
+        "days_remaining": days_remaining,
+        "credit_amount": credit_amount,
+        "prorate_amount": prorate_amount,
+        "amount_to_pay": amount_to_pay,
+        "is_upgrade": is_upgrade,
+        "can_change": can_change,
+        "blockers": blockers
+    }
+
+
+@router.post("/plan/upgrade")
+async def upgrade_plan(
+    request: PlanChangeRequest,
+    http_request: Request,
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """
+    Create a Stripe checkout session for plan upgrade with proration.
+    Calculates the difference to pay and charges only that amount.
+    """
+    new_plan_type = request.new_plan_type
+    
+    if new_plan_type not in ["basic", "pro", "enterprise"]:
+        raise HTTPException(status_code=400, detail="Plan inválido")
+    
+    # Calculate proration
+    calculation = await calculate_plan_change(new_plan_type, current_user)
+    
+    # Check if change is allowed
+    if not calculation["can_change"]:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": "No puedes cambiar a este plan",
+                "blockers": calculation["blockers"]
+            }
+        )
+    
+    # If amount to pay is 0 or negative (credit), just activate
+    if calculation["amount_to_pay"] <= 0:
+        # Direct activation with credit
+        plan_info = PLAN_LIMITS[new_plan_type]
+        await db.stores.update_one(
+            {"store_id": current_user.store_id},
+            {
+                "$set": {
+                    "plan_type": new_plan_type,
+                    "plan_activated_at": datetime.now(timezone.utc).isoformat(),
+                    "plan_expires_at": (datetime.now(timezone.utc) + timedelta(days=365)).isoformat(),
+                    "settings.max_items": plan_info["max_items"],
+                    "settings.max_customers": plan_info["max_customers"],
+                    "settings.max_users": plan_info["max_users"]
+                },
+                "$unset": {"trial_start_date": ""}
+            }
+        )
+        
+        return {
+            "success": True,
+            "message": f"Plan cambiado a {plan_info['name']}. Tienes un crédito de €{abs(calculation['amount_to_pay']):.2f}",
+            "requires_payment": False,
+            "plan": new_plan_type
+        }
+    
+    # Get Stripe API key
+    stripe_api_key = os.environ.get("STRIPE_API_KEY")
+    if not stripe_api_key:
+        raise HTTPException(status_code=500, detail="Stripe no configurado")
+    
+    # Build URLs
+    origin_url = request.origin_url.rstrip("/") if request.origin_url else str(http_request.base_url).rstrip("/")
+    success_url = f"{origin_url}/pago-exitoso?session_id={{CHECKOUT_SESSION_ID}}&upgrade=true"
+    cancel_url = f"{origin_url}/facturacion"
+    
+    host_url = str(http_request.base_url).rstrip("/")
+    webhook_url = f"{host_url}/api/webhook/stripe"
+    
+    stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url=webhook_url)
+    
+    # Amount to charge (the difference)
+    amount = calculation["amount_to_pay"]
+    
+    checkout_request = CheckoutSessionRequest(
+        amount=amount,
+        currency="eur",
+        success_url=success_url,
+        cancel_url=cancel_url,
+        metadata={
+            "store_id": str(current_user.store_id),
+            "plan_type": new_plan_type,
+            "user_id": current_user.user_id,
+            "username": current_user.username,
+            "is_upgrade": "true",
+            "previous_plan": calculation["current_plan"],
+            "credit_amount": str(calculation["credit_amount"]),
+            "prorate_amount": str(calculation["prorate_amount"])
+        }
+    )
+    
+    session = await stripe_checkout.create_checkout_session(checkout_request)
+    
+    # Record the transaction
+    plan_info = PLAN_LIMITS[new_plan_type]
+    payment_transaction = {
+        "id": str(uuid.uuid4()),
+        "session_id": session.session_id,
+        "store_id": current_user.store_id,
+        "user_id": current_user.user_id,
+        "username": current_user.username,
+        "plan_type": new_plan_type,
+        "plan_name": plan_info["name"],
+        "previous_plan": calculation["current_plan"],
+        "amount": amount,
+        "full_price": plan_info["price"],
+        "credit_amount": calculation["credit_amount"],
+        "prorate_amount": calculation["prorate_amount"],
+        "currency": "EUR",
+        "payment_status": "pending",
+        "is_upgrade": True,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.payment_transactions.insert_one(payment_transaction)
+    
+    return {
+        "success": True,
+        "requires_payment": True,
+        "checkout_url": session.url,
+        "session_id": session.session_id,
+        "amount_to_pay": amount,
+        "calculation": calculation
+    }
+
+
+
+@router.post("/subscription/checkout")
+async def create_subscription_checkout(
+    request: SubscriptionCheckoutRequest,
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """Create a Stripe Checkout Session in subscription mode with 21% IVA."""
+    if request.plan_type not in ["basic", "pro", "enterprise"]:
+        raise HTTPException(status_code=400, detail="Plan inválido")
+
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    store_name = store.get("name", "") if store else ""
+
+    # Validate limits before checkout
+    plan_info = PLAN_LIMITS[request.plan_type]
+    store_filter = current_user.get_store_filter()
+    current_items = await db.items.count_documents(store_filter)
+    current_customers = await db.customers.count_documents(store_filter)
+
+    errors = []
+    if plan_info["max_items"] != 999999 and current_items > plan_info["max_items"]:
+        errors.append(f"Tu inventario ({current_items}) supera el límite del plan ({plan_info['max_items']})")
+    if plan_info["max_customers"] != 999999 and current_customers > plan_info["max_customers"]:
+        errors.append(f"Tus clientes ({current_customers}) superan el límite del plan ({plan_info['max_customers']})")
+    if errors:
+        raise HTTPException(status_code=400, detail={"message": "Datos superan límites", "errors": errors})
+
+    try:
+        result = await stripe_billing.create_subscription_checkout(
+            db,
+            current_user.store_id,
+            request.plan_type,
+            current_user.username,
+            store_name,
+            request.origin_url,
+            trial_period_days=request.trial_days,
+        )
+
+        # Record pending transaction
+        await db.payment_transactions.insert_one({
+            "id": str(uuid.uuid4()),
+            "session_id": result["session_id"],
+            "store_id": current_user.store_id,
+            "user_id": current_user.user_id,
+            "username": current_user.username,
+            "plan_type": request.plan_type,
+            "plan_name": plan_info["name"],
+            "amount": float(plan_info["price"]),
+            "iva_rate": stripe_billing.IVA_RATE,
+            "currency": "EUR",
+            "payment_status": "pending",
+            "type": "subscription",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+
+        return result
+    except Exception as e:
+        logger.error(f"Subscription checkout error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/subscription/verify/{session_id}")
+async def verify_subscription_checkout(
+    session_id: str,
+    current_user: CurrentUser = Depends(get_current_user)
+):
+    """Verify a subscription checkout session and activate the plan."""
+    try:
+        result = await stripe_billing.verify_checkout_session(db, session_id)
+
+        # Update transaction record
+        if result.get("payment_status") == "paid":
+            await db.payment_transactions.update_one(
+                {"session_id": session_id},
+                {"$set": {
+                    "payment_status": "paid",
+                    "paid_at": datetime.now(timezone.utc).isoformat(),
+                    "stripe_subscription_id": result.get("subscription_id"),
+                }}
+            )
+
+        return result
+    except Exception as e:
+        logger.error(f"Subscription verify error: {e}")
+        return {"status": "pending", "payment_status": "pending", "message": "Verificando..."}
+
+
+@router.post("/subscription/upgrade")
+async def upgrade_subscription(
+    request: SubscriptionUpgradeRequest,
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """Upgrade subscription with automatic Stripe proration."""
+    if request.new_plan_type not in ["basic", "pro", "enterprise"]:
+        raise HTTPException(status_code=400, detail="Plan inválido")
+
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    current_plan = store.get("plan_type", "trial") if store else "trial"
+
+    if current_plan == request.new_plan_type:
+        raise HTTPException(status_code=400, detail="Ya estás en este plan")
+
+    # Validate limits for the new plan
+    plan_info = PLAN_LIMITS[request.new_plan_type]
+    store_filter = current_user.get_store_filter()
+    current_items = await db.items.count_documents(store_filter)
+    current_customers = await db.customers.count_documents(store_filter)
+
+    errors = []
+    if plan_info["max_items"] != 999999 and current_items > plan_info["max_items"]:
+        errors.append(f"Tu inventario ({current_items}) supera el límite del plan ({plan_info['max_items']})")
+    if plan_info["max_customers"] != 999999 and current_customers > plan_info["max_customers"]:
+        errors.append(f"Tus clientes ({current_customers}) superan el límite del plan ({plan_info['max_customers']})")
+    if errors:
+        raise HTTPException(status_code=400, detail={"message": "Datos superan límites", "errors": errors})
+
+    try:
+        result = await stripe_billing.upgrade_subscription(db, current_user.store_id, request.new_plan_type)
+        return {
+            "success": True,
+            "message": f"Plan actualizado a {plan_info['name']}. Prorrateo aplicado automáticamente.",
+            **result,
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Upgrade error: {e}")
+        raise HTTPException(status_code=500, detail=f"Error al actualizar: {str(e)}")
+
+
+@router.post("/subscription/cancel")
+async def cancel_subscription_endpoint(
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """Cancel subscription at end of billing period."""
+    try:
+        result = await stripe_billing.cancel_subscription(db, current_user.store_id)
+        return {
+            "success": True,
+            "message": "Suscripción cancelada. Seguirá activa hasta el fin del periodo.",
+            **result,
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Cancel error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/subscription/downgrade-to-trial")
+async def downgrade_to_trial(current_user: CurrentUser = Depends(require_admin)):
+    """Downgrade a paid plan (without Stripe subscription) to trial."""
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    if not store:
+        raise HTTPException(status_code=404, detail="Tienda no encontrada")
+    if store.get("stripe_subscription_id"):
+        raise HTTPException(status_code=400, detail="Usa la cancelación de suscripción para planes con Stripe")
+    if store.get("plan_type") == "trial":
+        raise HTTPException(status_code=400, detail="Ya estás en modo Trial")
+
+    old_plan = store.get("plan_type", "").capitalize()
+
+    await db.stores.update_one(
+        {"store_id": current_user.store_id},
+        {"$set": {
+            "plan_type": "trial",
+            "status": "active",
+            "trial_start_date": datetime.now(timezone.utc).isoformat(),
+            "settings.max_items": PLAN_LIMITS["trial"]["max_items"],
+            "settings.max_customers": PLAN_LIMITS["trial"]["max_customers"],
+            "settings.max_users": PLAN_LIMITS["trial"]["max_users"],
+        }}
+    )
+
+    # Send cancellation confirmation email
+    try:
+        await email_service.send_email(db, "subscription_cancelled", current_user.username, {
+            "shop_name": store.get("name", ""),
+            "plan_name": old_plan,
+            "access_end_date": "Inmediato (sin suscripcion activa)",
+        })
+    except Exception as e:
+        logger.warning(f"Cancel email failed: {e}")
+
+    return {"success": True, "message": "Plan cambiado a Trial."}
+
+
+
+@router.get("/subscription/status")
+async def get_subscription_status(
+    current_user: CurrentUser = Depends(get_current_user)
+):
+    """Get current subscription status from Stripe."""
+    try:
+        result = await stripe_billing.get_subscription_status(db, current_user.store_id)
+        # Add billing config info for frontend display
+        config = await stripe_billing.get_billing_config(db)
+        if config:
+            result["plans_config"] = {
+                k: {"base_price": v["base_price"]}
+                for k, v in config.get("plans", {}).items()
+            }
+            result["iva_rate"] = stripe_billing.IVA_RATE
+        return result
+    except Exception as e:
+        logger.error(f"Subscription status error: {e}")
+        return {"has_subscription": False, "plan_type": "trial", "status": "unknown"}
+
+
+@router.post("/webhook/stripe-billing")
+async def stripe_billing_webhook(request: Request):
+    """Handle Stripe webhook events for subscriptions."""
+    stripe_billing.init_stripe()
+    body = await request.body()
+    sig = request.headers.get("Stripe-Signature", "")
+
+    try:
+        result = await stripe_billing.handle_webhook_event(db, body, sig)
+        return result
+    except Exception as e:
+        logger.error(f"Billing webhook error: {e}")
+        return {"status": "error", "message": str(e)}
+
+
+# ==================== BILLING ROUTES (ADMIN ONLY) ====================
+
+# Platform fiscal data (AlpineFlow SaaS)
+PLATFORM_FISCAL_DATA_DEFAULT = {
+    "company_name": "AlpineFlow Software S.L.",
+    "cif": "B12345678",
+    "address": "Calle Tecnología 123, 28001 Madrid, España",
+    "email": "facturacion@alpineflow.es",
+    "phone": "+34 900 123 456"
+}
+
+async def get_platform_fiscal_data():
+    """Get platform fiscal data from DB, falling back to defaults."""
+    data = await db.platform_config.find_one({"_id": "fiscal_data"})
+    if data:
+        return {k: v for k, v in data.items() if k != "_id"}
+    return PLATFORM_FISCAL_DATA_DEFAULT
+
+
+@router.get("/billing/data")
+async def get_billing_data(current_user: CurrentUser = Depends(require_admin)):
+    """Get store billing/fiscal data - ADMIN ONLY"""
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    if not store:
+        raise HTTPException(status_code=404, detail="Tienda no encontrada")
+    
+    billing_data = store.get("billing_data", {})
+    return {
+        "company_name": billing_data.get("company_name", store.get("name", "")),
+        "cif_nif": billing_data.get("cif_nif", ""),
+        "address": billing_data.get("address", ""),
+        "city": billing_data.get("city", ""),
+        "postal_code": billing_data.get("postal_code", ""),
+        "country": billing_data.get("country", "España"),
+        "billing_locked": store.get("billing_locked", False),
+    }
+
+@router.put("/billing/data")
+async def update_billing_data(
+    data: BillingDataUpdate,
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """Update store billing/fiscal data - ADMIN ONLY. Blocked if billing_locked."""
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    if not store:
+        raise HTTPException(status_code=404, detail="Tienda no encontrada")
+
+    if store.get("billing_locked"):
+        raise HTTPException(
+            status_code=403,
+            detail="Los datos fiscales estan bloqueados. Fueron configurados a traves de Stripe. Contacta con Soporte para modificarlos."
+        )
+
+    update_dict = {k: v for k, v in data.model_dump().items() if v is not None}
+    
+    if not update_dict:
+        raise HTTPException(status_code=400, detail="No hay datos para actualizar")
+    
+    await db.stores.update_one(
+        {"store_id": current_user.store_id},
+        {"$set": {f"billing_data.{k}": v for k, v in update_dict.items()}}
+    )
+    
+    return {"success": True, "message": "Datos de facturación actualizados"}
+
+@router.get("/billing/payments")
+async def get_payment_history(current_user: CurrentUser = Depends(require_admin)):
+    """Get payment history for the store - ADMIN ONLY"""
+    payments = await db.payments.find(
+        {"store_id": current_user.store_id}
+    ).sort("date", -1).to_list(100)
+    
+    return {
+        "payments": [
+            {
+                "id": p.get("id", str(p.get("_id", ""))),
+                "date": p.get("date", ""),
+                "plan": p.get("plan", ""),
+                "plan_name": p.get("plan_name", ""),
+                "amount": p.get("amount", 0),
+                "status": p.get("status", "pending"),
+                "invoice_number": p.get("invoice_number", "")
+            }
+            for p in payments
+        ]
+    }
+
+@router.post("/billing/payments")
+async def create_payment_record(
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """
+    Create a payment record when plan is activated.
+    In production, this would be called by payment gateway webhook.
+    """
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    if not store:
+        raise HTTPException(status_code=404, detail="Tienda no encontrada")
+    
+    plan_type = store.get("plan_type", "trial")
+    if plan_type == "trial":
+        raise HTTPException(status_code=400, detail="No hay plan activo para facturar")
+    
+    plan_info = PLAN_LIMITS.get(plan_type, {})
+    
+    # Generate invoice number: ALF-YEAR-STOREID-SEQUENCE
+    year = datetime.now().year
+    last_payment = await db.payments.find_one(
+        {"store_id": current_user.store_id},
+        sort=[("created_at", -1)]
+    )
+    sequence = 1
+    if last_payment and last_payment.get("invoice_number", "").startswith(f"ALF-{year}"):
+        try:
+            sequence = int(last_payment["invoice_number"].split("-")[-1]) + 1
+        except:
+            pass
+    
+    invoice_number = f"ALF-{year}-{current_user.store_id:04d}-{sequence:04d}"
+    
+    payment_doc = {
+        "id": str(uuid.uuid4()),
+        "store_id": current_user.store_id,
+        "date": datetime.now(timezone.utc).isoformat(),
+        "plan": plan_type,
+        "plan_name": plan_info.get("name", plan_type),
+        "amount": plan_info.get("price", 0),
+        "status": "paid",
+        "invoice_number": invoice_number,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.payments.insert_one(payment_doc)
+    
+    return {
+        "success": True,
+        "payment_id": payment_doc["id"],
+        "invoice_number": invoice_number
+    }
+
+@router.get("/billing/invoice/{payment_id}/download")
+async def download_invoice(
+    payment_id: str,
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """
+    Generate and download invoice PDF - ADMIN ONLY
+    The PDF is generated on-demand and secured per store_id
+    """
+    from bson import ObjectId
+    
+    # Find payment record - try both id field and _id (ObjectId)
+    payment = await db.payments.find_one({
+        "store_id": current_user.store_id,
+        "id": payment_id
+    })
+    
+    # If not found by 'id', try by ObjectId
+    if not payment:
+        try:
+            payment = await db.payments.find_one({
+                "store_id": current_user.store_id,
+                "_id": ObjectId(payment_id)
+            })
+        except:
+            pass
+    
+    if not payment:
+        raise HTTPException(status_code=404, detail="Pago no encontrado")
+    
+    # Get store data
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    if not store:
+        raise HTTPException(status_code=404, detail="Tienda no encontrada")
+    
+    billing_data = store.get("billing_data", {})
+    
+    # Create PDF directory if not exists
+    pdf_dir = Path("/app/backend/invoices")
+    pdf_dir.mkdir(exist_ok=True)
+    
+    # Generate PDF filename
+    invoice_number = payment.get("invoice_number", payment_id)
+    pdf_filename = f"{invoice_number}.pdf"
+    pdf_path = pdf_dir / pdf_filename
+    
+    # Generate PDF
+    doc = SimpleDocTemplate(
+        str(pdf_path),
+        pagesize=A4,
+        rightMargin=2*cm,
+        leftMargin=2*cm,
+        topMargin=2*cm,
+        bottomMargin=2*cm
+    )
+    
+    styles = getSampleStyleSheet()
+    story = []
+    
+    # Title style
+    title_style = ParagraphStyle(
+        'Title',
+        parent=styles['Heading1'],
+        fontSize=24,
+        spaceAfter=30,
+        textColor=colors.HexColor('#1e40af')
+    )
+    
+    # Header
+    story.append(Paragraph("FACTURA", title_style))
+    story.append(Spacer(1, 20))
+    
+    # Invoice info
+    invoice_info = f"""
+    <b>Número de Factura:</b> {invoice_number}<br/>
+    <b>Fecha:</b> {payment.get('date', '')[:10]}<br/>
+    <b>Estado:</b> {'Pagado' if payment.get('status') == 'paid' else 'Pendiente'}
+    """
+    story.append(Paragraph(invoice_info, styles['Normal']))
+    story.append(Spacer(1, 30))
+    
+    # Two column layout for fiscal data
+    # Emisor (Platform) - loaded from DB
+    fiscal = await get_platform_fiscal_data()
+    emisor_text = f"""
+    <b>EMISOR</b><br/>
+    {fiscal['company_name']}<br/>
+    CIF: {fiscal['cif']}<br/>
+    {fiscal['address']}<br/>
+    {fiscal['email']}
+    """
+    
+    # Receptor (Store)
+    store_name = billing_data.get('company_name') or store.get('name', 'N/A')
+    store_cif = billing_data.get('cif_nif', 'N/A')
+    store_address = billing_data.get('address', 'N/A')
+    store_city = billing_data.get('city', '')
+    store_postal = billing_data.get('postal_code', '')
+    store_full_address = f"{store_address}"
+    if store_postal or store_city:
+        store_full_address += f", {store_postal} {store_city}"
+    
+    receptor_text = f"""
+    <b>CLIENTE</b><br/>
+    {store_name}<br/>
+    NIF/CIF: {store_cif}<br/>
+    {store_full_address}
+    """
+    
+    # Create table for two columns
+    fiscal_data = [[
+        Paragraph(emisor_text, styles['Normal']),
+        Paragraph(receptor_text, styles['Normal'])
+    ]]
+    fiscal_table = Table(fiscal_data, colWidths=[8*cm, 8*cm])
+    fiscal_table.setStyle(TableStyle([
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('LEFTPADDING', (0, 0), (-1, -1), 0),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+    ]))
+    story.append(fiscal_table)
+    story.append(Spacer(1, 40))
+    
+    # Invoice details table
+    plan_name = payment.get('plan_name', payment.get('plan', 'N/A'))
+    amount = payment.get('amount', 0)
+    iva = amount * 0.21  # 21% IVA
+    total = amount + iva
+    
+    details_data = [
+        ['Concepto', 'Cantidad', 'Precio', 'Total'],
+        [f'Suscripción Anual - {plan_name}', '1', f'{amount:.2f} €', f'{amount:.2f} €'],
+        ['', '', '', ''],
+        ['', '', 'Base Imponible:', f'{amount:.2f} €'],
+        ['', '', 'IVA (21%):', f'{iva:.2f} €'],
+        ['', '', 'TOTAL:', f'{total:.2f} €'],
+    ]
+    
+    details_table = Table(details_data, colWidths=[8*cm, 2*cm, 3*cm, 3*cm])
+    details_table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1e40af')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('ALIGN', (1, 0), (-1, -1), 'RIGHT'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 11),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+        ('TOPPADDING', (0, 0), (-1, 0), 12),
+        ('GRID', (0, 0), (-1, 1), 1, colors.HexColor('#e2e8f0')),
+        ('FONTNAME', (2, 3), (2, -1), 'Helvetica-Bold'),
+        ('FONTNAME', (3, -1), (3, -1), 'Helvetica-Bold'),
+        ('FONTSIZE', (3, -1), (3, -1), 12),
+        ('LINEABOVE', (2, 3), (-1, 3), 1, colors.HexColor('#e2e8f0')),
+    ]))
+    story.append(details_table)
+    story.append(Spacer(1, 40))
+    
+    # Footer
+    footer_text = """
+    <b>Forma de pago:</b> Transferencia bancaria / Tarjeta de crédito<br/><br/>
+    <i>Esta factura ha sido generada electrónicamente y es válida sin firma.</i><br/>
+    <i>AlpineFlow Software S.L. - Todos los derechos reservados</i>
+    """
+    footer_style = ParagraphStyle(
+        'Footer',
+        parent=styles['Normal'],
+        fontSize=9,
+        textColor=colors.HexColor('#64748b')
+    )
+    story.append(Paragraph(footer_text, footer_style))
+    
+    # Build PDF
+    doc.build(story)
+    
+    # Return file
+    return FileResponse(
+        path=str(pdf_path),
+        filename=pdf_filename,
+        media_type="application/pdf"
+    )
+
+
+# ==================== STORE MANAGEMENT ROUTES (SUPER_ADMIN ONLY) ====================
