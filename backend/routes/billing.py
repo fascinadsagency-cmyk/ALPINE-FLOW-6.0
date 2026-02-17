@@ -702,7 +702,7 @@ async def upgrade_plan(
             "plan": new_plan_type
         }
     
-    # ---- Charge the prorated difference via Stripe Checkout ----
+    # ---- Upgrade via stripe.Subscription.modify (proration) ----
     if not stripe_billing.init_stripe():
         raise HTTPException(status_code=500, detail="Stripe no configurado")
     import stripe
@@ -711,76 +711,84 @@ async def upgrade_plan(
     if not config:
         raise HTTPException(status_code=500, detail="Stripe billing no configurado")
     
-    # Get or create Stripe customer
-    customer_id = await stripe_billing.get_or_create_stripe_customer(
-        db, current_user.store_id, current_user.username,
-        store.get("name", "") if store else ""
-    )
+    new_plan_data = config["plans"].get(new_plan_type)
+    if not new_plan_data or not new_plan_data.get("price_id"):
+        raise HTTPException(status_code=400, detail=f"Plan '{new_plan_type}' no tiene un precio configurado en Stripe")
     
-    origin_url = request.origin_url.rstrip("/") if request.origin_url else str(http_request.base_url).rstrip("/")
-    success_url = f"{origin_url}/pago-exitoso?session_id={{CHECKOUT_SESSION_ID}}&upgrade=true"
-    cancel_url = f"{origin_url}/facturacion"
+    sub_id = store.get("stripe_subscription_id")
+    if not sub_id:
+        raise HTTPException(status_code=400, detail="No se encontró una suscripción activa para modificar")
     
-    amount_cents = int(round(calculation["amount_to_pay"] * 100))
+    try:
+        subscription = stripe.Subscription.retrieve(sub_id)
+        if subscription.status not in ("active", "trialing"):
+            raise HTTPException(status_code=400, detail=f"La suscripción está en estado '{subscription.status}', no se puede modificar")
+        
+        current_item_id = subscription["items"]["data"][0].id
+        
+        updated_sub = stripe.Subscription.modify(
+            sub_id,
+            items=[{
+                "id": current_item_id,
+                "price": new_plan_data["price_id"],
+                "tax_rates": [config["tax_rate_id"]],
+            }],
+            proration_behavior="always_invoice",
+            payment_behavior="pending_if_incomplete",
+            metadata={"store_id": str(current_user.store_id), "plan_type": new_plan_type},
+        )
+        
+        # Check the latest invoice status
+        latest_invoice_id = updated_sub.latest_invoice
+        if isinstance(latest_invoice_id, str):
+            invoice = stripe.Invoice.retrieve(latest_invoice_id)
+        else:
+            invoice = latest_invoice_id
+        
+        invoice_status = invoice.status if invoice else None
+        
+        # Update store plan immediately (subscription items are already changed)
+        period_end = datetime.fromtimestamp(
+            updated_sub.current_period_end, tz=timezone.utc
+        ).isoformat()
+        
+        await db.stores.update_one(
+            {"store_id": current_user.store_id},
+            {"$set": {
+                "plan_type": new_plan_type,
+                "plan_expires_at": period_end,
+                "settings.max_items": plan_info["max_items"],
+                "settings.max_customers": plan_info["max_customers"],
+                "settings.max_users": plan_info["max_users"],
+                "status": "active",
+            }}
+        )
+        
+        if invoice_status == "paid":
+            # Payment succeeded automatically (card on file worked)
+            return {
+                "success": True,
+                "requires_payment": False,
+                "message": f"Plan actualizado a {plan_info['name']}. El prorrateo se ha cobrado automáticamente.",
+                "plan": new_plan_type,
+            }
+        else:
+            # Payment pending (needs 3DS or other action) — return hosted invoice URL
+            hosted_url = invoice.hosted_invoice_url if invoice else None
+            return {
+                "success": True,
+                "requires_payment": True,
+                "hosted_invoice_url": hosted_url,
+                "message": f"Plan actualizado a {plan_info['name']}. Completa el pago del prorrateo.",
+                "plan": new_plan_type,
+            }
     
-    # Create one-time payment checkout for the prorated difference
-    session = stripe.checkout.Session.create(
-        customer=customer_id,
-        payment_method_types=["card"],
-        line_items=[{
-            "price_data": {
-                "currency": "eur",
-                "unit_amount": amount_cents,
-                "product_data": {
-                    "name": f"Upgrade a {plan_info['name']}",
-                    "description": f"Prorrateo: {calculation['days_remaining']} días restantes ({calculation['current_plan_name']} → {plan_info['name']})",
-                },
-            },
-            "quantity": 1,
-            "tax_rates": [config["tax_rate_id"]],
-        }],
-        mode="payment",
-        success_url=success_url,
-        cancel_url=cancel_url,
-        metadata={
-            "store_id": str(current_user.store_id),
-            "plan_type": new_plan_type,
-            "is_upgrade": "true",
-            "previous_plan": calculation["current_plan"],
-            "days_remaining": str(calculation["days_remaining"]),
-        },
-    )
-    
-    # Record the pending upgrade transaction
-    await db.payment_transactions.insert_one({
-        "id": str(uuid.uuid4()),
-        "session_id": session.id,
-        "store_id": current_user.store_id,
-        "user_id": current_user.user_id,
-        "username": current_user.username,
-        "plan_type": new_plan_type,
-        "plan_name": plan_info["name"],
-        "previous_plan": calculation["current_plan"],
-        "amount": calculation["amount_to_pay"],
-        "full_price": plan_info["price"],
-        "credit_amount": calculation["credit_amount"],
-        "prorate_amount": calculation["prorate_amount"],
-        "days_remaining": calculation["days_remaining"],
-        "currency": "EUR",
-        "payment_status": "pending",
-        "is_upgrade": True,
-        "type": "upgrade",
-        "created_at": datetime.now(timezone.utc).isoformat()
-    })
-    
-    return {
-        "success": True,
-        "requires_payment": True,
-        "checkout_url": session.url,
-        "session_id": session.id,
-        "amount_to_pay": calculation["amount_to_pay"],
-        "calculation": calculation
-    }
+    except stripe.error.StripeError as e:
+        logger.error(f"Stripe subscription modify error: {e}")
+        raise HTTPException(status_code=500, detail=f"Error de Stripe: {str(e)}")
+    except Exception as e:
+        logger.error(f"Upgrade subscription error: {e}")
+        raise HTTPException(status_code=500, detail=f"Error al actualizar la suscripción: {str(e)}")
 
 
 
