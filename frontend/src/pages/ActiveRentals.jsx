@@ -4014,9 +4014,7 @@ export default function ActiveRentals() {
 
               {/* TOTAL DELTA SUMMARY */}
               <div className={`p-5 rounded-xl border-2 ${
-                changeDiscountDays > 0
-                  ? 'bg-amber-500/10 border-amber-300'
-                  : changeTotalDelta > 0 
+                changeTotalDelta > 0 
                   ? 'bg-orange-50 border-orange-300' 
                   : changeTotalDelta < 0 
                   ? 'bg-emerald-500/10 border-emerald-300'
