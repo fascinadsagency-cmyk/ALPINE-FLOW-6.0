@@ -9239,121 +9239,40 @@ async def get_checkout_status(
     current_user: CurrentUser = Depends(get_current_user)
 ):
     """
-    Check status of a Stripe checkout session and update payment accordingly.
+    Check status of a Stripe checkout session using native Stripe SDK.
     """
-    # Find the payment transaction
-    transaction = await db.payment_transactions.find_one({"session_id": session_id})
-    
-    if not transaction:
-        raise HTTPException(status_code=404, detail="Transacción no encontrada")
-    
-    # Verify ownership (unless super_admin)
-    if current_user.role != "super_admin" and transaction.get("store_id") != current_user.store_id:
-        raise HTTPException(status_code=403, detail="No autorizado")
-    
-    # If already processed, return current status
-    if transaction.get("payment_status") == "paid":
-        return {
-            "status": "complete",
-            "payment_status": "paid",
-            "plan_type": transaction.get("plan_type"),
-            "message": "Pago ya procesado"
-        }
-    
-    # Get Stripe API key
-    stripe_api_key = os.environ.get("STRIPE_API_KEY")
-    if not stripe_api_key:
+    if not stripe_billing.init_stripe():
         raise HTTPException(status_code=500, detail="Stripe no configurado")
     
-    # Check status with Stripe
-    stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url="")
-    
     try:
-        checkout_status = await stripe_checkout.get_checkout_status(session_id)
+        result = await stripe_billing.verify_checkout_session(db, session_id)
+        
+        if result.get("status") == "complete":
+            return {
+                "status": "complete",
+                "payment_status": "paid",
+                "plan_type": result.get("plan_type"),
+                "message": f"¡Pago exitoso! Plan activado."
+            }
+        elif result.get("status") == "expired":
+            return {
+                "status": "expired",
+                "payment_status": "expired",
+                "message": "La sesión de pago ha expirado"
+            }
+        else:
+            return {
+                "status": result.get("status", "pending"),
+                "payment_status": result.get("payment_status", "pending"),
+                "message": "Procesando pago..."
+            }
     except Exception as e:
-        logger.error(f"Error checking Stripe status: {e}")
+        logger.error(f"Error checking checkout status: {e}")
         return {
             "status": "pending",
             "payment_status": "pending",
             "message": "Verificando pago..."
         }
-    
-    # Update based on Stripe status
-    if checkout_status.payment_status == "paid":
-        # Process successful payment
-        plan_type = transaction.get("plan_type")
-        store_id = transaction.get("store_id")
-        plan_info = PLAN_LIMITS.get(plan_type, {})
-        
-        # Update store with new plan
-        await db.stores.update_one(
-            {"store_id": store_id},
-            {
-                "$set": {
-                    "plan_type": plan_type,
-                    "plan_activated_at": datetime.now(timezone.utc).isoformat(),
-                    "plan_expires_at": (datetime.now(timezone.utc) + timedelta(days=365)).isoformat(),
-                    "status": "active",
-                    "settings.max_items": plan_info.get("max_items", 3000),
-                    "settings.max_customers": plan_info.get("max_customers", 10000),
-                    "settings.max_users": plan_info.get("max_users", 10)
-                },
-                "$unset": {"trial_start_date": ""}
-            }
-        )
-        
-        # Update transaction status
-        await db.payment_transactions.update_one(
-            {"session_id": session_id},
-            {
-                "$set": {
-                    "payment_status": "paid",
-                    "paid_at": datetime.now(timezone.utc).isoformat(),
-                    "stripe_payment_status": checkout_status.payment_status
-                }
-            }
-        )
-        
-        # Create billing payment record
-        invoice_number = f"ALF-{datetime.now().year}-{store_id:04d}-{str(uuid.uuid4())[:4].upper()}"
-        
-        await db.payments.insert_one({
-            "id": str(uuid.uuid4()),
-            "store_id": store_id,
-            "date": datetime.now(timezone.utc).isoformat(),
-            "plan": plan_type,
-            "plan_name": plan_info.get("name", plan_type),
-            "amount": transaction.get("amount", 0),
-            "status": "paid",
-            "invoice_number": invoice_number,
-            "stripe_session_id": session_id,
-            "created_at": datetime.now(timezone.utc).isoformat()
-        })
-        
-        return {
-            "status": "complete",
-            "payment_status": "paid",
-            "plan_type": plan_type,
-            "plan_name": plan_info.get("name"),
-            "message": f"¡Pago exitoso! Plan {plan_info.get('name')} activado."
-        }
-    
-    elif checkout_status.status == "expired":
-        await db.payment_transactions.update_one(
-            {"session_id": session_id},
-            {"$set": {"payment_status": "expired"}}
-        )
-        return {
-            "status": "expired",
-            "payment_status": "expired",
-            "message": "La sesión de pago ha expirado"
-        }
-    
-    return {
-        "status": checkout_status.status,
-        "payment_status": checkout_status.payment_status,
-        "message": "Procesando pago..."
-    }
 
 
 @api_router.post("/webhook/stripe")
