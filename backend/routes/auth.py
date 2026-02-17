@@ -249,14 +249,6 @@ async def get_me(current_user: CurrentUser = Depends(get_current_user)):
 
 # ==================== PROFILE MANAGEMENT ROUTES ====================
 
-class ProfileUpdateRequest(BaseModel):
-    username: Optional[str] = None
-    email: Optional[str] = None
-
-class PasswordChangeRequest(BaseModel):
-    current_password: str
-    new_password: str
-
 @router.put("/auth/profile")
 async def update_profile(
     request: ProfileUpdateRequest,

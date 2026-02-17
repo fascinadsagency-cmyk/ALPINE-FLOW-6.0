@@ -238,9 +238,6 @@ async def complete_external_repair(repair_id: str, current_user: CurrentUser = D
     
     return {"message": "Repair marked as completed"}
 
-class DeliverAndChargeRequest(BaseModel):
-    payment_method: str = "cash"
-
 @router.post("/external-repairs/{repair_id}/deliver")
 async def deliver_external_repair(
     repair_id: str, 

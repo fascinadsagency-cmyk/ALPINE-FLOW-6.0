@@ -503,9 +503,6 @@ async def get_recent_completed_returns(current_user: CurrentUser = Depends(get_c
 
 
 # =================== UNDO RETURN (Reactivate Rental) ====================
-class UndoReturnInput(BaseModel):
-    confirm_cash_adjustment: bool = False  # User confirmed they'll handle cash manually
-
 @router.post("/rentals/{rental_id}/undo-return")
 async def undo_rental_return(
     rental_id: str,
@@ -997,10 +994,6 @@ async def add_items_to_rental(
 
 
 
-class PaymentRequest(BaseModel):
-    amount: float
-    payment_method: str = "cash"
-
 @router.post("/rentals/{rental_id}/payment")
 async def process_payment(rental_id: str, payment: PaymentRequest, current_user: CurrentUser = Depends(get_current_user)):
     """
@@ -1069,13 +1062,6 @@ async def process_payment(rental_id: str, payment: PaymentRequest, current_user:
     }
 
 # ==================== CENTRALIZED SWAP/CAMBIOS ENDPOINT ====================
-
-class CentralSwapRequest(BaseModel):
-    old_item_barcode: str
-    new_item_barcode: str
-    days_remaining: int
-    payment_method: str = "cash"
-    delta_amount: float = 0
 
 @router.post("/rentals/{rental_id}/central-swap")
 async def central_swap_item(rental_id: str, data: CentralSwapRequest, current_user: CurrentUser = Depends(get_current_user)):
@@ -1340,25 +1326,6 @@ async def central_swap_item(rental_id: str, data: CentralSwapRequest, current_us
         "swap_record": swap_record
     }
 
-class UpdateRentalDaysRequest(BaseModel):
-    days: int
-
-class UpdatePaymentMethodRequest(BaseModel):
-    new_payment_method: str  # The new payment method to set
-    reason: Optional[str] = ""  # Optional reason for the change
-
-class ModifyDurationRequest(BaseModel):
-    new_days: int
-    new_total: float
-    payment_method: str
-    difference_amount: float
-    # Días a descontar (no facturables) - para descuentos por cierre o enfermedad
-    discount_days: Optional[int] = 0
-    refund_amount: Optional[float] = 0  # Importe a devolver por días descontados
-    chargable_days: Optional[int] = None  # Días a cobrar (días físicos - descuento)
-    # Control de cobro diferido (no cobrar ahora, liquidar en devolución)
-    defer_refund: Optional[bool] = True  # Por defecto, el reembolso se difiere a la devolución
-
 @router.patch("/rentals/{rental_id}/modify-duration")
 async def modify_rental_duration(rental_id: str, data: ModifyDurationRequest, current_user: CurrentUser = Depends(get_current_user)):
     """
@@ -1538,12 +1505,6 @@ async def modify_rental_duration(rental_id: str, data: ModifyDurationRequest, cu
 
 
 # =================== EXTEND ITEMS (Item-Level Extension with Tariff Calculation) ====================
-class ExtendItemsRequest(BaseModel):
-    barcodes: List[str]  # Barcodes of items to extend
-    new_end_date: str  # New end date for extended items
-    new_days: int  # Total new days for the rental
-    payment_method: str = "cash"
-
 # Helper: Calculate tariff price on the backend using packs + tariffs (mirrors frontend tariffCalculator.js)
 
 
@@ -1944,12 +1905,6 @@ async def update_rental_payment_method(
     }
 
 # Refund request model
-class RefundRequest(BaseModel):
-    days_to_refund: int
-    refund_amount: float
-    payment_method: str = "cash"
-    reason: str = ""
-
 @router.post("/rentals/{rental_id}/refund")
 async def process_refund(rental_id: str, refund: RefundRequest, current_user: CurrentUser = Depends(get_current_user)):
     """

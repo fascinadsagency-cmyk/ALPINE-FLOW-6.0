@@ -1419,23 +1419,6 @@ async def import_items_csv(file: UploadFile = File(...), current_user: CurrentUs
     }
 
 # Universal import endpoint for inventory (with field mapping)
-class ItemImportItem(BaseModel):
-    internal_code: str
-    barcode: Optional[str] = ""
-    serial_number: Optional[str] = ""
-    item_type: str
-    brand: str
-    model: Optional[str] = ""
-    size: str
-    binding: Optional[str] = ""
-    category: Optional[str] = "MEDIA"
-    purchase_price: Optional[float] = 0
-    purchase_date: Optional[str] = ""
-    location: Optional[str] = ""
-
-class ItemImportRequest(BaseModel):
-    items: List[ItemImportItem]
-
 @router.post("/items/import")
 async def import_items(request: ItemImportRequest, current_user: CurrentUser = Depends(get_current_user)):
     """Import items with field mapping support, automatic type creation and tariff assignment"""

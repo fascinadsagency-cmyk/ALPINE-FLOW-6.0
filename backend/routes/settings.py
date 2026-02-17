@@ -78,61 +78,7 @@ async def fix_return_dates(current_user: CurrentUser = Depends(get_current_user)
 
 # ==================== BUSINESS SETTINGS/CONFIGURATION ====================
 
-class BusinessSettings(BaseModel):
-    company_logo: Optional[str] = None  # Base64 encoded image
-    ticket_header: Optional[str] = ""
-    ticket_footer: Optional[str] = ""
-    ticket_terms: Optional[str] = ""
-    show_dni_on_ticket: bool = True
-    show_vat_on_ticket: bool = False
-    default_vat: float = 21.0
-    vat_included_in_prices: bool = True
-    language: str = "es"
-    dark_mode: bool = False
-    auto_print: bool = False
-    auto_print_ticket: bool = True
-    quick_scan_mode: bool = True
-    auto_print_on_payment: bool = True
-
 # ==================== HELP CENTER MODELS ====================
-
-class VideoTutorial(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str
-    title: str
-    description: str
-    video_url: str
-    thumbnail_url: Optional[str] = None
-    duration: str
-    order: int = 0
-    active: bool = True
-    store_id: Optional[int] = None
-    created_at: str
-
-class VideoTutorialCreate(BaseModel):
-    title: str
-    description: str
-    video_url: str
-    thumbnail_url: Optional[str] = None
-    duration: str
-    order: int = 0
-    active: bool = True
-
-class FAQ(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    id: str
-    question: str
-    answer: str
-    order: int = 0
-    active: bool = True
-    store_id: Optional[int] = None
-    created_at: str
-
-class FAQCreate(BaseModel):
-    question: str
-    answer: str
-    order: int = 0
-    active: bool = True
 
 @router.get("/settings")
 async def get_settings(current_user: CurrentUser = Depends(get_current_user)):

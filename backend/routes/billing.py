@@ -413,24 +413,6 @@ async def simulate_payment(
 
 # ==================== PLAN UPGRADE/DOWNGRADE WITH PRORATION ====================
 
-class PlanChangeRequest(BaseModel):
-    new_plan_type: str  # 'basic', 'pro', 'enterprise'
-    origin_url: str = ""
-
-class PlanChangeCalculation(BaseModel):
-    current_plan: str
-    new_plan: str
-    current_price: float
-    new_price: float
-    days_used: int
-    days_remaining: int
-    credit_amount: float  # Amount to credit from current plan
-    prorate_amount: float  # Amount to charge for new plan (prorated)
-    amount_to_pay: float  # Final amount (new_prorated - credit)
-    is_upgrade: bool
-    can_change: bool
-    blockers: list = []
-
 @router.get("/plan/change/calculate/{new_plan_type}")
 async def calculate_plan_change(
     new_plan_type: str,

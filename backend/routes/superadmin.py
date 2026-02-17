@@ -769,9 +769,6 @@ async def update_team_member(
     updated_user = await db.users.find_one({**store_filter, "id": user_id}, {"_id": 0, "hashed_password": 0, "password": 0})
     return updated_user
 
-class ResetPasswordRequest(BaseModel):
-    new_password: str
-
 @router.put("/team/members/{user_id}/reset-password")
 async def reset_user_password(
     user_id: str,

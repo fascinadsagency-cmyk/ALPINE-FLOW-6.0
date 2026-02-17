@@ -501,12 +501,6 @@ async def update_customer(
     return CustomerResponse(**updated_customer)
 
 # Quick update endpoint for technical data only
-class TechnicalDataUpdate(BaseModel):
-    boot_size: Optional[str] = None
-    height: Optional[str] = None
-    weight: Optional[str] = None
-    ski_level: Optional[str] = None
-
 @router.patch("/customers/{customer_id}/technical-data")
 async def update_customer_technical_data(
     customer_id: str,
@@ -557,9 +551,6 @@ async def delete_customer(customer_id: str, current_user: CurrentUser = Depends(
     return {"message": "Customer deleted successfully"}
 
 # ========== BULK OPERATIONS ==========
-
-class BulkCustomerIdsRequest(BaseModel):
-    customer_ids: List[str]
 
 @router.post("/customers/check-active-rentals")
 async def check_customers_active_rentals(request: BulkCustomerIdsRequest, current_user: CurrentUser = Depends(get_current_user)):
@@ -624,19 +615,6 @@ async def bulk_delete_customers(request: BulkCustomerIdsRequest, current_user: C
     }
 
 # Import customers endpoint
-class CustomerImportItem(BaseModel):
-    dni: str
-    name: str
-    phone: Optional[str] = ""
-    email: Optional[str] = ""
-    address: Optional[str] = ""
-    city: Optional[str] = ""
-    source: Optional[str] = ""
-    notes: Optional[str] = ""
-
-class CustomerImportRequest(BaseModel):
-    customers: List[CustomerImportItem]
-
 @router.post("/customers/import")
 async def import_customers(request: CustomerImportRequest, current_user: CurrentUser = Depends(get_current_user)):
     imported = 0
