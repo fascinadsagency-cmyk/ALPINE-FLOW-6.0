@@ -852,6 +852,14 @@ export default function Returns() {
       balanceReason += `Crédito pendiente (${rental.discount_days || 0} día(s) descontado(s))`;
     }
     
+    // Aplicar descuento por días no facturables (configurado en esta devolución)
+    if (discountCredit > 0) {
+      const discountApplied = discountCredit * returnRatio;
+      balance -= discountApplied;
+      if (balanceReason) balanceReason += " + ";
+      balanceReason += `${discountDays} día(s) descontado(s): -€${discountApplied.toFixed(2)}`;
+    }
+    
     // NUEVO: Considerar el depósito/fianza a devolver
     const depositToReturn = rental.deposit || 0;
     
