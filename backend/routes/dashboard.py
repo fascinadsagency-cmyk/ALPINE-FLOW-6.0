@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends, Query
 from database import db
 from multitenant import get_current_user, CurrentUser
+from routes.inventory import get_inventory_stats
 import logging
 from datetime import datetime, timezone, timedelta
 from typing import Optional
