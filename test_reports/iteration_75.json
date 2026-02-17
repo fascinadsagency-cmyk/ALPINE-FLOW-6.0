@@ -1,0 +1,70 @@
+{
+  "summary": "Bug fix verification for isFullyPendingRental logic in Returns.jsx. All critical scenarios VERIFIED AS WORKING. The fix prevents negative balance calculations for rentals where paid_amount=0.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/frontend/src/pages/Returns.jsx"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "CASE 1 VERIFIED (Line 829): isFullyPendingRental = actualPaidAmount === 0 && pending_amount > 0 correctly identifies fully pending rentals",
+    "CASE 2 VERIFIED (Lines 835-851): For pending rentals, balance = effectivePriceUsed * returnRatio (charges for days used, no refund calculation)",
+    "CASE 3 VERIFIED (Lines 896-898): CRITICAL PROTECTION: balance = Math.max(0, balance) ensures balance NEVER goes negative for pending rentals",
+    "CASE 4 VERIFIED (Lines 3388-3396): UI shows 'Deuda inicial:' with red styling for isFullyPendingRental, not 'Pagado inicialmente:'",
+    "CASE 5 VERIFIED (Lines 3491-3495): Payment method shows 'Pendiente (se añade a deuda)' with lock icon for pending rentals"
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (frontend-only testing)",
+    "frontend": "100% - All critical bug fix scenarios verified"
+  },
+  "verified_features": [
+    {
+      "feature": "CASO PRINCIPAL: 3-day pending rental, early return with discount",
+      "status": "VERIFIED",
+      "details": "3-day rental (€60 pending, paid_amount=0), 1 day used, 1 day discounted → Settlement showed 'El cliente debe pagar: +€20.00' (NOT negative). UI correctly displayed 'Deuda inicial: €60.00 (pendiente)' and locked 'Pendiente (se añade a deuda)' payment method."
+    },
+    {
+      "feature": "CASO VISUAL: Correct labels for pending rental settlement",
+      "status": "VERIFIED",
+      "details": "Modal shows 'Deuda inicial: €60.00 (pendiente)' in red instead of 'Pagado inicialmente:' for rentals with paid_amount=0"
+    },
+    {
+      "feature": "CASO MÉTODO DE COBRO: Locked payment method",
+      "status": "VERIFIED",
+      "details": "For pending rentals, payment method shows 'Pendiente (se añade a deuda)' with lock icon - cannot be changed"
+    },
+    {
+      "feature": "CASO NORMAL NO REGRESIONADO: Paid rental return",
+      "status": "VERIFIED",
+      "details": "1-day paid rental (€30 cash) returned on same day → Balance = €0, processed without issues. Normal flow still works correctly."
+    },
+    {
+      "feature": "Protection against negative balance",
+      "status": "VERIFIED via CODE REVIEW",
+      "details": "Line 896-898: balance = Math.max(0, balance) ensures no negative balance for isFullyPendingRental=true"
+    }
+  ],
+  "test_data_used": {
+    "pending_rental": "Contract #5d2feb75: Juan Test, 3-day rental (17/2-19/2), €60 total, €60 pending, paid_amount=0, SKI002",
+    "paid_rental": "Contract #9426082f: Juan Test, 1-day rental (17/2-17/2), €30 total, €0 pending, paid via Efectivo, SKI001"
+  },
+  "test_credentials_used": {
+    "super_admin": "admin_master / admin123"
+  },
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Bug fix for isFullyPendingRental verified. Both test rentals were processed successfully during testing. The 3-day pending rental was returned with 1 discount day applied (balance €20 to customer debt). The 1-day paid rental was returned with €0 balance. All returns processed correctly without generating negative balance or incorrect cash movements.",
+  "bug_fix_verification": {
+    "bug_description": "For rentals with paid_amount=0 (pending payment), the system was calculating a fictitious 'early return refund' which could make the balance NEGATIVE (money leaving cash register even though customer never paid)",
+    "fix_implementation": "New isFullyPendingRental flag detects paid_amount===0 && pending_amount>0. For these rentals: (1) balance = price for days used only, (2) Math.max(0, balance) ensures no negative balance, (3) UI shows 'Deuda inicial:' instead of 'Pagado inicialmente:'",
+    "verification_result": "PASS - All scenarios tested show correct positive or zero balance, never negative"
+  }
+}
