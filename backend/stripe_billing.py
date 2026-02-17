@@ -481,7 +481,8 @@ async def _activate_subscription(db, store_id, plan_type, subscription):
 
     # SYNC INVOICE BRANDING to Stripe
     try:
-        from routes.superadmin import get_platform_fiscal_data, _sync_branding_to_stripe
+        from helpers import get_platform_fiscal_data
+        from routes.superadmin import _sync_branding_to_stripe
         platform_fiscal = await get_platform_fiscal_data()
         if platform_fiscal:
             await _sync_branding_to_stripe(platform_fiscal)
