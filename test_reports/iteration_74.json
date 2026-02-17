@@ -1,0 +1,76 @@
+{
+  "summary": "Bug fix verification for 'Días a descontar' functionality in Returns.jsx. All 4 bugs VERIFIED AS FIXED. The JSX syntax error was also fixed (extra </div> removed). App compiles and loads correctly.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/frontend/src/pages/Returns.jsx",
+    "/app/frontend/src/lib/tariffCalculator.js"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "BUG #1 FIXED (Line 1892): + button enabled for 1-day rentals - uses 'disabled={discountDays >= (rental?.days || 1)}' which correctly allows discountDays=0 initially",
+    "BUG #2 FIXED (Lines 1884-1890): Uses calculateTariffPrice() for real tariff calculation instead of simple division",
+    "BUG #3 FIXED (Lines 1908-1922): Shows 'Pendiente actual' and 'Nuevo pendiente' labels for pending payment rentals instead of confusing 'Crédito a devolver'",
+    "BUG #4 FIXED (Lines 859-865): discountCredit properly subtracted from balance in calculateSettlement() to reduce pending amount",
+    "JSX SYNTAX ERROR FIXED: Extra </div> at line 1928 removed, app now compiles without errors"
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (frontend-only testing)",
+    "frontend": "100% - All 4 bugs verified fixed"
+  },
+  "seed_data_creation": "Created test items (SKI001, SKI002, BOOT001), customer (Juan Test), and two test rentals: 1-day rental for Bug #1 testing, 3-day rental with pending payment for Bug #3 testing",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All 'Días a descontar' bugs are fixed and verified via UI testing. Test rentals created: SKI001 (1-day, cash paid), SKI002 (3-day, pending payment). Cash session opened for testing. Returns page at /devoluciones loads correctly with Mostrador de Recepción layout.",
+  "verified_features": [
+    {
+      "feature": "App compiles without JSX syntax error",
+      "status": "VERIFIED",
+      "details": "Returns.jsx loads correctly, 'Mostrador de Recepción' page displays"
+    },
+    {
+      "feature": "BUG #1: + button enabled for 1-day rentals",
+      "status": "VERIFIED",
+      "details": "Tested with SKI001 rental - + button was clickable, changed discountDays from 0 to 1"
+    },
+    {
+      "feature": "BUG #2: Real tariff calculation for discount credit",
+      "status": "VERIFIED",
+      "details": "1-day rental shows '-€30.00' credit (full amount), 3-day rental shows '-€20.00' for 1 day discount"
+    },
+    {
+      "feature": "BUG #3: Correct UI labels for pending payment",
+      "status": "VERIFIED",
+      "details": "SKI002 (pending rental) shows 'Pendiente actual: €60.00' and 'Nuevo pendiente: €40.00' after 1 day discount"
+    },
+    {
+      "feature": "BUG #4: Balance reduction with discountCredit",
+      "status": "VERIFIED",
+      "details": "Code review confirms discountCredit is subtracted from balance in calculateSettlement() (lines 859-865)"
+    },
+    {
+      "feature": "Returns page layout structure",
+      "status": "VERIFIED",
+      "details": "Left column shows contract info and 'Días a descontar', right column shows 'Artículos del Contrato' with items list"
+    }
+  ],
+  "test_credentials_used": {
+    "super_admin": "admin_master / admin123"
+  },
+  "test_data_created": {
+    "items": ["SKI001 (Esquís)", "SKI002 (Esquís)", "BOOT001 (Botas)"],
+    "customers": ["Juan Test (ID: 72d971e1-0240-4acb-a972-e8ae8ebe24b9)"],
+    "rentals": [
+      "9426082f-b5ae-47bc-94c6-e58fcf3fb8a8 (1-day, SKI001, paid)",
+      "5d2feb75-1c05-48cb-ae9e-d92df964145e (3-day, SKI002, pending €60)"
+    ]
+  }
+}
