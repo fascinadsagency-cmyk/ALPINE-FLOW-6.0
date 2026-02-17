@@ -222,8 +222,8 @@ async def update_external_repair(repair_id: str, repair: ExternalRepairCreate, c
         "notes": repair.notes or ""
     }
     
-    await db.external_repairs.update_one({"id": repair_id}, {"$set": update_data})
-    updated = await db.external_repairs.find_one({"id": repair_id}, {"_id": 0})
+    await db.external_repairs.update_one({**current_user.get_store_filter(), "id": repair_id}, {"$set": update_data})
+    updated = await db.external_repairs.find_one({**current_user.get_store_filter(), "id": repair_id}, {"_id": 0})
     return ExternalRepairResponse(**updated)
 
 @router.post("/external-repairs/{repair_id}/complete")
