@@ -103,18 +103,17 @@ export default function Layout() {
 
   // ─── NavItem helper ───────────────────────────────────────────────────────
   // Renders a NavLink wrapped in a Tooltip (only when sidebar is collapsed)
-  const navLinkClass = (isActive, extra = "") =>
+  const navLinkClass = (isActive) =>
     cn(
       "flex items-center rounded-lg transition-all duration-200",
-      sidebarCollapsed ? "justify-center px-0 py-3 w-full" : "gap-3 px-4 py-3",
+      sidebarCollapsed ? "justify-center w-full py-2 px-0" : "gap-3 px-4 py-2.5",
       isActive
         ? darkMode
           ? "bg-primary/10 text-primary"
           : "bg-white/25 text-white backdrop-blur-sm shadow-lg"
         : darkMode
           ? "text-slate-300 hover:bg-slate-700 hover:text-white"
-          : "text-white/75 hover:bg-white/10 hover:text-white",
-      extra
+          : "text-white hover:bg-white/15 hover:text-white"
     );
 
   const NavItem = ({ to, icon: Icon, label, labelKey, end }) => {
@@ -126,7 +125,14 @@ export default function Layout() {
         tabIndex={-1}
         className={({ isActive }) => navLinkClass(isActive)}
       >
-        <Icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" tabIndex={-1} />
+        <Icon
+          className={cn(
+            "h-5 w-5 flex-shrink-0",
+            sidebarCollapsed ? "text-white" : ""
+          )}
+          aria-hidden="true"
+          tabIndex={-1}
+        />
         {!sidebarCollapsed && (
           <span className="text-sm font-semibold whitespace-nowrap overflow-hidden transition-all duration-200">
             {resolvedLabel}
