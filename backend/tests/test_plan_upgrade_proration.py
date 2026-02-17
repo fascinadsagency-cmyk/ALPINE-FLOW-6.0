@@ -27,7 +27,7 @@ class TestPlanStatus:
             "password": ADMIN_PASSWORD
         })
         assert response.status_code == 200, f"Admin login failed: {response.text}"
-        return response.json().get("token")
+        return response.json().get("access_token")
     
     def test_plan_status_returns_current_plan(self, admin_token):
         """Test that /api/plan/status returns current plan information"""
@@ -64,7 +64,7 @@ class TestPlanChangeCalculation:
             "password": ADMIN_PASSWORD
         })
         assert response.status_code == 200
-        return response.json().get("token")
+        return response.json().get("access_token")
     
     def test_calculate_upgrade_to_enterprise(self, admin_token):
         """Test prorated calculation for upgrading to enterprise"""
@@ -151,7 +151,7 @@ class TestPlanUpgradeEndpoint:
             "password": ADMIN_PASSWORD
         })
         assert response.status_code == 200
-        return response.json().get("token")
+        return response.json().get("access_token")
     
     def test_upgrade_to_enterprise_returns_checkout_url(self, admin_token):
         """Test that upgrading to enterprise returns requires_payment and checkout_url"""
@@ -248,7 +248,7 @@ class TestSubscriptionVerify:
             "password": ADMIN_PASSWORD
         })
         assert response.status_code == 200
-        return response.json().get("token")
+        return response.json().get("access_token")
     
     def test_verify_invalid_session_handles_gracefully(self, admin_token):
         """Test that verifying an invalid session ID handles gracefully"""
