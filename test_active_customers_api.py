@@ -5,7 +5,7 @@ Test del endpoint de clientes activos con usuario real
 import requests
 import json
 
-API_URL = "https://cierre-medianoche.preview.emergentagent.com/api"
+API_URL = "https://rental-billing-6.preview.emergentagent.com/api"
 
 # Necesitamos un token real - vamos a intentar hacer login primero
 print("🔐 Intentando login...")
