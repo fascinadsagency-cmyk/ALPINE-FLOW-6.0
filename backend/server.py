@@ -9869,6 +9869,27 @@ async def update_fiscal_data(
         await _sync_branding_to_stripe(current)
     except Exception as e:
         logger.warning(f"Stripe branding sync failed: {e}")
+    
+    # Sync invoice prefix to all existing Stripe customers
+    if data.invoice_prefix:
+        try:
+            prefix = data.invoice_prefix.upper().replace(" ", "")[:12]
+            stores_with_customers = db.stores.find(
+                {"stripe_customer_id": {"$exists": True, "$ne": None}},
+                {"_id": 0, "stripe_customer_id": 1, "store_id": 1}
+            )
+            import stripe
+            async for store in stores_with_customers:
+                try:
+                    stripe.Customer.modify(
+                        store["stripe_customer_id"],
+                        invoice_prefix=prefix
+                    )
+                except Exception:
+                    pass
+            logger.info(f"Invoice prefix '{prefix}' synced to Stripe customers")
+        except Exception as e:
+            logger.warning(f"Invoice prefix sync failed: {e}")
 
     return {k: v for k, v in current.items() if k != "_id"}
 
