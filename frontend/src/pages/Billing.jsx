@@ -562,7 +562,9 @@ export default function Billing() {
           <DialogHeader>
             <DialogTitle>Upgrade de Plan</DialogTitle>
             <DialogDescription>
-              Stripe calculará automáticamente el prorrateo por el tiempo restante.
+              {planStatus?.has_subscription 
+                ? "Se te cobrará la diferencia proporcional por los días restantes de tu suscripción."
+                : "Serás redirigido a Stripe para completar el pago."}
             </DialogDescription>
           </DialogHeader>
           
@@ -580,37 +582,68 @@ export default function Billing() {
               </div>
             </div>
 
-            {/* Info */}
-            <div className="p-4 bg-blue-500/10 rounded-lg">
-              {planStatus?.has_subscription ? (
-                <>
-                  <p className="font-medium text-blue-800">Upgrade con prorrateo automático</p>
-                  <p className="text-sm text-blue-600 mt-1">
-                    Stripe cobrará la diferencia proporcional al tiempo restante de tu periodo actual. 
-                    El nuevo plan se activa inmediatamente.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="font-medium text-blue-800">Nueva suscripción anual</p>
-                  <p className="text-sm text-blue-600 mt-1">
-                    Serás redirigido a Stripe para completar el pago. El IVA (21%) se añadirá al total.
-                  </p>
-                </>
-              )}
-            </div>
+            {/* Prorated calculation details */}
+            {loadingCalc ? (
+              <div className="flex items-center justify-center py-6">
+                <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+                <span className="ml-2 text-sm text-slate-500">Calculando prorrateo...</span>
+              </div>
+            ) : upgradeCalc ? (
+              <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl space-y-3" data-testid="upgrade-calc-details">
+                {upgradeCalc.current_plan !== "trial" && upgradeCalc.days_remaining > 0 && (
+                  <>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-600">Días restantes de tu período</span>
+                      <span className="font-bold">{upgradeCalc.days_remaining} días</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-600">Crédito plan actual ({upgradeCalc.current_plan_name})</span>
+                      <span className="font-bold text-green-700">-{upgradeCalc.credit_amount?.toFixed(2)} €</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-600">Coste proporcional {upgradeCalc.new_plan_name}</span>
+                      <span className="font-bold">{upgradeCalc.prorate_amount?.toFixed(2)} €</span>
+                    </div>
+                    <hr className="border-blue-200" />
+                  </>
+                )}
+                <div className="flex justify-between items-center">
+                  <span className="font-semibold text-blue-900">
+                    {upgradeCalc.current_plan === "trial" ? "Total anual" : "Diferencia a pagar"}
+                  </span>
+                  <div className="text-right">
+                    <span className="text-2xl font-black text-blue-900">{upgradeCalc.amount_to_pay?.toFixed(2)} €</span>
+                    <p className="text-xs text-blue-600">+ IVA (21%) = {(upgradeCalc.amount_to_pay * 1.21).toFixed(2)} €</p>
+                  </div>
+                </div>
+                {upgradeCalc.blockers?.length > 0 && (
+                  <div className="p-3 bg-red-50 border border-red-200 rounded-lg mt-2">
+                    {upgradeCalc.blockers.map((b, i) => (
+                      <p key={i} className="text-sm text-red-700">{b.message}</p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="p-4 bg-blue-500/10 rounded-lg">
+                <p className="font-medium text-blue-800">Serás redirigido a Stripe para completar el pago</p>
+                <p className="text-sm text-blue-600 mt-1">
+                  El IVA (21%) se añadirá al total.
+                </p>
+              </div>
+            )}
           </div>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowChangePlanDialog(false)} data-testid="upgrade-cancel-btn">Cancelar</Button>
             <Button 
               onClick={handleConfirmPlanChange} 
-              disabled={processingUpgrade}
+              disabled={processingUpgrade || loadingCalc || (upgradeCalc?.blockers?.length > 0)}
               className="bg-emerald-600 hover:bg-emerald-700"
               data-testid="upgrade-confirm-btn"
             >
               {processingUpgrade ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              {planStatus?.has_subscription ? "Confirmar Upgrade" : "Ir a Pagar"}
+              {upgradeCalc?.amount_to_pay > 0 ? `Pagar ${(upgradeCalc.amount_to_pay * 1.21).toFixed(2)} €` : "Ir a Pagar"}
             </Button>
           </DialogFooter>
         </DialogContent>
