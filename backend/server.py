@@ -8824,28 +8824,32 @@ async def get_settings(current_user: CurrentUser = Depends(get_current_user)):
         "language": "es",
         "dark_mode": False,
         "auto_print": False,
-        "auto_print_ticket": False,  # Hardware default
-        "quick_scan_mode": False,     # Hardware default
-        "return_grace_hour": "10:00"  # Hora límite devolución matutina sin recargo
+        "auto_print_ticket": True,   # Default ON for new stores
+        "quick_scan_mode": True,      # Default ON for new stores
+        "return_grace_hour": "10:00"
     }
     
-    # Override with saved settings if exist
-    if settings:
-        result.update({k: v for k, v in settings.items() if k != "type"})
-    
-    # Get store-level hardware settings (auto_print_ticket, quick_scan_mode)
+    # First apply store-level defaults (from store creation)
     store_id = current_user.store_id
     if store_id:
-        store = await db.stores.find_one({"store_id": store_id}, {"settings": 1})
-        if store and store.get("settings"):
-            store_settings = store["settings"]
-            # Only override if the value exists in store settings
+        store = await db.stores.find_one({"store_id": store_id}, {"_id": 0, "settings": 1, "company_logo": 1})
+        if store:
+            store_settings = store.get("settings") or {}
             if "auto_print_ticket" in store_settings:
                 result["auto_print_ticket"] = store_settings["auto_print_ticket"]
             if "quick_scan_mode" in store_settings:
                 result["quick_scan_mode"] = store_settings["quick_scan_mode"]
             if "return_grace_hour" in store_settings:
                 result["return_grace_hour"] = store_settings["return_grace_hour"]
+            # Use store-level logo as fallback
+            if store.get("company_logo"):
+                result["company_logo"] = store["company_logo"]
+    
+    # Then override with user-saved settings (source of truth)
+    if settings:
+        for k, v in settings.items():
+            if k not in ("type", "store_id", "_id"):
+                result[k] = v
     
     return result
 
