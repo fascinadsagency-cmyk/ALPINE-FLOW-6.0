@@ -1357,6 +1357,11 @@ async def download_invoice(
     
     billing_data = store.get("billing_data", {})
     
+    # Load platform branding/fiscal config from super admin
+    fiscal = await get_platform_fiscal_data()
+    brand_color = fiscal.get("brand_color") or "#1e40af"
+    invoice_footer = fiscal.get("invoice_footer") or ""
+    
     # Create PDF directory if not exists
     pdf_dir = Path("/app/backend/invoices")
     pdf_dir.mkdir(exist_ok=True)
@@ -1379,13 +1384,13 @@ async def download_invoice(
     styles = getSampleStyleSheet()
     story = []
     
-    # Title style
+    # Title style — uses super admin brand_color
     title_style = ParagraphStyle(
         'Title',
         parent=styles['Heading1'],
         fontSize=24,
         spaceAfter=30,
-        textColor=colors.HexColor('#1e40af')
+        textColor=colors.HexColor(brand_color)
     )
     
     # Header
@@ -1402,14 +1407,13 @@ async def download_invoice(
     story.append(Spacer(1, 30))
     
     # Two column layout for fiscal data
-    # Emisor (Platform) - loaded from DB
-    fiscal = await get_platform_fiscal_data()
+    # Emisor (Platform) - loaded from super admin config
     emisor_text = f"""
     <b>EMISOR</b><br/>
-    {fiscal['company_name']}<br/>
-    CIF: {fiscal['cif']}<br/>
-    {fiscal['address']}<br/>
-    {fiscal['email']}
+    {fiscal.get('company_name', 'N/A')}<br/>
+    CIF: {fiscal.get('cif', 'N/A')}<br/>
+    {fiscal.get('address', 'N/A')}<br/>
+    {fiscal.get('email', '')}
     """
     
     # Receptor (Store)
