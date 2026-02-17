@@ -3066,15 +3066,20 @@ export default function Returns() {
                     <>
                       <div className="h-10 px-3 flex items-center justify-between rounded-md border border-slate-300 bg-slate-100 cursor-not-allowed max-w-xs">
                         <div className="flex items-center gap-2">
-                          {(changeRental?.payment_method || 'cash') === 'cash' ? (
+                          {(changeRental?.payment_method || 'cash') === 'pending' ? (
                             <>
-                              <Banknote className="h-4 w-4 text-emerald-600" />
-                              <span className="font-medium text-slate-700">Efectivo</span>
+                              <Clock className="h-4 w-4 text-amber-600" />
+                              <span className="font-medium text-slate-700">Pendiente (se cancela deuda)</span>
                             </>
-                          ) : (
+                          ) : (changeRental?.payment_method || 'cash') === 'card' ? (
                             <>
                               <CreditCard className="h-4 w-4 text-blue-600" />
                               <span className="font-medium text-slate-700">Tarjeta</span>
+                            </>
+                          ) : (
+                            <>
+                              <Banknote className="h-4 w-4 text-emerald-600" />
+                              <span className="font-medium text-slate-700">Efectivo</span>
                             </>
                           )}
                         </div>
