@@ -8875,9 +8875,18 @@ async def save_settings(settings: BusinessSettings, current_user: CurrentUser = 
     
     # Also sync company_logo to stores collection so sidebar picks it up
     if current_user.store_id:
+        store_update = {"company_logo": settings.company_logo or ""}
+        # Also sync hardware settings to store-level settings
+        store_settings_update = {}
+        if settings.auto_print is not None:
+            store_settings_update["settings.auto_print_ticket"] = settings.auto_print
+        if hasattr(settings, 'quick_scan_mode') and settings.quick_scan_mode is not None:
+            store_settings_update["settings.quick_scan_mode"] = settings.quick_scan_mode
+        store_update.update(store_settings_update)
+        
         await db.stores.update_one(
             {"store_id": current_user.store_id},
-            {"$set": {"company_logo": settings.company_logo or ""}}
+            {"$set": store_update}
         )
     
     return {"success": True, "message": "Configuración guardada"}
