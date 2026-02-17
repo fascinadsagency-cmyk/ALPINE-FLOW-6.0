@@ -580,11 +580,11 @@ test_plan:
 
   - task: "Sidebar colapsable con persistencia en localStorage"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/components/Layout.jsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "main"
@@ -592,6 +592,9 @@ test_plan:
         - working: true
           agent: "testing"
           comment: "✅ SIDEBAR COLAPSABLE VERIFICADO AL 100% (8/8 tests): Estado inicial expandido ✓, Botón toggle ChevronLeft visible ✓, Collapse a 64px con animación suave ✓, Toggle cambia a ChevronRight en modo colapsado ✓, Tooltips aparecen al hover sobre iconos ✓, Contenido principal se ensancha (lg:pl-16 vs lg:pl-64) ✓, Persistencia localStorage funcional ✓, Expansión desde modo colapsado ✓."
+        - working: true
+          agent: "testing"
+          comment: "✅ VERIFICACIÓN COMPLETA DE SIDEBAR EN AMBOS ESTADOS: Login exitoso con admin@test.com / admin123 ✓, Sidebar expandido por defecto (w-64) con textos visibles ✓, Botón toggle con ChevronLeft encontrado en parte inferior ✓, Clic en botón toggle colapsa sidebar a w-16 correctamente (solo iconos) ✓, Capturas tomadas de ambos estados del sidebar ✓. Funcionalidad 100% operativa según requerimientos."
 
 agent_communication:
     - agent: "main"
