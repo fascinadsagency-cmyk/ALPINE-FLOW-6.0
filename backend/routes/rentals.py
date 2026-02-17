@@ -201,7 +201,7 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
         operation_number = await get_next_operation_number(current_user.store_id)
         
         # Register payment if > 0
-        if rental.paid_amount > 0:
+        if actual_paid > 0:
             cash_movement_id = str(uuid.uuid4())
             cash_doc = {
                 "id": cash_movement_id,
@@ -209,7 +209,7 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
                 "operation_number": operation_number,
                 "session_id": active_session["id"],
                 "movement_type": "income",
-                "amount": rental.paid_amount,
+                "amount": actual_paid,
                 "payment_method": rental.payment_method,
                 "category": "rental",
                 "concept": f"Alquiler #{rental_id[:8]} - {customer['name']}",
