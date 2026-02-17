@@ -758,22 +758,134 @@ async def verify_subscription_checkout(
     session_id: str,
     current_user: CurrentUser = Depends(get_current_user)
 ):
-    """Verify a subscription checkout session and activate the plan."""
+    """Verify a checkout session and activate the plan (new subscription or upgrade)."""
     try:
-        result = await stripe_billing.verify_checkout_session(db, session_id)
-
-        # Update transaction record
-        if result.get("payment_status") == "paid":
-            await db.payment_transactions.update_one(
-                {"session_id": session_id},
+        if not stripe_billing.init_stripe():
+            return {"status": "pending", "payment_status": "pending", "message": "Stripe no configurado"}
+        
+        import stripe
+        session = stripe.checkout.Session.retrieve(session_id)
+        
+        if session.payment_status != "paid":
+            return {
+                "status": session.status,
+                "payment_status": session.payment_status,
+            }
+        
+        store_id = int(session.metadata.get("store_id", 0))
+        plan_type = session.metadata.get("plan_type")
+        is_upgrade = session.metadata.get("is_upgrade") == "true"
+        
+        if not store_id or not plan_type:
+            return {"status": "complete", "payment_status": "paid", "plan_type": plan_type}
+        
+        # Check if already processed (prevent duplicates)
+        existing = await db.payment_transactions.find_one({
+            "session_id": session_id, "payment_status": "paid"
+        })
+        if existing:
+            return {
+                "status": "complete",
+                "payment_status": "paid",
+                "plan_type": plan_type,
+                "plan_name": PLAN_LIMITS.get(plan_type, {}).get("name", plan_type),
+                "already_processed": True
+            }
+        
+        plan_info = PLAN_LIMITS.get(plan_type, {})
+        
+        if is_upgrade:
+            # --- UPGRADE FLOW ---
+            # Modify the existing subscription to the new plan price (no Stripe proration)
+            store = await db.stores.find_one({"store_id": store_id})
+            sub_id = store.get("stripe_subscription_id") if store else None
+            
+            if sub_id:
+                try:
+                    config = await stripe_billing.get_billing_config(db)
+                    new_plan_data = config["plans"].get(plan_type)
+                    subscription = stripe.Subscription.retrieve(sub_id)
+                    
+                    updated_sub = stripe.Subscription.modify(
+                        sub_id,
+                        items=[{
+                            "id": subscription["items"]["data"][0].id,
+                            "price": new_plan_data["price_id"],
+                            "tax_rates": [config["tax_rate_id"]],
+                        }],
+                        proration_behavior="none",
+                        metadata={"store_id": str(store_id), "plan_type": plan_type},
+                    )
+                    
+                    period_end = datetime.fromtimestamp(
+                        updated_sub.current_period_end, tz=timezone.utc
+                    ).isoformat()
+                    logger.info(f"Subscription {sub_id} upgraded to {plan_type} for store {store_id}")
+                except Exception as e:
+                    logger.error(f"Error modifying subscription for upgrade: {e}")
+                    period_end = store.get("plan_expires_at", (datetime.now(timezone.utc) + timedelta(days=365)).isoformat())
+            else:
+                period_end = store.get("plan_expires_at", (datetime.now(timezone.utc) + timedelta(days=365)).isoformat())
+            
+            # Update store plan
+            await db.stores.update_one(
+                {"store_id": store_id},
                 {"$set": {
-                    "payment_status": "paid",
-                    "paid_at": datetime.now(timezone.utc).isoformat(),
-                    "stripe_subscription_id": result.get("subscription_id"),
+                    "plan_type": plan_type,
+                    "plan_expires_at": period_end,
+                    "settings.max_items": plan_info.get("max_items", 3000),
+                    "settings.max_customers": plan_info.get("max_customers", 10000),
+                    "settings.max_users": plan_info.get("max_users", 10),
+                    "status": "active",
                 }}
             )
-
-        return result
+            
+            # Get the upgrade transaction amount
+            transaction = await db.payment_transactions.find_one({"session_id": session_id})
+            amount = transaction.get("amount", 0) if transaction else 0
+            
+            # Record in payments collection
+            await db.payments.insert_one({
+                "id": str(uuid.uuid4()),
+                "store_id": store_id,
+                "date": datetime.now(timezone.utc).isoformat(),
+                "plan": plan_type,
+                "plan_name": plan_info.get("name", plan_type),
+                "amount": amount,
+                "iva_rate": stripe_billing.IVA_RATE,
+                "iva_amount": round(amount * stripe_billing.IVA_RATE / 100, 2),
+                "total_with_iva": round(amount * (1 + stripe_billing.IVA_RATE / 100), 2),
+                "status": "paid",
+                "invoice_number": f"UPG-{datetime.now().year}-{store_id:04d}-{uuid.uuid4().hex[:4].upper()}",
+                "type": "upgrade",
+                "previous_plan": session.metadata.get("previous_plan", ""),
+                "days_remaining": int(session.metadata.get("days_remaining", 0)),
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            })
+        else:
+            # --- NEW SUBSCRIPTION FLOW ---
+            subscription = session.subscription
+            if subscription:
+                if isinstance(subscription, str):
+                    subscription = stripe.Subscription.retrieve(subscription)
+                await stripe_billing._activate_subscription(db, store_id, plan_type, subscription)
+        
+        # Update transaction record
+        await db.payment_transactions.update_one(
+            {"session_id": session_id},
+            {"$set": {
+                "payment_status": "paid",
+                "paid_at": datetime.now(timezone.utc).isoformat(),
+            }}
+        )
+        
+        return {
+            "status": "complete",
+            "payment_status": "paid",
+            "plan_type": plan_type,
+            "plan_name": plan_info.get("name", plan_type),
+            "is_upgrade": is_upgrade,
+        }
     except Exception as e:
         logger.error(f"Subscription verify error: {e}")
         return {"status": "pending", "payment_status": "pending", "message": "Verificando..."}
