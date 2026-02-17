@@ -306,8 +306,10 @@ input, select, textarea, button, [tabindex], a {
         left: auto !important;
         top: auto !important;
         visibility: visible !important;
-        width: 80mm !important;
-        max-width: 80mm !important;
+        width: 72mm !important;
+        max-width: 72mm !important;
+        margin: 0 auto !important;
+        padding: 5px !important;
     }
 }
 
