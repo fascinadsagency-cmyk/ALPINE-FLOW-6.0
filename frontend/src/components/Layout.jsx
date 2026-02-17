@@ -172,25 +172,32 @@ export default function Layout() {
 
           {/* Logo */}
           <div className={cn(
-            "flex h-20 items-center border-b transition-all duration-300",
+            "flex h-16 items-center border-b transition-all duration-300",
             sidebarCollapsed ? "justify-center px-2" : "justify-center px-6",
             darkMode ? "border-slate-700" : "border-white/20"
           )}>
             {sidebarCollapsed ? (
-              <Mountain className="h-7 w-7 text-white" />
+              /* Collapsed: show store logo thumbnail or store icon */
+              <div className="flex items-center justify-center h-9 w-9 rounded-lg bg-white/15 overflow-hidden">
+                {user?.store_logo ? (
+                  <img src={user.store_logo} alt="Tienda" className="h-full w-full object-cover" />
+                ) : (
+                  <Building2 className="h-5 w-5 text-white" />
+                )}
+              </div>
             ) : (
               <img src="/logo-white.png" alt="SkiFlow Rental" className="h-8 w-auto object-contain" />
             )}
           </div>
 
-          {/* Store Logo – hidden when collapsed */}
+          {/* Store name row – only when expanded */}
           {user?.store_name && !sidebarCollapsed ? (
-            <div className={`flex items-center justify-center gap-2 px-6 py-3 ${darkMode ? 'border-b border-slate-700' : 'border-b border-white/20 bg-white/5'}`}>
-              <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-white/10 overflow-hidden flex-shrink-0">
+            <div className={`flex items-center gap-2 px-4 py-2 ${darkMode ? 'border-b border-slate-700' : 'border-b border-white/20 bg-white/5'}`}>
+              <div className="flex items-center justify-center h-8 w-8 rounded-md bg-white/10 overflow-hidden flex-shrink-0">
                 {user?.store_logo ? (
                   <img src={user.store_logo} alt="Logo Tienda" className="h-full w-full object-cover" />
                 ) : (
-                  <Building2 className="h-5 w-5 text-white/50" />
+                  <Building2 className="h-4 w-4 text-white/50" />
                 )}
               </div>
               <span className={`text-xs font-medium truncate ${darkMode ? 'text-slate-300' : 'text-white/80'}`}>
