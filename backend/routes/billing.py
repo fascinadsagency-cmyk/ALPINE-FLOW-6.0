@@ -731,7 +731,6 @@ async def upgrade_plan(
             items=[{
                 "id": current_item_id,
                 "price": new_plan_data["price_id"],
-                "tax_rates": [config["tax_rate_id"]],
             }],
             proration_behavior="always_invoice",
             payment_behavior="pending_if_incomplete",
