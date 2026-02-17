@@ -71,6 +71,7 @@ export default function Billing() {
     postal_code: "",
     country: "España"
   });
+  const [billingLocked, setBillingLocked] = useState(false);
   const [upgradeCalc, setUpgradeCalc] = useState(null);
   const [loadingCalc, setLoadingCalc] = useState(false);
 
