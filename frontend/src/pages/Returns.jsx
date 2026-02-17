@@ -155,6 +155,10 @@ export default function Returns() {
   const [changeComplete, setChangeComplete] = useState(false);
   const changeInputRef = useRef(null);
   
+  // Estado para días a descontar (no facturables) en devolución
+  const [discountDays, setDiscountDays] = useState(0);
+  const [discountCredit, setDiscountCredit] = useState(0);
+  
   const barcodeRef = useRef(null);
 
   // ============ HORA DE GRACIA PARA DEVOLUCIONES MATUTINAS ============
