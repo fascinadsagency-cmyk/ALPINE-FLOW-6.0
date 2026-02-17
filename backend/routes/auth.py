@@ -6,7 +6,7 @@ from models import (
     ProfileUpdateRequest, PasswordChangeRequest
 )
 from helpers import hash_password, verify_password, create_token, PLAN_LIMITS
-from multitenant import get_current_user, CurrentUser
+from multitenant import get_current_user, CurrentUser, require_admin
 import email_service
 import uuid
 import os
