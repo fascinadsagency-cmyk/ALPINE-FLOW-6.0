@@ -100,25 +100,31 @@ export default function PaymentSuccess() {
                 <CheckCircle2 className="h-8 w-8 text-emerald-600" />
               </div>
               <h2 className="text-2xl font-bold text-slate-900 mb-2">
-                ¡Pago exitoso!
+                {isUpgrade || paymentInfo?.is_upgrade ? "¡Upgrade completado!" : "¡Pago exitoso!"}
               </h2>
               <p className="text-slate-600 mb-4">
-                Tu plan <strong>{paymentInfo?.plan_name}</strong> ha sido activado correctamente.
+                {isUpgrade || paymentInfo?.is_upgrade
+                  ? <>Tu plan ha sido actualizado a <strong>{paymentInfo?.plan_name}</strong> correctamente.</>
+                  : <>Tu plan <strong>{paymentInfo?.plan_name}</strong> ha sido activado correctamente.</>
+                }
               </p>
               <p className="text-lg font-semibold text-slate-800 mb-4">
                 ¡Enhorabuena por haber dado el paso! ¡Tu tienda está lista para volar!
               </p>
               <div className="bg-emerald-500/10 border border-emerald-200 rounded-lg p-4 mb-6">
                 <p className="text-sm text-emerald-700">
-                  Tu suscripción está activa por 1 año. Recibirás un email con los detalles de tu factura.
+                  {isUpgrade || paymentInfo?.is_upgrade
+                    ? "El cobro proporcional se ha realizado. Tu suscripción se mantiene hasta la misma fecha de renovación."
+                    : "Tu suscripción está activa por 1 año. Recibirás un email con los detalles de tu factura."
+                  }
                 </p>
               </div>
               <Button 
                 size="lg"
                 className="w-full bg-emerald-600 hover:bg-emerald-700"
-                onClick={() => navigate("/")}
+                onClick={() => navigate(isUpgrade ? "/facturacion" : "/")}
               >
-                Ir al Dashboard
+                {isUpgrade ? "Ir a Facturación" : "Ir al Dashboard"}
                 <ArrowRight className="h-5 w-5 ml-2" />
               </Button>
             </>
