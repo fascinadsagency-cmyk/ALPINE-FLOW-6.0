@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="8" skipped="1" tests="13" time="5.842" timestamp="2026-02-17T11:58:22.148066+00:00" hostname="agent-env-d557de6f-52de-4cc5-bda8-938a47fabe1d"><testcase classname="tests.test_fiscal_billing_bugs.TestBillingDataEndpoint" name="test_billing_data_returns_billing_data_fields" time="0.533"><failure message="AssertionError: Expected 200, got 401: {&quot;detail&quot;:&quot;Invalid token&quot;}&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_fiscal_billing_bugs.py:50: in test_billing_data_returns_billing_data_fields
+    assert resp.status_code == 200, f"Expected 200, got {resp.status_code}: {resp.text}"
+E   AssertionError: Expected 200, got 401: {"detail":"Invalid token"}
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_fiscal_billing_bugs.TestBillingDataEndpoint" name="test_billing_data_returns_billing_locked" time="0.405"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_fiscal_billing_bugs.py:69: in test_billing_data_returns_billing_locked
+    assert resp.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_fiscal_billing_bugs.TestPaymentHistory" name="test_payments_endpoint_returns_list" time="0.457"><failure message="AssertionError: Expected 200, got 401: {&quot;detail&quot;:&quot;Invalid token&quot;}&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_fiscal_billing_bugs.py:98: in test_payments_endpoint_returns_list
+    assert resp.status_code == 200, f"Expected 200, got {resp.status_code}: {resp.text}"
+E   AssertionError: Expected 200, got 401: {"detail":"Invalid token"}
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_fiscal_billing_bugs.TestPaymentHistory" name="test_payments_no_duplicate_invoice_numbers" time="0.551"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_fiscal_billing_bugs.py:109: in test_payments_no_duplicate_invoice_numbers
+    assert resp.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_fiscal_billing_bugs.TestPlanChangeCalculation" name="test_calculate_returns_current_plan_name" time="0.371"><failure message="AssertionError: Expected 200, got 401: {&quot;detail&quot;:&quot;Invalid token&quot;}&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_fiscal_billing_bugs.py:147: in test_calculate_returns_current_plan_name
+    assert resp.status_code == 200, f"Expected 200, got {resp.status_code}: {resp.text}"
+E   AssertionError: Expected 200, got 401: {"detail":"Invalid token"}
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_fiscal_billing_bugs.TestPlanChangeCalculation" name="test_calculate_returns_amount_to_pay" time="0.467"><failure message="assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_fiscal_billing_bugs.py:161: in test_calculate_returns_amount_to_pay
+    assert resp.status_code == 200
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_fiscal_billing_bugs.TestTrialUserUpgrade" name="test_trial_calculate_basic_shows_full_price" time="0.429" /><testcase classname="tests.test_fiscal_billing_bugs.TestTrialUserUpgrade" name="test_trial_calculate_pro_returns_1450" time="0.403" /><testcase classname="tests.test_fiscal_billing_bugs.TestSubscriptionCheckout" name="test_subscription_checkout_returns_checkout_url" time="0.438" /><testcase classname="tests.test_fiscal_billing_bugs.TestSubscriptionVerify" name="test_verify_invalid_session_handles_gracefully" time="0.408"><failure message="AssertionError: Expected 200 (graceful handling), got 401: {&quot;detail&quot;:&quot;Invalid token&quot;}&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_fiscal_billing_bugs.py:276: in test_verify_invalid_session_handles_gracefully
+    assert resp.status_code == 200, f"Expected 200 (graceful handling), got {resp.status_code}: {resp.text}"
+E   AssertionError: Expected 200 (graceful handling), got 401: {"detail":"Invalid token"}
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_fiscal_billing_bugs.TestPaidUserUpgrade" name="test_plan_status_shows_current_plan" time="0.380"><failure message="AssertionError: Expected 200, got 401: {&quot;detail&quot;:&quot;Invalid token&quot;}&#10;assert 401 == 200&#10; +  where 401 = &lt;Response [401]&gt;.status_code">tests/test_fiscal_billing_bugs.py:305: in test_plan_status_shows_current_plan
+    assert resp.status_code == 200, f"Expected 200, got {resp.status_code}: {resp.text}"
+E   AssertionError: Expected 200, got 401: {"detail":"Invalid token"}
+E   assert 401 == 200
+E    +  where 401 = &lt;Response [401]&gt;.status_code</failure></testcase><testcase classname="tests.test_fiscal_billing_bugs.TestPaidUserUpgrade" name="test_paid_user_upgrade_calculation" time="0.487"><skipped type="pytest.skip" message="Could not get plan status">/app/backend/tests/test_fiscal_billing_bugs.py:319: Could not get plan status</skipped></testcase><testcase classname="tests.test_fiscal_billing_bugs.TestPlanUpgradeEndpoint" name="test_trial_upgrade_creates_subscription_checkout" time="0.411" /></testsuite></testsuites>
