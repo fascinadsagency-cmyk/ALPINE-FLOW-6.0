@@ -372,6 +372,10 @@ export default function Returns() {
     setMaterialDelta(0);
     setTotalDelta(0);
     
+    // Reset discount days
+    setDiscountDays(0);
+    setDiscountCredit(0);
+    
     // Day settings - Real calculation
     setOriginalDays(rentalDays);
     setNewDays(rentalDays);
