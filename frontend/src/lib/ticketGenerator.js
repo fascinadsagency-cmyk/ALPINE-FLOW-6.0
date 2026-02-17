@@ -293,9 +293,9 @@ const getMasterCSS = (paperWidth = '80mm') => `
   }
   .date-range strong { font-size: 11px; color: #000000; }
   
-  /* SEPARADORES */
-  .separator { border: none; border-top: 1px dashed #000000; margin: 10px 0; }
-  .separator-double { border: none; border-top: 2px solid #000000; margin: 10px 0; }
+  /* SEPARADORES - Dashed para impresión térmica */
+  .separator { border: none; border-top: 1px dashed #000000; margin: 8px 0; }
+  .separator-double { border: none; border-top: 1px dashed #000000; margin: 8px 0; border-width: 2px; }
   
   /* FOOTER */
   .footer-text { 
