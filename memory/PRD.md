@@ -74,6 +74,7 @@ backend/
 - [x] **FIX: Cobro proporcional en upgrade de plan (17 Feb 2026)** - Redirige a Stripe Checkout con el importe prorrateado
 - [x] **FIX: Trial → Pago no funcionaba (17 Feb 2026)** - Corregido: invoice_prefix duplicado + missing current_plan_name + trial sin suscripción
 - [x] **FIX: 3 bugs fiscales críticos (17 Feb 2026)** - Datos fiscales ahora se sincronizan a billing_data, facturas duplicadas eliminadas con upsert+índice, webhook no duplica pagos
+- [x] **FIX: 3 bugs UI en página de facturación (17 Feb 2026)** - Insignias POPULAR y descuento ya no se superponen (flex layout), botón upgrade correcto por plan, botón Guardar se oculta cuando billing_locked=true
 
 ## Tareas Pendientes
 - [ ] Pop-up de intento de salida (P2)
