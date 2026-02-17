@@ -170,7 +170,7 @@ input, select, textarea, button, [tabindex], a {
     /* Estilos base para el documento impreso */
     html {
         background: #ffffff !important;
-        font-size: 11px !important;
+        font-size: 12px !important;
         margin: 0 !important;
         padding: 0 !important;
     }
@@ -178,21 +178,21 @@ input, select, textarea, button, [tabindex], a {
     body {
         background: #ffffff !important;
         color: #000000 !important;
-        font-family: 'Consolas', 'Courier New', 'Monaco', monospace !important;
-        font-size: 11px !important;
+        font-family: 'Courier New', 'Consolas', 'Monaco', monospace !important;
+        font-size: 12px !important;
         line-height: 1.4 !important;
         width: 80mm !important;
         max-width: 80mm !important;
         margin: 0 !important;
-        padding: 0mm 1mm !important;
+        padding: 0 5px !important;
     }
     
     /* Forzar ancho del contenedor del ticket */
     .ticket-container {
-        width: 80mm !important;
-        max-width: 80mm !important;
-        margin: 0 !important;
-        padding: 0 !important;
+        width: 72mm !important;
+        max-width: 72mm !important;
+        margin: 0 auto !important;
+        padding: 5px !important;
     }
 
     /* Prevenir cortes de página en elementos importantes */
