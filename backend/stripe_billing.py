@@ -562,48 +562,11 @@ async def handle_webhook_event(db, payload, sig_header):
             store_id = int(data.metadata.get("store_id", 0))
             plan_type = data.metadata.get("plan_type")
             sub_id = data.subscription
+            checkout_session_id = data.id
 
             if store_id and plan_type and sub_id:
                 subscription = stripe.Subscription.retrieve(sub_id)
-                await _activate_subscription(db, store_id, plan_type, subscription)
-
-                # Sync billing data from Stripe customer and lock it
-                customer_id = data.customer
-                if customer_id:
-                    try:
-                        customer = stripe.Customer.retrieve(customer_id, expand=["tax_ids"])
-                        billing_update = {"billing_locked": True}
-
-                        # Extract company name
-                        if customer.name:
-                            billing_update["billing_data.company_name"] = customer.name
-
-                        # Extract address
-                        addr = customer.address or {}
-                        if addr.get("line1"):
-                            parts = [addr.get("line1", "")]
-                            if addr.get("line2"):
-                                parts.append(addr["line2"])
-                            billing_update["billing_data.address"] = ", ".join(parts)
-                        if addr.get("city"):
-                            billing_update["billing_data.city"] = addr["city"]
-                        if addr.get("postal_code"):
-                            billing_update["billing_data.postal_code"] = addr["postal_code"]
-                        if addr.get("country"):
-                            billing_update["billing_data.country"] = addr["country"]
-
-                        # Extract Tax ID (NIF/VAT)
-                        tax_ids = customer.tax_ids.data if hasattr(customer, "tax_ids") and customer.tax_ids else []
-                        if tax_ids:
-                            billing_update["billing_data.cif_nif"] = tax_ids[0].value
-
-                        await db.stores.update_one(
-                            {"store_id": store_id},
-                            {"$set": billing_update}
-                        )
-                        logger.info(f"Billing data synced and locked for store {store_id}")
-                    except Exception as e:
-                        logger.error(f"Failed to sync billing data from Stripe: {e}")
+                await _activate_subscription(db, store_id, plan_type, subscription, session_id=checkout_session_id)
 
                 # Send welcome/upgrade email
                 store = await db.stores.find_one({"store_id": store_id})
