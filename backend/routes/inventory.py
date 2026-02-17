@@ -1727,3 +1727,119 @@ async def delete_pack(pack_id: str, current_user: CurrentUser = Depends(get_curr
         raise HTTPException(status_code=404, detail="Pack not found")
     return {"message": "Pack deleted"}
 
+
+# ==================== TARIFFS ENDPOINTS ====================
+
+@router.post("/tariffs", response_model=TariffResponse)
+async def create_tariff(tariff: TariffCreate, current_user: CurrentUser = Depends(get_current_user)):
+    """Create or update a tariff for an item type"""
+    # Multi-tenant: Check existing within same store
+    existing = await db.tariffs.find_one({**current_user.get_store_filter(), "item_type": tariff.item_type})
+    if existing:
+        # Update existing tariff in same store
+        await db.tariffs.update_one(
+            {**current_user.get_store_filter(), "item_type": tariff.item_type}, 
+            {"$set": tariff.model_dump()}
+        )
+        updated = await db.tariffs.find_one({**current_user.get_store_filter(), "item_type": tariff.item_type}, {"_id": 0})
+        return TariffResponse(**updated)
+    
+    # Create new tariff with store_id
+    tariff_id = str(uuid.uuid4())
+    doc = {"id": tariff_id, "store_id": current_user.store_id, **tariff.model_dump()}
+    await db.tariffs.insert_one(doc)
+    return TariffResponse(**doc)
+
+@router.get("/tariffs", response_model=List[TariffResponse])
+async def get_tariffs(current_user: CurrentUser = Depends(get_current_user)):
+    """Get all tariffs for current store"""
+    # Multi-tenant: Filter by store_id
+    tariffs = await db.tariffs.find(current_user.get_store_filter(), {"_id": 0}).to_list(100)
+    return [TariffResponse(**t) for t in tariffs]
+
+@router.get("/tariffs/{item_type}", response_model=TariffResponse)
+async def get_tariff(item_type: str, current_user: CurrentUser = Depends(get_current_user)):
+    """Get tariff for specific item type"""
+    # Multi-tenant: Filter by store_id
+    tariff = await db.tariffs.find_one({**current_user.get_store_filter(), "item_type": item_type}, {"_id": 0})
+    if not tariff:
+        raise HTTPException(status_code=404, detail="Tariff not found")
+    return TariffResponse(**tariff)
+
+@router.delete("/tariffs/{item_type}")
+async def delete_tariff(item_type: str, current_user: CurrentUser = Depends(get_current_user)):
+    """Delete a tariff by item_type"""
+    # Multi-tenant: Delete only from own store
+    result = await db.tariffs.delete_one({**current_user.get_store_filter(), "item_type": item_type})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Tariff not found")
+    return {"status": "success", "deleted": item_type}
+
+@router.put("/tariffs/{tariff_id}")
+async def update_tariff(tariff_id: str, tariff: TariffCreate, current_user: CurrentUser = Depends(get_current_user)):
+    """
+    Update a tariff and PROPAGATE the price to all items with this tariff.
+    This ensures items always have the correct rental_price.
+    """
+    # Find existing tariff
+    existing = await db.tariffs.find_one({**current_user.get_store_filter(), "id": tariff_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Tariff not found")
+    
+    # Update tariff
+    update_data = tariff.model_dump()
+    await db.tariffs.update_one(
+        {"id": tariff_id},
+        {"$set": update_data}
+    )
+    
+    # PROPAGATE: Update rental_price in ALL items with this tariff
+    # El precio base es day_1 (precio por 1 día)
+    new_price = tariff.day_1 if tariff.day_1 is not None else 0.0
+    item_type = existing.get("item_type", "")
+    
+    propagate_result = await db.items.update_many(
+        {**current_user.get_store_filter(), "tariff_id": tariff_id},
+        {"$set": {"rental_price": new_price}}
+    )
+    
+    logger.info(f"✅ Tariff '{item_type}' updated. Price €{new_price} propagated to {propagate_result.modified_count} items.")
+    
+    updated = await db.tariffs.find_one({"id": tariff_id}, {"_id": 0})
+    return TariffResponse(**updated)
+
+
+# ==================== INVENTORY STATS ====================
+
+async def get_inventory_stats(current_user: CurrentUser):
+    """
+    Get inventory statistics - used by dashboard.
+    Returns count by status (available, rented, maintenance, retired)
+    """
+    store_filter = current_user.get_store_filter()
+    
+    # Count by status
+    status_counts = {}
+    for status in ["available", "rented", "maintenance", "retired", "lost"]:
+        count = await db.items.count_documents({**store_filter, "status": status})
+        status_counts[status] = count
+    
+    # Total rentable inventory (excludes retired/deleted/lost)
+    total_rentable = status_counts["available"] + status_counts["rented"] + status_counts["maintenance"]
+    
+    # Calculate occupancy percentage
+    occupancy_percent = 0
+    if total_rentable > 0:
+        occupancy_percent = round((status_counts["rented"] / total_rentable) * 100, 1)
+    
+    return {
+        "total": sum(status_counts.values()),
+        "total_rentable": total_rentable,
+        "available": status_counts["available"],
+        "rented": status_counts["rented"],
+        "maintenance": status_counts["maintenance"],
+        "retired": status_counts["retired"],
+        "lost": status_counts.get("lost", 0),
+        "occupancy_percent": occupancy_percent
+    }
+
