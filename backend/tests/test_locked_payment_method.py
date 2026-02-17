@@ -98,8 +98,9 @@ class TestLockedPaymentMethod:
         rental_id = test_rental["id"]
         
         # Try an invalid swap (missing required fields) to verify endpoint exists
+        # The endpoint is /central-swap
         response = requests.post(
-            f"{BASE_URL}/api/rentals/{rental_id}/swap",
+            f"{BASE_URL}/api/rentals/{rental_id}/central-swap",
             headers=auth_headers,
             json={}  # Empty payload should fail validation
         )
