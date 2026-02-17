@@ -24,30 +24,27 @@ const getMasterCSS = (paperWidth = '80mm') => `
   /* ========== RESET GLOBAL ========== */
   * { margin: 0; padding: 0; box-sizing: border-box; }
   
-  /* ========== THERMAL PRINTER - FORMATO TICKET ========== */
-  /* Fuerza el navegador a usar tamaño de papel 80mm (ticket térmico) */
-  /* En lugar de A4 por defecto */
+  /* ========== THERMAL PRINTER - UNIVERSAL ========== */
+  /* size: auto permite que la impresora use su tamaño nativo (58mm, 80mm, etc.) */
   
   @page { 
-    size: ${paperWidth} auto;
+    size: auto;
     margin: 0;
   }
   
   @media print {
     @page {
-      size: ${paperWidth} auto;
+      size: auto;
       margin: 0;
     }
     
-    /* ========== OCULTAR TODA LA UI ========== */
-    /* Solo debe verse el ticket, nada más */
     html, body {
-      width: ${paperWidth} !important;
-      max-width: ${paperWidth} !important;
+      width: 100% !important;
+      max-width: 100% !important;
       margin: 0 !important;
       padding: 0 !important;
-      background: #ffffff !important;
-      color: #000000 !important;
+      background: #fff !important;
+      color: #000 !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
       overflow: visible !important;
@@ -61,40 +58,38 @@ const getMasterCSS = (paperWidth = '80mm') => `
       display: none !important; 
     }
     
-    /* Forzar contenedor del ticket a ancho completo del papel */
     .ticket-container {
       width: 100% !important;
-      max-width: ${paperWidth} !important;
+      max-width: 100% !important;
       margin: 0 !important;
-      padding: 3px 4px !important;
+      padding: 2px 3px !important;
       overflow: visible !important;
     }
     
-    /* Texto negro en impresión térmica */
+    /* Texto negro puro */
     body, p, span, div, td, th, strong, b, h1, h2, h3, h4, h5, h6,
     .info-row, .item-row, .total-row, .section-title, .header-text, 
     .footer-text, .terms-text, .block-title, .row, .row-value {
-      color: #000000 !important;
+      color: #000 !important;
     }
     
-    /* Prevenir cortes de página innecesarios */
+    /* Sin cortes de página */
     .ticket-container, .section, .item-row, .info-row, .block,
     .total-section, .total-row, tr, td, th, table, tbody {
       page-break-inside: avoid !important;
       break-inside: avoid !important;
     }
     
-    /* Eliminar fondos de color para monocromo */
+    /* Fondos transparentes para monocromo */
     .header-title-box, .amount-box, .highlight-box, .result-box {
       background: transparent !important;
-      border: 2px solid #000000 !important;
+      border: 2px solid #000 !important;
     }
-    
     .amount-value, .result-value {
-      color: #000000 !important;
+      color: #000 !important;
     }
     
-    /* Tablas sin bordes, precios alineados a la derecha */
+    /* Tablas: sin bordes, precios a la derecha */
     table {
       width: 100% !important;
       border-collapse: collapse !important;
@@ -102,32 +97,32 @@ const getMasterCSS = (paperWidth = '80mm') => `
     }
     table td, table th {
       border: none !important;
-      padding: 2px 0 !important;
+      padding: 1px 0 !important;
     }
     table td:last-child, table th:last-child {
       text-align: right !important;
     }
   }
   
-  /* ========== ESTILOS BASE (PANTALLA Y PRINT) ========== */
+  /* ========== ESTILOS BASE ========== */
   body {
     font-family: 'Courier New', 'Consolas', 'Monaco', monospace;
     font-size: 12px;
     line-height: 1.4;
-    padding: 2px 5px;
-    width: ${paperWidth};
-    max-width: ${paperWidth};
-    margin: 0 auto;
-    background: #ffffff;
-    color: #000000;
+    padding: 0 4px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    background: #fff;
+    color: #000;
   }
   
   .ticket-container {
     width: 100%;
-    max-width: 72mm;
-    background: #ffffff;
-    margin: 0 auto;
-    padding: 5px;
+    max-width: 100%;
+    background: #fff;
+    margin: 0;
+    padding: 2px 4px;
     overflow: hidden;
     font-family: 'Courier New', 'Consolas', 'Monaco', monospace;
     font-size: 12px;
