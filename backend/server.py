@@ -8808,8 +8808,6 @@ class FAQCreate(BaseModel):
     answer: str
     order: int = 0
     active: bool = True
-    dark_mode: bool = False
-    auto_print: bool = False
 
 @api_router.get("/settings")
 async def get_settings(current_user: CurrentUser = Depends(get_current_user)):
