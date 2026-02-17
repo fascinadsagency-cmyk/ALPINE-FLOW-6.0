@@ -6,7 +6,7 @@ from models import (
     VideoTutorial, VideoTutorialCreate, FAQ, FAQCreate,
     UserCreate, UserResponse
 )
-from helpers import PLAN_LIMITS, get_plan_limits, hash_password, check_plan_limit, create_token
+from helpers import PLAN_LIMITS, get_plan_limits, hash_password, check_plan_limit, create_token, get_platform_fiscal_data, PLATFORM_FISCAL_DATA_DEFAULT
 from store_models import StoreCreate, StoreResponse, StoreUpdate
 from multitenant import get_current_user, CurrentUser, require_admin, require_super_admin
 import stripe_billing
@@ -22,23 +22,6 @@ import io
 
 router = APIRouter(prefix="/api")
 logger = logging.getLogger(__name__)
-
-# ==================== PLATFORM FISCAL DATA HELPERS ====================
-
-PLATFORM_FISCAL_DATA_DEFAULT = {
-    "company_name": "AlpineFlow Software S.L.",
-    "cif": "B12345678",
-    "address": "Calle Tecnología 123, 28001 Madrid, España",
-    "email": "facturacion@alpineflow.es",
-    "phone": "+34 900 123 456"
-}
-
-async def get_platform_fiscal_data():
-    """Get platform fiscal data from DB, falling back to defaults."""
-    data = await db.platform_config.find_one({"_id": "fiscal_data"})
-    if data:
-        return {k: v for k, v in data.items() if k != "_id"}
-    return PLATFORM_FISCAL_DATA_DEFAULT
 
 async def _sync_branding_to_stripe(fiscal_data: dict):
     """Sync branding settings (color, footer) to the Stripe platform account."""
