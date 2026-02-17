@@ -359,10 +359,6 @@ class TechnicalDataUpdate(BaseModel):
     weight: Optional[str] = None
     ski_level: Optional[str] = None
 
-@api_router.patch("/customers/{customer_id}/technical-data")
-async def update_customer_technical_data(
-    customer_id: str,
-
 class BulkCustomerIdsRequest(BaseModel):
     customer_ids: List[str]
 
