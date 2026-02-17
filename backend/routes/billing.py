@@ -592,6 +592,73 @@ async def upgrade_plan(
     
     store = await db.stores.find_one({"store_id": current_user.store_id})
     plan_info = PLAN_LIMITS[new_plan_type]
+    current_plan = store.get("plan_type", "trial") if store else "trial"
+    has_subscription = bool(store.get("stripe_subscription_id")) if store else False
+    
+    # ---- TRIAL → PAID: Create a new subscription checkout ----
+    if current_plan == "trial" or not has_subscription:
+        if not stripe_billing.init_stripe():
+            raise HTTPException(status_code=500, detail="Stripe no configurado")
+        
+        config = await stripe_billing.get_billing_config(db)
+        if not config:
+            raise HTTPException(status_code=500, detail="Stripe billing no configurado")
+        
+        plan_data = config["plans"].get(new_plan_type)
+        if not plan_data or not plan_data.get("price_id"):
+            raise HTTPException(status_code=400, detail=f"Plan '{new_plan_type}' no tiene un precio configurado en Stripe")
+        
+        customer_id = await stripe_billing.get_or_create_stripe_customer(
+            db, current_user.store_id, current_user.username,
+            store.get("name", "") if store else ""
+        )
+        
+        origin_url = request.origin_url.rstrip("/") if request.origin_url else str(http_request.base_url).rstrip("/")
+        success_url = f"{origin_url}/pago-exitoso?session_id={{CHECKOUT_SESSION_ID}}"
+        cancel_url = f"{origin_url}/facturacion"
+        
+        import stripe
+        session = stripe.checkout.Session.create(
+            customer=customer_id,
+            payment_method_types=["card"],
+            line_items=[{
+                "price": plan_data["price_id"],
+                "quantity": 1,
+                "tax_rates": [config["tax_rate_id"]],
+            }],
+            mode="subscription",
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata={
+                "store_id": str(current_user.store_id),
+                "plan_type": new_plan_type,
+            },
+        )
+        
+        await db.payment_transactions.insert_one({
+            "id": str(uuid.uuid4()),
+            "session_id": session.id,
+            "store_id": current_user.store_id,
+            "user_id": current_user.user_id,
+            "username": current_user.username,
+            "plan_type": new_plan_type,
+            "plan_name": plan_info["name"],
+            "previous_plan": current_plan,
+            "amount": plan_info["price"],
+            "currency": "EUR",
+            "payment_status": "pending",
+            "type": "new_subscription",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+        
+        return {
+            "success": True,
+            "requires_payment": True,
+            "checkout_url": session.url,
+            "session_id": session.id,
+            "amount_to_pay": calculation["amount_to_pay"],
+            "calculation": calculation
+        }
     
     # If amount to pay is 0 or negative (downgrade credit), just switch plan
     if calculation["amount_to_pay"] <= 0:
