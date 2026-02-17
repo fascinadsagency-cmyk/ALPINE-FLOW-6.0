@@ -991,18 +991,20 @@ async def create_item_type(item_type: ItemTypeCreate, current_user: CurrentUser 
     normalized_value = item_type.value.strip()
     store_filter = current_user.get_store_filter()
 
-    # Check ONLY active (non-soft-deleted) duplicates.
-    # A previously deleted type must NOT block re-creation.
-    existing_active = await db.item_types.find_one({
+    # CRITICAL: The GET /item-types endpoint derives its list from items.distinct("item_type"),
+    # NOT from the item_types table. We must validate against the SAME source of truth.
+    #
+    # A type is considered "existing" only if actual inventory items are using it.
+    # An orphan record in item_types (no items linked) must NOT block re-creation.
+    items_using_type = await db.items.count_documents({
         **store_filter,
-        "value": normalized_value,
-        "deleted_at": {"$exists": False}
+        "item_type": normalized_value
     })
-    if existing_active:
-        raise HTTPException(status_code=400, detail="Este tipo ya existe")
 
-    # Purge ALL existing records with the same value (ghost or soft-deleted)
-    # before inserting the fresh one, to avoid duplicates.
+    if items_using_type > 0:
+        raise HTTPException(status_code=400, detail="Este tipo ya existe y tiene artículos en el inventario")
+
+    # Purge any orphan item_types records with this value before inserting cleanly
     await db.item_types.delete_many({**store_filter, "value": normalized_value})
 
     type_id = str(uuid.uuid4())
