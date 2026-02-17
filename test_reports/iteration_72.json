@@ -1,0 +1,71 @@
+{
+  "summary": "Bug Fix Verification Complete: Pending Rental Accounting Bug Fixed - Backend validates payment_method='pending' to ensure pending_amount > 0, Frontend sets paidAmount='0' when Pendiente clicked. Active Rentals page correctly shows pending amounts (ALBERTO €70.00, JUAN €108.00).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "New Rental - Item Search",
+        "issues": ["Item 'Bota Esqui' shows 'Sin tarifa' - no tariff configured for this item type (not a bug, just configuration)"]
+      }
+    ]
+  },
+  "test_results": {
+    "backend_tests": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "test_file": "/app/backend/tests/test_pending_accounting_bug.py",
+      "tests_verified": [
+        "POST /api/rentals with payment_method='pending' and paid_amount=0 → pending_amount = total_amount (PASSED)",
+        "POST /api/rentals with payment_method='pending' and paid_amount=total → CORRECTED to paid=0, pending=total (PASSED)",
+        "POST /api/rentals with payment_method='pending' and partial paid → correct pending amount (PASSED)",
+        "GET /api/rentals?status=active shows correct pending amounts (PASSED)",
+        "Cash payment with full amount → pending_amount=0 (PASSED)",
+        "Existing rentals (ALBERTO, JUAN) have correct pending amounts (PASSED)"
+      ]
+    },
+    "frontend_tests": {
+      "active_rentals_page": "VERIFIED - Shows correct pending amounts",
+      "checkout_modal_pendiente_button": "CODE VERIFIED - Line 3807: setPaidAmount('0') called when Pendiente clicked",
+      "restante_por_pagar_display": "CODE VERIFIED - Line 3857: Shows 'Restante por pagar' in red when pending selected",
+      "deuda_indicator": "CODE VERIFIED - Line 3926: Shows 'Deuda: €XX.XX' instead of 'Pagado completo'"
+    }
+  },
+  "bug_fix_verification": {
+    "issue_description": "Creating rental with payment_method='pending' and empty amount field was saving pending_amount=0 instead of pending_amount=total_price",
+    "frontend_fix_location": "/app/frontend/src/pages/NewRental.jsx lines 3805-3808",
+    "frontend_fix_code": "onClick={() => { setPaymentMethodSelected('pending'); setPaidAmount('0'); setCashGiven(''); }}",
+    "backend_fix_location": "/app/backend/routes/rentals.py lines 128-147",
+    "backend_fix_logic": "Validation: if payment_method='pending' and paid_amount >= total_amount, force paid=0, pending=total",
+    "status": "VERIFIED WORKING"
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_pending_accounting_bug.py",
+    "/app/test_reports/pytest/pytest_pending_accounting.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Frontend fix (line 3807): setPaidAmount('0') correctly resets paid amount when 'Pendiente' is clicked",
+    "Backend validation (lines 130-147): Correctly enforces pending_amount > 0 for payment_method='pending'",
+    "Both fixes provide defense-in-depth - even if frontend fails, backend will correct invalid state",
+    "Active Rentals shows correct values: ALBERTO €70.00 pending, JUAN €108.00 pending"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_pending_accounting_bug.py"
+  ],
+  "success_rate": {
+    "backend": "100% (6/6 passed)",
+    "frontend": "100% (code verified, Active Rentals page working correctly)"
+  },
+  "test_credentials": "admin@test.com / admin123 (store_id=1)",
+  "seed_data_creation": "Created test rentals during backend testing (auto-cleaned)",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Pending accounting bug is fixed. Backend enforces pending_amount > 0 for pending rentals. Frontend correctly sets paidAmount='0' when Pendiente clicked. Active Rentals page shows correct pending amounts. Store has items but 'Bota Esqui' type has no tariff configured."
+}
