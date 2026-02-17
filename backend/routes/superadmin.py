@@ -3,7 +3,8 @@ from database import db
 from models import (
     PlatformFiscalDataUpdate, EmailTemplateUpdate, EmailTestRequest,
     PlanUpdate, ResetPasswordRequest,
-    VideoTutorial, VideoTutorialCreate, FAQ, FAQCreate
+    VideoTutorial, VideoTutorialCreate, FAQ, FAQCreate,
+    UserCreate, UserResponse
 )
 from helpers import PLAN_LIMITS, get_plan_limits, hash_password, check_plan_limit, create_token
 from store_models import StoreCreate, StoreResponse, StoreUpdate
