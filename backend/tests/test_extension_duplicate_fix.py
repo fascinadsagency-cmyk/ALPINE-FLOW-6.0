@@ -27,7 +27,7 @@ class TestExtensionDuplicateFix:
             "password": "admin123"
         })
         assert login_resp.status_code == 200, f"Login failed: {login_resp.text}"
-        self.token = login_resp.json().get("token")
+        self.token = login_resp.json().get("access_token")
         self.session.headers.update({"Authorization": f"Bearer {self.token}"})
         
     def test_01_check_rental_exists(self):
@@ -309,7 +309,7 @@ class TestCashMovementsDedup:
             "password": "admin123"
         })
         assert login_resp.status_code == 200, f"Login failed: {login_resp.text}"
-        self.token = login_resp.json().get("token")
+        self.token = login_resp.json().get("access_token")
         self.session.headers.update({"Authorization": f"Bearer {self.token}"})
         
     def test_movements_endpoint_returns_dedup_key(self):
