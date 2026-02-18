@@ -195,6 +195,23 @@ export default function StoreManagement() {
     }
   };
 
+  const handleResendEmail = async (log) => {
+    if (!log.log_id || resendingLogId) return;
+    setResendingLogId(log.log_id);
+    try {
+      await axios.post(
+        `${API}/api/admin/email-logs/${log.log_id}/resend`,
+        {},
+        { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } }
+      );
+      toast.success(`✅ Reenviado correctamente a ${log.recipient}`);
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Error al reenviar el email");
+    } finally {
+      setResendingLogId(null);
+    }
+  };
+
   const openTemplateEditor = (tpl) => {
     setEditingTemplate(tpl);
     setEditSubject(tpl.subject);
