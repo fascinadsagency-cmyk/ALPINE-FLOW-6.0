@@ -2711,7 +2711,7 @@ export default function ActiveRentals() {
                 <div className="space-y-1 max-h-40 overflow-y-auto border rounded-lg p-2">
                   {(() => {
                     const pendingItems = (extendRental.items || []).filter(i => !i.returned);
-                    const packGroups = detectPackGroups(pendingItems);
+                    const packGroups = getPackGroups(pendingItems);
                     const allItems = extendRental.items || [];
                     
                     // Group items: packs first (same unit_price shared), then individual
