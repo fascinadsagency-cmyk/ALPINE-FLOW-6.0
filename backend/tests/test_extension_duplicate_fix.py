@@ -23,7 +23,7 @@ class TestExtensionDuplicateFix:
         
         # Login as admin
         login_resp = self.session.post(f"{BASE_URL}/api/auth/login", json={
-            "email": "admin@test.com",
+            "username": "admin@test.com",
             "password": "admin123"
         })
         assert login_resp.status_code == 200, f"Login failed: {login_resp.text}"
@@ -305,10 +305,10 @@ class TestCashMovementsDedup:
         self.session.headers.update({"Content-Type": "application/json"})
         
         login_resp = self.session.post(f"{BASE_URL}/api/auth/login", json={
-            "email": "admin@test.com",
+            "username": "admin@test.com",
             "password": "admin123"
         })
-        assert login_resp.status_code == 200
+        assert login_resp.status_code == 200, f"Login failed: {login_resp.text}"
         self.token = login_resp.json().get("token")
         self.session.headers.update({"Authorization": f"Bearer {self.token}"})
         
