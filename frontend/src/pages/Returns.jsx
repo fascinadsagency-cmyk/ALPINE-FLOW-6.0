@@ -745,185 +745,152 @@ export default function Returns() {
   };
   
   // ============ SETTLEMENT CALCULATION (Liquidación) ============
+  // REGLA: Cada artículo/pack se valida de forma atómica por su propia línea.
+  // Si el ticket está pagado y se devuelve en fecha: balance = 0.
+  // Solo se cobra extra si hay retraso REAL para ese artículo.
   const calculateSettlement = () => {
-    console.log('=== CALCULANDO LIQUIDACIÓN ===');
-    console.log('rental:', rental?.id);
-    console.log('toReturnItems:', toReturnItems?.length);
+    if (!rental || toReturnItems.length === 0) return null;
     
-    if (!rental || toReturnItems.length === 0) {
-      console.log('ERROR: No hay rental o items para devolver');
-      return null;
-    }
-    
-    // Calcular días realmente usados (con hora de gracia matutina)
-    const startDate = new Date(rental.start_date);
     const now = new Date();
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    const startDate = new Date(rental.start_date);
     startDate.setHours(0, 0, 0, 0);
-    
-    // Parse end_date del alquiler
     const endDate = new Date(rental.end_date);
     endDate.setHours(0, 0, 0, 0);
-    
-    // Hora de gracia: se aplica como descuento a días de RETRASO, no ajustando la fecha
-    const [graceH, graceM] = graceHour.split(':').map(Number);
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-    const graceMinutes = graceH * 60 + (graceM || 0);
-    const isBeforeGrace = currentMinutes < graceMinutes;
     
     const msPerDay = 24 * 60 * 60 * 1000;
     const daysPaid = rental.days || 1;
     
-    // Paso 1: Calcular días de retraso BRUTOS (hoy vs endDate, sin gracia)
-    const rawDaysOverdue = Math.max(0, Math.ceil((today - endDate) / msPerDay));
+    // Hora de gracia
+    const [graceH, graceM] = graceHour.split(':').map(Number);
+    const isBeforeGrace = (now.getHours() * 60 + now.getMinutes()) < (graceH * 60 + (graceM || 0));
     
-    // Paso 2: Aplicar hora de gracia al retraso (no a la fecha)
-    // Si estamos antes de la hora de gracia, descontar 1 día de retraso
-    let daysOverdue = rawDaysOverdue;
-    if (isBeforeGrace && rawDaysOverdue > 0) {
-      daysOverdue = rawDaysOverdue - 1;
-    }
-    daysOverdue = Math.max(0, daysOverdue);
+    let rawDaysOverdue = Math.max(0, Math.ceil((today - endDate) / msPerDay));
+    if (isBeforeGrace && rawDaysOverdue > 0) rawDaysOverdue = rawDaysOverdue - 1;
+    const daysOverdue = Math.max(0, rawDaysOverdue);
     
-    // Paso 3: Calcular días usados
     let daysUsed;
     if (daysOverdue > 0) {
-      // DEVOLUCIÓN TARDÍA: daysPaid + días extra de retraso
       daysUsed = daysPaid + daysOverdue;
     } else {
-      // EN FECHA O ANTICIPADA: contar desde start usando fecha actual
       const daysFromStart = Math.max(1, Math.ceil((today - startDate) / msPerDay) + 1);
       daysUsed = Math.min(daysFromStart, daysPaid);
     }
     
-    // Tipos de items del alquiler (no devueltos)
+    // === LÓGICA DE BALANCE ATÓMICA POR LÍNEA ===
+    
+    // Total de artículos aún pendientes (incluyendo los que se devuelven ahora)
     const allPendingItems = rental.items.filter(i => !i.returned);
-    const allItemTypes = allPendingItems.map(i => i.item_type);
-    
-    // Calcular precios usando tarifas/packs reales
-    const pricePaid = calculateTariffPrice(allItemTypes, daysPaid, storePacks, storeTariffs);
-    const priceForDaysUsed = calculateTariffPrice(allItemTypes, daysUsed, storePacks, storeTariffs);
-    
-    // Si no hay tarifas configuradas, fallback al total_amount
-    const effectivePricePaid = pricePaid > 0 ? pricePaid : rental.total_amount;
-    const effectivePriceUsed = pricePaid > 0 ? priceForDaysUsed : rental.total_amount * daysUsed / daysPaid;
-    
-    // Precio por día (para mostrar, aproximado)
-    const pricePerDay = effectivePricePaid / daysPaid;
-    
-    // Solo calculamos para los items que se están devolviendo
-    const itemsBeingReturned = toReturnItems.length;
     const totalItems = allPendingItems.length;
-    const returnRatio = itemsBeingReturned / totalItems;
+    const itemsBeingReturned = toReturnItems.length;
     
-    // Servicio usado basado en tarifa real para días usados
-    let serviceUsed = effectivePriceUsed * returnRatio;
+    // Precio de los items que se devuelven: suma de sus unit_price
+    const priceOfReturnedItems = toReturnItems.reduce((sum, item) => {
+      return sum + (item.unit_price || 0);
+    }, 0);
     
-    // Total pagado REAL (lo que el cliente realmente pagó, no el precio calculado)
+    // Precio del ticket total (suma de unit_price de todos los pending items)
+    const priceOfAllPendingItems = allPendingItems.reduce((sum, item) => {
+      return sum + (item.unit_price || 0);
+    }, 0);
+    
+    // Ratio proporcional basado en precio (más preciso que conteo de items)
+    const priceRatio = priceOfAllPendingItems > 0 
+      ? priceOfReturnedItems / priceOfAllPendingItems 
+      : (itemsBeingReturned / Math.max(totalItems, 1));
+    
+    // === ESTADO DEL PAGO ===
     const actualPaidAmount = rental.paid_amount || 0;
-    const totalPaidForItems = actualPaidAmount * returnRatio;
+    const pendingAmountTotal = rental.pending_amount || 0;
+    const totalAmount = rental.total_amount || 0;
     
-    // Detectar alquiler completamente pendiente: cliente NO ha pagado nada
-    // (paid_amount = 0 y tiene deuda pendiente)
-    const isFullyPendingRental = actualPaidAmount === 0 && (rental.pending_amount || 0) > 0;
+    // Ticket completamente pagado si paid_amount cubre el total (o pending = 0)
+    const isFullyPaid = pendingAmountTotal === 0 && actualPaidAmount > 0;
+    const isFullyPendingRental = actualPaidAmount === 0 && pendingAmountTotal > 0;
     
-    // Ajustar balance según si el alquiler está pagado o pendiente
     let balance = 0;
     let balanceReason = "";
     
-    if (isFullyPendingRental) {
-      // ALQUILER PENDIENTE (nunca pagó): el cliente debe el importe acordado
-      // La devolución anticipada NO reduce la deuda — el cliente contrató esos días
-      // Solo se aplica reducción en caso de devolución TARDÍA (días extra)
-      if (daysUsed > daysPaid) {
-        // Devolución tardía: cobra el precio calculado para los días reales usados
-        balance = effectivePriceUsed * returnRatio;
-        balanceReason = `Cobro por ${daysUsed} días usados (${daysUsed - daysPaid} días extra)`;
-      } else {
-        // Devolución en fecha o anticipada: el cliente debe el importe pendiente acordado
-        // La devolución anticipada es decisión del cliente y no reduce la deuda contractual
-        balance = (rental.pending_amount || 0) * returnRatio;
-        if (daysUsed < daysPaid) {
-          balanceReason = `Saldo pendiente a cobrar (devuelve ${daysPaid - daysUsed} días antes)`;
-        } else {
-          balanceReason = `Saldo pendiente a cobrar`;
-        }
+    if (daysOverdue > 0) {
+      // === DEVOLUCIÓN TARDÍA: cobrar solo los días extra ===
+      // Precio por día de los artículos que se devuelven (basado en unit_price real)
+      const dailyRateForReturned = priceOfReturnedItems / daysPaid;
+      const extraCharge = dailyRateForReturned * daysOverdue;
+      balance = extraCharge;
+      balanceReason = `Recargo por devolución tardía: +${daysOverdue} día(s) extra`;
+      
+      // Si hay pending_amount proporcional para estos items, añadirlo
+      if (pendingAmountTotal > 0) {
+        const pendingForReturned = pendingAmountTotal * priceRatio;
+        balance += pendingForReturned;
+        balanceReason += ` + Saldo pendiente (€${pendingForReturned.toFixed(2)})`;
       }
-    } else {
-      // ALQUILER PAGADO (total o parcialmente): lógica normal de devolución anticipada/tardía
+    } else if (isFullyPaid) {
+      // === TICKET PAGADO + DEVOLUCIÓN EN FECHA: balance = 0 ===
+      // Regla principal: si el cliente pagó y devuelve en su fecha (o antes), no debe nada.
+      balance = 0;
       if (daysUsed < daysPaid) {
-        // DEVOLUCIÓN ANTICIPADA - Diferencia real entre precio pagado y precio por días usados
-        const refundAmount = (effectivePricePaid - effectivePriceUsed) * returnRatio;
-        balance = -refundAmount; // Negativo = hay que devolver
-        balanceReason = `Devolución anticipada (${daysPaid - daysUsed} días no usados)`;
-      } else if (daysUsed > daysPaid) {
-        // DEVOLUCIÓN TARDÍA - Diferencia real entre precio por días usados y precio pagado
-        const chargeAmount = (effectivePriceUsed - effectivePricePaid) * returnRatio;
-        balance = chargeAmount; // Positivo = cliente debe
-        balanceReason = `Devolución tardía (+${daysUsed - daysPaid} días extra)`;
+        balanceReason = `Devolución anticipada. Pagado: OK`;
       } else {
         balanceReason = "Devolución en fecha";
       }
-      
-      // Añadir el pending_amount si existe (para alquileres parcialmente pagados)
-      if (rental.pending_amount > 0) {
-        balance += rental.pending_amount * returnRatio;
-        if (balanceReason) balanceReason += " + ";
-        balanceReason += `Saldo pendiente anterior`;
+    } else if (isFullyPendingRental) {
+      // === TICKET NUNCA PAGADO: cobrar el saldo proporcional ===
+      const pendingForReturned = pendingAmountTotal * priceRatio;
+      balance = pendingForReturned;
+      balanceReason = `Saldo pendiente a cobrar (€${pendingForReturned.toFixed(2)})`;
+    } else {
+      // === TICKET PARCIALMENTE PAGADO ===
+      if (pendingAmountTotal > 0) {
+        // Solo cobrar el saldo pendiente proporcional a los items que se devuelven
+        const pendingForReturned = pendingAmountTotal * priceRatio;
+        balance = pendingForReturned;
+        balanceReason = `Saldo pendiente proporcional a los artículos devueltos`;
+      } else {
+        balance = 0;
+        balanceReason = "Devolución en fecha";
       }
     }
     
-    // Aplicar crédito pendiente por días descontados (pending_refund = dinero que se debe AL cliente)
+    // Aplicar crédito por días descontados
     const pendingRefund = rental.pending_refund || 0;
     if (pendingRefund > 0) {
-      balance -= pendingRefund * returnRatio;
-      if (balanceReason) balanceReason += " + ";
-      balanceReason += `Crédito pendiente (${rental.discount_days || 0} día(s) descontado(s))`;
+      const refundForReturned = pendingRefund * priceRatio;
+      balance -= refundForReturned;
+      balanceReason += ` - Crédito: €${refundForReturned.toFixed(2)}`;
     }
-    
-    // Aplicar descuento por días no facturables (configurado en esta devolución)
     if (discountCredit > 0) {
-      const discountApplied = discountCredit * returnRatio;
+      const discountApplied = discountCredit * priceRatio;
       balance -= discountApplied;
-      if (balanceReason) balanceReason += " + ";
-      balanceReason += `${discountDays} día(s) descontado(s): -€${discountApplied.toFixed(2)}`;
+      balanceReason += ` - Descuento: ${discountDays} día(s) (-€${discountApplied.toFixed(2)})`;
     }
     
-    // PROTECCIÓN CRÍTICA para alquileres pendientes:
-    // Si el cliente nunca pagó, el balance NUNCA puede ser negativo.
-    // Un balance negativo significaría que la tienda le debe dinero al cliente,
-    // lo cual es imposible si el cliente no pagó nada.
+    // Protección: si nunca pagó, balance nunca puede ser negativo
     if (isFullyPendingRental) {
       balance = Math.max(0, balance);
     }
     
-    // NUEVO: Considerar el depósito/fianza a devolver
-    const depositToReturn = rental.deposit || 0;
+    // Precio por día aproximado (para mostrar)
+    const pricePerDay = totalAmount > 0 ? totalAmount / daysPaid : 0;
     
-    // Lógica mixta: Fianza cubre Deuda
-    // Si hay deuda (balance > 0) y hay fianza (deposit > 0):
-    // - Si deposit >= balance: Devolver (deposit - balance) al cliente
-    // - Si deposit < balance: Cobrar (balance - deposit) al cliente
+    // Depósito
+    const depositToReturn = rental.deposit || 0;
     let finalBalance = balance;
     let depositRefund = depositToReturn;
     let balanceDetails = balanceReason;
     
     if (depositToReturn > 0) {
       if (balance > 0 && depositToReturn >= balance) {
-        // Fianza cubre la deuda completamente
         depositRefund = depositToReturn - balance;
-        finalBalance = -depositRefund; // Negativo = hay que devolver al cliente
+        finalBalance = -depositRefund;
         balanceDetails = `${balanceReason}. Deuda €${balance.toFixed(2)} descontada del depósito`;
       } else if (balance > 0 && depositToReturn < balance) {
-        // Fianza cubre parcialmente la deuda
         finalBalance = balance - depositToReturn;
         depositRefund = 0;
-        balanceDetails = `${balanceReason}. €${depositToReturn.toFixed(2)} del depósito aplicado a la deuda`;
+        balanceDetails = `${balanceReason}. €${depositToReturn.toFixed(2)} del depósito aplicado`;
       } else if (balance <= 0) {
-        // No hay deuda, devolver todo el depósito
         depositRefund = depositToReturn;
-        // El balance ya es negativo o 0, añadir el depósito a devolver
         finalBalance = balance - depositToReturn;
         if (depositToReturn > 0) {
           balanceDetails = balanceReason ? `${balanceReason} + Depósito a devolver` : `Depósito a devolver`;
@@ -936,21 +903,19 @@ export default function Returns() {
       daysUsed,
       daysPaid,
       pricePerDay: Math.round(pricePerDay * 100) / 100,
-      serviceUsed: Math.round(serviceUsed * 100) / 100,
-      totalPaid: Math.round(totalPaidForItems * 100) / 100,
+      serviceUsed: Math.round(priceOfReturnedItems * 100) / 100,
+      totalPaid: Math.round(actualPaidAmount * priceRatio * 100) / 100,
       itemsToReturn: toReturnItems.map(i => i.barcode),
       balanceReason: balanceDetails,
       originalPaymentMethod: rental.payment_method || "cash",
-      // Información detallada para el modal
       depositOriginal: depositToReturn,
       depositRefund: Math.round(depositRefund * 100) / 100,
-      pendingAmount: rental.pending_amount || 0,
-      pendingRefund: pendingRefund,
-      rawBalance: Math.round(balance * 100) / 100, // Balance antes de aplicar depósito
-      isFullyPendingRental  // Indicador para la UI del modal
+      pendingAmount: pendingAmountTotal,
+      pendingRefund,
+      rawBalance: Math.round(balance * 100) / 100,
+      isFullyPendingRental
     };
     
-    console.log('Resultado liquidación:', result);
     return result;
   };
   
