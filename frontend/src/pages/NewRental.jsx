@@ -1349,62 +1349,42 @@ export default function NewRental() {
   // QUICK ADD: Dynamic from database (items with is_quick_add = true)
   const quickAddItem = async (quickItem) => {
     try {
+      const cartId = `cart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
       if (quickItem.is_generic) {
         // === GENERIC ITEM (stock-based) ===
-        if (quickItem.stock_available < 1) {
-          toast.error(`No hay stock disponible de ${quickItem.name || quickItem.item_type}`);
+        // Count how many of this item are already in cart to check against stock
+        const alreadyInCart = items.filter(i => i.id === quickItem.id).length;
+        if (quickItem.stock_available <= alreadyInCart) {
+          toast.error(`Stock máximo alcanzado (${quickItem.stock_available} uds)`);
           return;
         }
-        
-        // Check if already in cart
-        const existingIndex = items.findIndex(i => i.id === quickItem.id);
-        
-        if (existingIndex >= 0) {
-          // Increment quantity
-          const updatedItems = [...items];
-          const currentQty = updatedItems[existingIndex].quantity || 1;
-          if (currentQty < quickItem.stock_available) {
-            updatedItems[existingIndex] = { 
-              ...updatedItems[existingIndex], 
-              quantity: currentQty + 1 
-            };
-            setItems(updatedItems);
-            toast.success(`${quickItem.name || quickItem.item_type}: ${currentQty + 1} uds`);
-          } else {
-            toast.error(`Stock máximo alcanzado`);
-          }
-        } else {
-          // Add new with quantity 1
-          setItems([...items, { 
-            ...quickItem, 
-            quantity: 1, 
-            customPrice: null,
-            itemDays: numDays
-          }]);
-          toast.success(`✓ ${quickItem.name || quickItem.item_type}`);
-        }
+        // Each unit = independent row with its own cartId and days
+        setItems(prev => [...prev, { 
+          ...quickItem, 
+          cartId,
+          quantity: 1, 
+          customPrice: null,
+          itemDays: numDays
+        }]);
+        toast.success(`✓ ${quickItem.name || quickItem.item_type}`);
       } else {
         // === INDIVIDUAL ITEM (unique, not stock-based) ===
         if (quickItem.status !== 'available') {
           toast.error(`Artículo no disponible (${quickItem.status})`);
           return;
         }
-        
-        // Check if already in cart
         if (items.find(i => i.id === quickItem.id || i.barcode === quickItem.barcode)) {
           toast.error("Artículo ya añadido");
           return;
         }
-        
-        // Check if item is in another open ticket
         const otherTicket = findItemInOtherTicket(quickItem.barcode, quickItem.internal_code);
         if (otherTicket) {
           toast.error(`Artículo ya está en otro ticket abierto`);
           return;
         }
-        
-        setItems([...items, { 
+        setItems(prev => [...prev, { 
           ...quickItem, 
+          cartId,
           customPrice: null,
           itemDays: numDays
         }]);
