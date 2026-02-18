@@ -3115,10 +3115,10 @@ export default function NewRental() {
                             {/* Tipo - Editable */}
                             <div className="col-span-2">
                               <p className="text-[10px] text-slate-500 font-medium uppercase">Tipo</p>
-                              {editingItemType === (item.id || item.barcode) ? (
+                              {editingItemType === cartKey ? (
                                 <Select
                                   value={item.item_type}
-                                  onValueChange={(newType) => handleItemTypeChange((item.id || item.barcode), newType)}
+                                  onValueChange={(newType) => handleItemTypeChange(cartKey, newType)}
                                   onOpenChange={(open) => !open && setEditingItemType(null)}
                                 >
                                   <SelectTrigger className="h-8 text-xs">
@@ -3136,20 +3136,17 @@ export default function NewRental() {
                                 <Badge 
                                   variant="outline" 
                                   className="font-semibold text-xs cursor-pointer hover:bg-slate-100"
-                                  onClick={() => setEditingItemType(item.id || item.barcode)}
+                                  onClick={() => setEditingItemType(cartKey)}
                                 >
                                   {itemTypes.find(t => t.value === item.item_type)?.label || item.item_type}
                                 </Badge>
                               )}
-                              {item.is_generic && qty > 1 && (
-                                <Badge className="ml-1 bg-emerald-600 text-white font-bold text-xs">x{qty}</Badge>
-                              )}
                             </div>
                             
-                            {/* Días - Editable */}
+                            {/* Días - Editable independiente por línea */}
                             <div className="col-span-2 text-center">
                               <p className="text-[10px] text-slate-500 font-medium uppercase">Días</p>
-                              {editingItemDays === (item.id || item.barcode) ? (
+                              {editingItemDays === cartKey ? (
                                 <Input
                                   type="number"
                                   min="1"
@@ -3159,24 +3156,24 @@ export default function NewRental() {
                                   autoFocus
                                   onClick={(e) => e.stopPropagation()}
                                   onKeyDown={(e) => {
-                                    e.stopPropagation(); // Prevent scanner from capturing
+                                    e.stopPropagation();
                                     if (e.key === 'Enter') {
                                       e.preventDefault();
-                                      updateItemDays(item.id || item.barcode, e.target.value);
+                                      updateItemDays(cartKey, e.target.value);
                                     }
                                     if (e.key === 'Escape') {
                                       e.preventDefault();
                                       setEditingItemDays(null);
                                     }
                                   }}
-                                  onBlur={(e) => updateItemDays(item.id || item.barcode, e.target.value)}
-                                  data-testid={`edit-days-${item.id || item.barcode}`}
+                                  onBlur={(e) => updateItemDays(cartKey, e.target.value)}
+                                  data-testid={`edit-days-${cartKey}`}
                                 />
                               ) : (
                                 <Badge 
                                   variant="outline" 
                                   className="cursor-pointer hover:bg-blue-500/20 font-bold text-blue-700 border-blue-300 text-xs"
-                                  onClick={() => setEditingItemDays(item.id || item.barcode)}
+                                  onClick={() => setEditingItemDays(cartKey)}
                                 >
                                   {days}d <Edit2 className="h-2.5 w-2.5 ml-0.5 inline" />
                                 </Badge>
@@ -3190,7 +3187,7 @@ export default function NewRental() {
                                 <Badge variant="destructive" className="text-xs">
                                   <AlertCircle className="h-3 w-3 mr-1" /> Sin tarifa
                                 </Badge>
-                              ) : editingItemPrice === (item.id || item.barcode) ? (
+                              ) : editingItemPrice === cartKey ? (
                                 <Input
                                   type="number"
                                   step="0.01"
@@ -3200,10 +3197,10 @@ export default function NewRental() {
                                   autoFocus
                                   onClick={(e) => e.stopPropagation()}
                                   onKeyDown={(e) => {
-                                    e.stopPropagation(); // Prevent scanner from capturing
+                                    e.stopPropagation();
                                     if (e.key === 'Enter') {
                                       e.preventDefault();
-                                      updateItemPrice(item.id || item.barcode, e.target.value);
+                                      updateItemPrice(cartKey, e.target.value);
                                     }
                                     if (e.key === 'Escape') {
                                       e.preventDefault();
@@ -3211,14 +3208,14 @@ export default function NewRental() {
                                     }
                                   }}
                                   onBlur={(e) => {
-                                    updateItemPrice(item.id || item.barcode, e.target.value);
+                                    updateItemPrice(cartKey, e.target.value);
                                   }}
-                                  data-testid={`edit-price-${item.id || item.barcode}`}
+                                  data-testid={`edit-price-${cartKey}`}
                                 />
                               ) : (
                                 <div 
                                   className="cursor-pointer hover:bg-slate-100 rounded px-2 py-1 inline-block"
-                                  onClick={() => setEditingItemPrice(item.id || item.barcode)}
+                                  onClick={() => setEditingItemPrice(cartKey)}
                                 >
                                   <p className={`text-lg font-bold ${group.isEdited ? 'text-orange-600' : 'text-slate-900'}`}>
                                     €{totalItemPrice.toFixed(2)}
@@ -3236,7 +3233,7 @@ export default function NewRental() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => removeItem(item.id || item.barcode)}
+                                onClick={() => removeItem(cartKey)}
                                 className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
                               >
                                 <X className="h-4 w-4" />
