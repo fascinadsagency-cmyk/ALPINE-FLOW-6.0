@@ -16,7 +16,7 @@ from datetime import datetime
 import sys
 
 # Configuration
-BACKEND_URL = "https://enebro-fix.preview.emergentagent.com/api"
+BACKEND_URL = "https://rental-admin-hotfix.preview.emergentagent.com/api"
 
 class MultiTenantIsolationTester:
     def __init__(self):
