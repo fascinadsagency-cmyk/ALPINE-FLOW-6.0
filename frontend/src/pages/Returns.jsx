@@ -1083,6 +1083,7 @@ export default function Returns() {
           internal_code: item?.internal_code || barcode,
           size: item?.size,
           days: item?.days || rental.days || 1,
+          price: item?.unit_price || 0,
           barcode: item?.barcode || barcode,
           quantity: isPartialReturnItem(item) ? getReturnQuantity(item) : 1,
           is_partial: isPartialReturnItem(item)
