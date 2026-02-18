@@ -1711,9 +1711,7 @@ export default function NewRental() {
   // Calcula el precio total de un item (precio unitario * cantidad * días)
   // Get total price for an item - TARIFA ESCALONADA (sin multiplicación por días)
   const getItemTotalPrice = (item) => {
-    const totalPrice = getItemPriceWithPack(item);  // Ya es precio total escalonado
-    const qty = item.quantity || 1;
-    return totalPrice * qty;  // Solo multiplicar por cantidad, NO por días
+    const totalPrice = getItemPriceWithPack(item);  // Precio individual de la línea
   };
 
   // Calculate subtotal using grouped items - TARIFAS ESCALONADAS (sin multiplicación)
