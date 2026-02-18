@@ -1249,7 +1249,9 @@ export default function NewRental() {
       const response = await itemApi.getByBarcode(cleanCode);
       const item = response.data;
       
-      if (item.status !== 'available') {
+      const cartId = `cart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      
+      if (item.status !== 'available' && !item.is_generic) {
         const statusLabels = {
           'rented': 'Alquilado',
           'maintenance': 'En mantenimiento', 
@@ -1261,25 +1263,34 @@ export default function NewRental() {
         return;
       }
       
-      // Check by both barcode and internal_code to avoid duplicates
-      if (items.find(i => i.barcode === item.barcode || i.internal_code === item.internal_code)) {
-        toast.error("Artículo ya añadido");
-        setBarcodeInput("");
-        refocusBarcodeInput();
-        return;
+      if (item.is_generic) {
+        // Generic: allow multiple, check stock
+        const alreadyInCart = items.filter(i => i.id === item.id).length;
+        if (item.stock_available <= alreadyInCart) {
+          toast.error(`Stock máximo alcanzado (${item.stock_available} uds)`);
+          setBarcodeInput("");
+          refocusBarcodeInput();
+          return;
+        }
+      } else {
+        // Unique item: prevent duplicates
+        if (items.find(i => i.barcode === item.barcode || i.internal_code === item.internal_code)) {
+          toast.error("Artículo ya añadido");
+          setBarcodeInput("");
+          refocusBarcodeInput();
+          return;
+        }
+        const otherTicket = findItemInOtherTicket(item.barcode, item.internal_code);
+        if (otherTicket) {
+          toast.error(`Artículo ya está en otro ticket abierto`);
+          setBarcodeInput("");
+          refocusBarcodeInput();
+          return;
+        }
       }
       
-      // Check if item is in another open ticket
-      const otherTicket = findItemInOtherTicket(item.barcode, item.internal_code);
-      if (otherTicket) {
-        toast.error(`Artículo ya está en otro ticket abierto`);
-        setBarcodeInput("");
-        refocusBarcodeInput();
-        return;
-      }
-      
-      setItems([...items, { ...item, customPrice: null, itemDays: numDays }]);
-      toast.success(`✓ ${item.internal_code} - ${item.brand} ${item.model}`);
+      setItems([...items, { ...item, cartId, customPrice: null, itemDays: numDays }]);
+      toast.success(`✓ ${item.internal_code || item.name || item.barcode}`);
       setBarcodeInput("");
       refocusBarcodeInput();
     } catch (error) {
