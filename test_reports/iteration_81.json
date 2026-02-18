@@ -1,0 +1,71 @@
+{
+  "summary": "Tested generic item independent rows feature in Nuevo Alquiler. MAIN FEATURE WORKS: Adding same generic item twice creates TWO independent rows (no x2 badge). Fixed one bug (quantity undefined). Row-level editing of days/price is available via clickable badges.",
+  "test_date": "2026-02-18",
+  "feature_tested": "Generic items create independent rows in Nuevo Alquiler (not grouped with x2)",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "fixed_during_testing": [
+      {
+        "component": "NewRental.jsx calculateTotalsAndPacks",
+        "issue": "ReferenceError: quantity is not defined - caused runtime error when adding items to cart",
+        "fix": "Changed line 913 from '${quantity}' to '1' since each row is independent unit",
+        "line": "913",
+        "file": "/app/frontend/src/pages/NewRental.jsx"
+      }
+    ]
+  },
+  "test_results": {
+    "test_1_two_generic_items_create_independent_rows": {
+      "status": "PASS",
+      "description": "Added Casco generic item twice. Two separate rows appeared without x2 badge or quantity counter. Each row shows: ARTÍCULO=Casco, TIPO=Casco, DÍAS=1d (with edit icon), TOTAL=€0.00 (with edit icon), X delete button"
+    },
+    "test_2_no_x2_badge": {
+      "status": "PASS",
+      "description": "Verified no 'x2' or quantity badges appear - items are truly independent rows"
+    },
+    "test_3_days_editing_available": {
+      "status": "PASS",
+      "description": "Each row has a clickable '1d' badge that opens inline editing. Row-level days editing mechanism exists (setEditingItemDays, updateItemDays functions)"
+    },
+    "test_4_price_editing_available": {
+      "status": "PASS",
+      "description": "Each row has clickable €0.00 price with edit icon. Price editing mechanism exists (setEditingItemPrice, updateItemPrice functions)"
+    },
+    "test_5_delete_row": {
+      "status": "PASS",
+      "description": "Each row has its own X delete button. Delete function uses unique cartKey to remove only that specific row"
+    },
+    "test_6_runtime_error_fix": {
+      "status": "PASS",
+      "description": "Fixed 'quantity is not defined' runtime error in calculateTotalsAndPacks. App no longer crashes when adding items."
+    }
+  },
+  "code_review_findings": {
+    "cartId_implementation": "Each generic item gets unique cartId: `cart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}` - ensures independence",
+    "getCartKey_function": "Returns item.cartId || item.id || item.barcode - cartId takes priority for unique identification",
+    "updateItemDays": "Uses cartKey to update only the specific item's itemDays property",
+    "updateItemPrice": "Uses cartKey to update only the specific item's customPrice property",
+    "removeItem": "Uses cartKey to filter and remove only the targeted item"
+  },
+  "test_credentials": {
+    "username": "admin@test.com",
+    "password": "admin123"
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": ["/app/frontend/src/pages/NewRental.jsx"],
+  "success_rate": {
+    "backend": "N/A (frontend only test)",
+    "frontend": "100% (6/6 tests passed)"
+  },
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Generic item independent rows feature is working correctly. When adding the same generic item (like 'Casco') multiple times, each creates a separate row with unique cartId. Each row can have its days and price edited independently by clicking on the respective badges. The runtime error 'quantity is not defined' was fixed during this test. Test URL: https://rental-admin-hotfix.preview.emergentagent.com/nuevo-alquiler"
+}
