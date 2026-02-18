@@ -95,6 +95,7 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
                 "is_generic": True,
                 "quantity": quantity,
                 "unit_price": item_input.unit_price or item.get("rental_price", 0),
+                "item_days": item_input.item_days or None,
                 "person_name": item_input.person_name or "",
                 "returned": False
             })
