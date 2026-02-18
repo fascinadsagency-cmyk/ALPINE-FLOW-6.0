@@ -525,7 +525,8 @@ metadata:
           comment: "✅ BUG CRÍTICO CORREGIDO Y VERIFICADO (100%): CASO PRINCIPAL - alquiler 3 días pendiente €60 (paid=0), 1 día usado, 1 día descontado → muestra '+€20 El cliente debe pagar' (NO negativo). VISUAL - modal muestra 'Deuda inicial: €60 (pendiente)' en rojo en lugar de 'Pagado inicialmente'. MÉTODO COBRO - bloqueado en 'Pendiente (se añade a deuda)'. PROTECCIÓN - max(0,balance) garantizado en código. NO REGRESIÓN - alquiler pagado normal sigue funcionando."
 
 test_plan:
-  current_focus: []
+  current_focus:
+    - "Selective Extension Modal - Ampliar"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
