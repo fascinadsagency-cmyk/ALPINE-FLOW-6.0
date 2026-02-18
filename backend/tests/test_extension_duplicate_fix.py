@@ -127,14 +127,26 @@ class TestExtensionDuplicateFix:
         
         new_days = original_days + 1
         
+        # Get start_date to calculate new_end_date
+        resp = self.session.get(f"{BASE_URL}/api/rentals/{rental_id}")
+        rental = resp.json()
+        start_date_str = rental.get('start_date', '').split('T')[0]
+        
+        # Calculate new end date
+        from datetime import datetime, timedelta
+        start_date = datetime.strptime(start_date_str, "%Y-%m-%d")
+        new_end_date = (start_date + timedelta(days=new_days - 1)).strftime("%Y-%m-%d")
+        
         print(f"\n=== Extending Rental ===")
         print(f"Barcodes: {barcodes}")
         print(f"Days: {original_days} -> {new_days}")
+        print(f"New end date: {new_end_date}")
         
         # Extend the rental
         resp = self.session.post(f"{BASE_URL}/api/rentals/{rental_id}/extend-items", json={
             "barcodes": barcodes,
             "new_days": new_days,
+            "new_end_date": new_end_date,
             "payment_method": "cash"
         })
         
