@@ -114,8 +114,8 @@ export default function Layout() {
           {user?.store_name ? (
           <div className={`flex items-center justify-center gap-2 px-6 py-3 ${darkMode ? 'border-b border-slate-700' : 'border-b border-white/20 bg-white/5'}`}>
             <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-white/10 overflow-hidden">
-              {user?.store_logo ? (
-                <img src={user.store_logo} alt="Logo Tienda" className="h-full w-full object-cover" />
+              {(companyLogo || user?.store_logo) ? (
+                <img src={companyLogo || user.store_logo} alt="Logo Tienda" className="h-full w-full object-cover" />
               ) : (
                 <Building2 className="h-5 w-5 text-white/50" />
               )}
