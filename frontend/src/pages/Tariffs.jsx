@@ -469,7 +469,17 @@ export default function Tariffs() {
                 <Package className="h-5 w-5 text-slate-500" />
                 Packs / Combos
               </CardTitle>
-              <Button onClick={() => setShowPackDialog(true)} data-testid="create-pack-btn">
+              <Button onClick={() => {
+                editingPackIdRef.current = null;
+                setEditingPack(null);
+                setNewPack({
+                  name: "", description: "",
+                  day_1: "", day_2: "", day_3: "", day_4: "", day_5: "",
+                  day_6: "", day_7: "", day_8: "", day_9: "", day_10: "",
+                  day_11_plus: "", items: []
+                });
+                setShowPackDialog(true);
+              }} data-testid="create-pack-btn">
                 <Plus className="h-4 w-4 mr-2" />
                 Crear Pack
               </Button>
