@@ -761,6 +761,18 @@ agent_communication:
           agent: "testing"
           comment: "✅ CUSTOMER EXPORT FUNCTIONALITY TESTING COMPLETED SUCCESSFULLY! All test scenarios passed (9/9 tests - 100% success rate): ✅ Login Authentication (testcaja/test1234 successful), ✅ Navigation to Customers Page (/clientes URL working), ✅ Export Button Visibility (found in header with data-testid='export-customers-btn', Download icon present, button enabled), ✅ Button Position and Layout (correctly positioned with Exportar, Importar, Nuevo Cliente buttons), ✅ Export All Customers (500 customers exported, filename: clientes_export_2026-04.xlsx, correct format, success toast: '✅ 500 clientes exportados'), ✅ Export with Filters (applied 'Activos Hoy' filter showing 5 customers, export successful), ✅ Export Selected Customers (bulk selection working, 3 customers selected, bulk actions bar appeared, 'Exportar Seleccionados (3)' button found, filename: clientes_seleccionados_2026-02-04.xlsx with correct format), ✅ Export with Search Filter (search for 'test' returned 22 customers, export successful), ✅ Console Error Check (no JavaScript errors found). CRITICAL SUCCESS: All export functionality working exactly as specified - both export all and export selected customers working, proper filename formats, success toasts appearing, Download icon present, button positioning correct. READY FOR PRODUCTION USE."
 
+  - task: "Pack Type Change in NewRental - No Duplicate Lines"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/NewRental.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Fixed: changing pack type in dropdown was creating duplicate pack lines. Root cause: handlePackDefinitionChange updated items with forcedPackId → useEffect rebuilt detectedPacks, adding new pack ON TOP of old one. Fix: handlePackDefinitionChange now directly updates detectedPacks by instanceId (manualOverride:true), sets items only to clear customPackPrice. useEffect now respects manualOverride groups and excludes their barcodes from auto-detection. Render passes group.packId as instanceId parameter."
+
   - task: "Pack Edit - No Duplicate Creation Bug Fix"
     implemented: true
     working: true
