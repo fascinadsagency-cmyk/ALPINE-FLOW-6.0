@@ -212,20 +212,20 @@ async def get_cash_summary(date: Optional[str] = None, current_user: CurrentUser
         {"_id": 0}
     ).to_list(10000)
     
-    total_income = sum(m["amount"] for m in movements if m["movement_type"] == "income")
-    total_expense = sum(m["amount"] for m in movements if m["movement_type"] == "expense")
-    total_refunds = sum(m["amount"] for m in movements if m["movement_type"] == "refund")
-    total_adjustments = sum(m["amount"] for m in movements if m["movement_type"] == "adjustment")
+    total_income = sum(m["amount"] for m in movements if m.get("movement_type") == "income")
+    total_expense = sum(m["amount"] for m in movements if m.get("movement_type") == "expense")
+    total_refunds = sum(m["amount"] for m in movements if m.get("movement_type") == "refund")
+    total_adjustments = sum(m["amount"] for m in movements if m.get("movement_type") == "adjustment")
     
     # Group by payment method
     by_method = {}
     for m in movements:
-        method = m["payment_method"]
+        method = m.get("payment_method") or "cash"
         if method not in by_method:
             by_method[method] = {"income": 0, "expense": 0, "refund": 0, "adjustment": 0}
-        movement_type = m["movement_type"]
-        if movement_type in by_method[method]:
-            by_method[method][movement_type] += m["amount"]
+        movement_type = m.get("movement_type")
+        if movement_type and movement_type in by_method[method]:
+            by_method[method][movement_type] += m.get("amount", 0)
     
     # Net balance = Opening balance + Income - Expenses - Refunds + Adjustments
     balance = active_session["opening_balance"] + total_income - total_expense - total_refunds + total_adjustments
