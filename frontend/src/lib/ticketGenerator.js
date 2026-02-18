@@ -1129,7 +1129,7 @@ export function generateTicketHTML(options) {
       <style>${getMasterCSS(paperWidth)}</style>
     </head>
     <body>
-      <div class="ticket-container">
+      <div class="thermal-ticket">
         ${renderHeader(settings)}
         <div class="ticket-title">${ticketTitle}</div>
         ${bodyHTML}
