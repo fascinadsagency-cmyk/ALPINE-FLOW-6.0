@@ -710,6 +710,28 @@ export default function ActiveRentals() {
   };
 
   // ============ EXTEND ITEMS FUNCTIONS ============
+  
+  // Helper: detect which items belong to the same pack (by same unit_price x count = pack price)
+  const detectPackGroups = (items) => {
+    // Group items whose unit_prices are identical (they were split from the same pack price)
+    const groups = {};
+    items.forEach(item => {
+      const priceKey = item.unit_price?.toFixed(4);
+      if (priceKey) {
+        if (!groups[priceKey]) groups[priceKey] = [];
+        groups[priceKey].push(item.barcode);
+      }
+    });
+    // Only consider as "pack group" if 2+ items share exact unit_price
+    const packGroups = {};
+    Object.values(groups).forEach(barcodes => {
+      if (barcodes.length >= 2) {
+        barcodes.forEach(b => { packGroups[b] = barcodes; });
+      }
+    });
+    return packGroups;
+  };
+
   const openExtendModal = (rental) => {
     const pendingItems = (rental.items || []).filter(i => !i.returned);
     if (pendingItems.length === 0) {
@@ -717,6 +739,9 @@ export default function ActiveRentals() {
       return;
     }
     setExtendRental(rental);
+    // Pre-select ALL pending items
+    const allBarcodes = new Set(pendingItems.map(i => i.barcode));
+    setExtendSelectedBarcodes(allBarcodes);
     // Default new end date: current end + 1 day
     const endDate = new Date(rental.end_date);
     endDate.setDate(endDate.getDate() + 1);
@@ -726,19 +751,41 @@ export default function ActiveRentals() {
     setExtendPreview(null);
     setExtendPaymentMethod("cash");
     setExtendModalOpen(true);
-    // Auto-calculate preview
-    calculateExtensionPreview(rental, rental.days + 1);
+    // Auto-calculate preview with all items
+    calculateExtensionPreview(rental, rental.days + 1, allBarcodes);
   };
 
-  const calculateExtensionPreview = async (rental, newDays) => {
+  // Toggle a single item (and its pack siblings)
+  const toggleExtendBarcode = (barcode, rental, packGroups) => {
+    setExtendSelectedBarcodes(prev => {
+      const next = new Set(prev);
+      const siblings = packGroups[barcode] || [barcode];
+      if (next.has(barcode)) {
+        siblings.forEach(b => next.delete(b));
+      } else {
+        siblings.forEach(b => next.add(b));
+      }
+      // Recalculate preview with new selection
+      setTimeout(() => calculateExtensionPreview(rental, extendNewDays, next), 0);
+      return next;
+    });
+  };
+
+  const calculateExtensionPreview = async (rental, newDays, selectedBarcodes) => {
     if (!rental || newDays <= 0 || newDays <= rental.days) {
       setExtendPreview(null);
       return;
     }
+    const barcodes = selectedBarcodes
+      ? [...selectedBarcodes]
+      : (rental.items || []).filter(i => !i.returned).map(i => i.barcode);
+    if (barcodes.length === 0) {
+      setExtendPreview(null);
+      return;
+    }
     try {
-      const pendingBarcodes = (rental.items || []).filter(i => !i.returned).map(i => i.barcode);
       const response = await axios.post(`${API}/rentals/${rental.id}/calculate-extension`, {
-        barcodes: pendingBarcodes,
+        barcodes,
         new_end_date: extendNewEndDate,
         new_days: newDays,
         payment_method: extendPaymentMethod
