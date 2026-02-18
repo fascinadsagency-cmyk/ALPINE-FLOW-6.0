@@ -1356,7 +1356,7 @@ export default function NewRental() {
       return;
     }
     setItems(items.map(item => 
-      (item.id || item.barcode) === itemId 
+      getCartKey(item) === cartKey 
         ? { ...item, itemDays: days, manualDaysEdit: true }
         : item
     ));
