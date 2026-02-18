@@ -284,12 +284,14 @@ async def send_email(db, template_alias: str, recipient_email: str, data_model: 
         logger.info(f"Email sent: alias={template_alias}, to={recipient_email}, msg_id={response.get('MessageID')}")
 
         await db.email_logs.insert_one({
+            "log_id": str(uuid4()),
             "template_alias": template_alias,
             "recipient": recipient_email,
             "subject": subject,
             "message_id": response.get("MessageID"),
             "status": "sent",
             "sent_at": datetime.now(timezone.utc).isoformat(),
+            "data_model": data_model,
         })
 
         return {"success": True, "message_id": response.get("MessageID")}
@@ -297,12 +299,14 @@ async def send_email(db, template_alias: str, recipient_email: str, data_model: 
     except Exception as e:
         logger.error(f"Postmark send failed: alias={template_alias}, to={recipient_email}, error={e}")
         await db.email_logs.insert_one({
+            "log_id": str(uuid4()),
             "template_alias": template_alias,
             "recipient": recipient_email,
             "subject": subject,
             "status": "failed",
             "error": str(e),
             "sent_at": datetime.now(timezone.utc).isoformat(),
+            "data_model": data_model,
         })
         return {"success": False, "error": str(e)}
 
