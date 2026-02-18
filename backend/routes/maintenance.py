@@ -86,13 +86,15 @@ async def get_maintenance_fleet(current_user: CurrentUser = Depends(get_current_
         {"_id": 0}
     ).to_list(5000)
     
-    # 3. Also include generic items with maintenance_interval = 0 that Dashboard shows
-    # (for consistency with what user sees) - Multi-tenant: Filter by store
+    # 3. Also include generic items with maintenance_interval = 0 that have actual usage.
+    # IMPORTANT: Only show if days_used > 0, so that items reset via "complete-maintenance"
+    # (which sets days_used=0) correctly disappear from this list. - Multi-tenant: Filter by store
     generic_needs_maint = await db.items.find(
         {
             **current_user.get_store_filter(),
             "is_generic": True,
             "maintenance_interval": 0,
+            "days_used": {"$gt": 0},
             "status": {"$in": ["available", "rented"]}
         },
         {"_id": 0}
