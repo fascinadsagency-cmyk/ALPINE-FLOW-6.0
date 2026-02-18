@@ -2622,24 +2622,125 @@ export default function ActiveRentals() {
                 </div>
               </div>
 
-              {/* Items being extended */}
+              {/* Items with checkboxes - selector de artículos */}
               <div>
-                <p className="text-sm font-medium mb-2">Artículos a extender:</p>
-                <div className="space-y-1 max-h-32 overflow-y-auto">
-                  {(extendRental.items || []).map((item, idx) => (
-                    <div key={idx} className={`flex items-center justify-between p-2 rounded text-sm border ${item.returned ? 'bg-slate-50 opacity-50 border-slate-200' : 'bg-white border-emerald-200'}`}>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs text-blue-600">{item.internal_code || item.barcode?.substring(0, 10)}</span>
-                        <span className="text-slate-600">{item.item_type}</span>
-                      </div>
-                      {item.returned ? (
-                        <Badge className="bg-slate-200 text-slate-500 text-xs border-0"><Check className="h-3 w-3 mr-0.5" /> Devuelto</Badge>
-                      ) : (
-                        <Badge className="bg-emerald-100 text-emerald-700 text-xs border-0">Se extiende</Badge>
-                      )}
-                    </div>
-                  ))}
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-sm font-medium">Artículos a extender:</p>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-6 text-xs px-2"
+                      onClick={() => {
+                        const allBarcodes = new Set(
+                          (extendRental.items || []).filter(i => !i.returned).map(i => i.barcode)
+                        );
+                        setExtendSelectedBarcodes(allBarcodes);
+                        calculateExtensionPreview(extendRental, extendNewDays, allBarcodes);
+                      }}
+                    >
+                      Todos
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-6 text-xs px-2"
+                      onClick={() => {
+                        setExtendSelectedBarcodes(new Set());
+                        setExtendPreview(null);
+                      }}
+                    >
+                      Ninguno
+                    </Button>
+                  </div>
                 </div>
+                <div className="space-y-1 max-h-40 overflow-y-auto border rounded-lg p-2">
+                  {(() => {
+                    const pendingItems = (extendRental.items || []).filter(i => !i.returned);
+                    const packGroups = detectPackGroups(pendingItems);
+                    const allItems = extendRental.items || [];
+                    
+                    // Group items: packs first (same unit_price shared), then individual
+                    const packLeaders = new Set();  // First barcode of each pack group
+                    const packMemberOf = {};  // barcode → leader barcode
+                    pendingItems.forEach(item => {
+                      const siblings = packGroups[item.barcode];
+                      if (siblings) {
+                        const leader = siblings[0];
+                        packMemberOf[item.barcode] = leader;
+                        packLeaders.add(leader);
+                      }
+                    });
+
+                    return allItems.map((item, idx) => {
+                      if (item.returned) {
+                        return (
+                          <div key={idx} className="flex items-center gap-2 p-1.5 rounded text-sm opacity-40">
+                            <div className="h-4 w-4 rounded border border-slate-300 bg-slate-100 flex-shrink-0" />
+                            <span className="font-mono text-xs text-slate-400">{item.internal_code || item.barcode?.substring(0, 10)}</span>
+                            <span className="text-slate-400 text-xs">{item.item_type}</span>
+                            <Badge className="ml-auto bg-slate-200 text-slate-500 text-xs border-0 text-[10px]">Devuelto</Badge>
+                          </div>
+                        );
+                      }
+                      
+                      const isSelected = extendSelectedBarcodes.has(item.barcode);
+                      const isPackMember = !!packGroups[item.barcode];
+                      const isPackLeader = packLeaders.has(item.barcode);
+                      const packSiblings = packGroups[item.barcode] || [];
+                      const isPackNonLeader = isPackMember && !isPackLeader;
+                      
+                      return (
+                        <div
+                          key={idx}
+                          className={`flex items-center gap-2 p-1.5 rounded text-sm cursor-pointer transition-colors border ${
+                            isSelected 
+                              ? 'bg-amber-50 border-amber-300 hover:bg-amber-100' 
+                              : 'bg-white border-slate-200 hover:bg-slate-50'
+                          } ${isPackNonLeader ? 'ml-4 border-l-2 border-l-amber-300' : ''}`}
+                          onClick={() => toggleExtendBarcode(item.barcode, extendRental, packGroups)}
+                        >
+                          <div className={`h-4 w-4 rounded border flex-shrink-0 flex items-center justify-center transition-colors ${
+                            isSelected 
+                              ? 'bg-amber-500 border-amber-500' 
+                              : 'border-slate-300 bg-white'
+                          }`}>
+                            {isSelected && <Check className="h-3 w-3 text-white" />}
+                          </div>
+                          
+                          {isPackLeader && (
+                            <Package className="h-3 w-3 text-amber-600 flex-shrink-0" />
+                          )}
+                          
+                          <span className="font-mono text-xs text-blue-600 flex-shrink-0">
+                            {item.internal_code || item.barcode?.substring(0, 10)}
+                          </span>
+                          <span className="text-slate-600 text-xs truncate">{item.item_type}</span>
+                          
+                          {isPackLeader && (
+                            <Badge className="ml-auto bg-amber-100 text-amber-700 text-[10px] border-0 flex-shrink-0">
+                              Pack ({packSiblings.length})
+                            </Badge>
+                          )}
+                          
+                          <span className="ml-auto text-[10px] font-semibold text-slate-500 flex-shrink-0">
+                            €{item.unit_price?.toFixed(2) || '?'}
+                          </span>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+                {extendSelectedBarcodes.size === 0 && (
+                  <p className="text-xs text-amber-600 mt-1">⚠ Selecciona al menos un artículo</p>
+                )}
+                {extendSelectedBarcodes.size > 0 && (
+                  <p className="text-xs text-slate-500 mt-1">
+                    {extendSelectedBarcodes.size} artículo(s) seleccionado(s) 
+                    {extendSelectedBarcodes.size < (extendRental.items?.filter(i=>!i.returned).length || 0) && 
+                      ' (extensión parcial)'}
+                  </p>
+                )}
               </div>
 
               {/* New end date */}
