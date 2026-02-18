@@ -371,7 +371,18 @@ export default function CashRegister() {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       
-      setHistoryResults(res.data.results || []);
+      // Dedup: group movements with same dedup_key (extensions recorded twice by old code)
+      const rawResults = res.data.results || [];
+      const seen = new Set();
+      const deduped = rawResults.filter(m => {
+        if (m.dedup_key) {
+          if (seen.has(m.dedup_key)) return false;
+          seen.add(m.dedup_key);
+        }
+        return true;
+      });
+      
+      setHistoryResults(deduped);
       setHistoryTotal(res.data.total || 0);
     } catch (error) {
       console.error("Error searching history:", error);
