@@ -1,0 +1,96 @@
+{
+  "summary": "Verified bug fixes for 'Ampliación Selectiva' modal in ActiveRentals.jsx. Both bugs (detectPackGroups undefined → getPackGroups, and toggleExtendBarcode arguments) are FIXED and working correctly.",
+  "test_date": "2026-02-18",
+  "feature_tested": "Ampliación Selectiva modal - individual checkbox selection and pack grouping",
+  "original_bugs": {
+    "bug_1": {
+      "description": "detectPackGroups was undefined (function didn't exist)",
+      "fix": "Replaced with getPackGroups (line 714) which correctly groups items by pack_instance_id"
+    },
+    "bug_2": {
+      "description": "toggleExtendBarcode called with incorrect arguments (barcode, extendRental, packGroups)",
+      "fix": "Corrected to (barcode, packGroups) at line 2755"
+    },
+    "user_reported_issue": "When checking one item's checkbox, all items got selected and grouping was incorrect"
+  },
+  "frontend_tests": {
+    "modal_opens": {
+      "status": "PASS",
+      "description": "Modal 'Ampliar Duración del Alquiler' opens correctly showing all 4 pending items"
+    },
+    "individual_checkbox_selection": {
+      "status": "PASS",
+      "description": "Clicking one item checkbox selects ONLY that item (not all). Counter correctly shows '1 artículo(s) seleccionado(s)'"
+    },
+    "todos_button": {
+      "status": "PASS",
+      "description": "'Todos' button selects all 4 items. Counter shows '4 artículo(s) seleccionado(s)'"
+    },
+    "ninguno_button": {
+      "status": "PASS",
+      "description": "'Ninguno' button clears all selections. Shows warning '⚠ Selecciona al menos un artículo'"
+    },
+    "partial_extension_text": {
+      "status": "PASS",
+      "description": "When not all items selected, '(extensión parcial)' text appears after the counter"
+    },
+    "date_and_days_calculation": {
+      "status": "PASS",
+      "description": "New end date field works. Shows 'Total: 3 días (antes: 2 días, +1 días)'"
+    },
+    "tariff_preview": {
+      "status": "PASS",
+      "description": "Tariff calculation displays correctly: 2 días=€94.00, 3 días=€130.00, Cargo adicional=€36.00"
+    }
+  },
+  "code_review_verification": {
+    "getPackGroups_function": {
+      "location": "line 717-733",
+      "status": "VERIFIED",
+      "description": "Properly groups items by pack_instance_id (DB-stored), returns barcode→siblings mapping"
+    },
+    "toggleExtendBarcode_function": {
+      "location": "line 799-812",
+      "status": "VERIFIED", 
+      "description": "Correctly accepts (barcode, packGroups) and toggles item + pack siblings together"
+    },
+    "modal_onClick_handler": {
+      "location": "line 2755",
+      "status": "VERIFIED",
+      "description": "onClick={() => toggleExtendBarcode(item.barcode, packGroups)} - correct signature"
+    }
+  },
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_credentials": {
+    "username": "admin@test.com",
+    "password": "admin123"
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (frontend-only testing)",
+    "frontend": "100% (7/7 tests passed)"
+  },
+  "seed_data_creation": "Used existing rental 'ANTONIO BERNAL SORO' with 4 pending items for testing",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Ampliación Selectiva modal bugs are FIXED. Individual checkbox selection works correctly - clicking one item only selects that item (or its pack siblings if in a pack). 'Todos'/'Ninguno' buttons work. Counter and '(extensión parcial)' text display correctly. Test used rental ANTONIO BERNAL SORO (4 items, €74.00 total, 2 days).",
+  "bug_fix_verification": {
+    "original_issue": "Checkboxes in Ampliación Selectiva modal selected all items when clicking one",
+    "root_cause_1": "detectPackGroups undefined - function was being called but didn't exist",
+    "root_cause_2": "toggleExtendBarcode was called with wrong argument order/count",
+    "fix_status": "VERIFIED WORKING",
+    "expected_behavior": "Click one checkbox → only that item (or pack siblings) selected",
+    "actual_behavior": "Click one checkbox → only that item selected (1/4), counter shows '1 artículo(s) seleccionado(s) (extensión parcial)'"
+  }
+}
