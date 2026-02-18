@@ -1,0 +1,70 @@
+{
+  "summary": "Tested return balance calculation fix for partial returns with mixed-duration items. BOTH SCENARIOS PASSED: (A) PAID ticket returns without payment modal, (B) UNPAID ticket shows proportional balance €13.50 for 1/4 items of €54 total.",
+  "test_date": "2026-02-18",
+  "feature_tested": "Return balance calculation fix - atomic per-line settlement for mixed duration items",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "scenario_a_paid_rental": {
+      "status": "PASS",
+      "rental": "CARLOS TADEU LOUZEIRO",
+      "contract_id": "#89df0ec5",
+      "rental_details": "2 items (tabla snowboard, bota snowboard), Total €47.00, Paid €47.00, Pending €0",
+      "test_action": "Selected 1 item (tabla snowboard) for partial return",
+      "expected_result": "Balance = €0 (ticket paid, on-time return)",
+      "actual_result": "Return processed directly without settlement modal - no additional payment requested",
+      "fix_verified": true
+    },
+    "scenario_b_pending_rental": {
+      "status": "PASS",
+      "rental": "ERIKA QUIJANO GUERRERO",
+      "contract_id": "#cb55caa6",
+      "rental_details": "4 items (2x bota esquí, 2x esquí gama media), Total €54.00, Paid €0, Pending €54.00",
+      "test_action": "Selected 1 item (bota esquí) for partial return (25% of total)",
+      "expected_result": "Balance = ~25% of €54 = €13.50",
+      "actual_result": "Settlement modal shows: 'El cliente debe pagar: +€13.50' with 'Valor servicio usado: €13.50'",
+      "calculation_breakdown": {
+        "total_pending": 54.00,
+        "items_returned": 1,
+        "total_items": 4,
+        "price_ratio": "25%",
+        "balance": 13.50
+      },
+      "fix_verified": true
+    }
+  },
+  "code_review_findings": {
+    "calculateSettlement_function": "Lines 748-920 - Correctly implements atomic per-line settlement",
+    "isFullyPaid_check": "Line 809: pendingAmountTotal === 0 && actualPaidAmount > 0",
+    "paid_return_logic": "Lines 829-837: balance = 0 for paid tickets returned on-time",
+    "pending_return_logic": "Lines 838-842: pendingForReturned = pendingAmountTotal * priceRatio",
+    "priceRatio_calculation": "Lines 798-801: priceOfReturnedItems / priceOfAllPendingItems"
+  },
+  "test_credentials": {
+    "username": "admin@test.com",
+    "password": "admin123"
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (frontend only test)",
+    "frontend": "100% (2/2 scenarios passed)"
+  },
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Return balance calculation fix verified working. PAID rentals return with balance=0 (no modal), UNPAID rentals show proportional balance based on unit_price of items returned. Test URL: https://rental-admin-hotfix.preview.emergentagent.com/devoluciones. Key rentals: CARLOS TADEU (paid, 2 items), ERIKA QUIJANO (pending €54, 4 items).",
+  "bug_fix_verification": {
+    "original_issue": "When a ticket has items with different durations and is returned on time, system incorrectly asks for additional payment",
+    "fix_rule": "If ticket is paid and returned on-time, balance = 0. Only charge extra if there's real delay.",
+    "fix_status": "VERIFIED WORKING"
+  }
+}
