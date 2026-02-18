@@ -1074,16 +1074,8 @@ export default function Returns() {
       rawBalance: Math.round(balance * 100) / 100,
       isFullyPendingRental
     };
-    
-    return result;
-  };
-  
   // ============ PASO 1-4: PROCESAR DEVOLUCIÓN ============
   const processQuickReturn = async () => {
-    // PASO 1: Validación de Datos
-    console.log('=== PROCESANDO DEVOLUCIÓN ===');
-    console.log('contractId:', rental?.id);
-    console.log('selectedItems:', toReturnItems?.map(i => i.barcode));
     
     // Verificar items seleccionados
     if (!toReturnItems || toReturnItems.length === 0) {
