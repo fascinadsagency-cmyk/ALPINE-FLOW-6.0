@@ -50,6 +50,36 @@ DEFAULT_TEMPLATES = [
         "active": True,
     },
     {
+        "alias": "plan_purchased",
+        "name": "Gracias por comprar el plan",
+        "subject": "Bienvenido al plan {{plan_name}}, {{shop_name}}!",
+        "body": """<div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+  <div style="text-align: center; margin-bottom: 32px;">
+    <h1 style="color: #1e3a8a; font-size: 28px; margin: 0;">SkiFlow Rental</h1>
+  </div>
+  <h2 style="color: #111; font-size: 22px;">Gracias por tu compra, {{shop_name}}!</h2>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Tu suscripcion al plan <strong>{{plan_name}}</strong> ha sido activada correctamente. A partir de ahora tienes acceso completo a todas las funcionalidades de tu plan.
+  </p>
+  <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 24px; margin: 24px 0;">
+    <p style="color: #14532d; font-size: 18px; font-weight: bold; margin: 0 0 12px 0;">Resumen de tu compra</p>
+    <p style="color: #166534; font-size: 16px; margin: 0;"><strong>Plan contratado:</strong> {{plan_name}}</p>
+    <p style="color: #166534; font-size: 16px; margin: 8px 0 0 0;"><strong>Importe cobrado:</strong> {{amount_paid}}</p>
+    <p style="color: #166534; font-size: 16px; margin: 8px 0 0 0;"><strong>Proxima renovacion:</strong> {{next_billing_date}}</p>
+  </div>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Ya puedes acceder a tu panel de gestion. Si necesitas ayuda para empezar, nuestro equipo esta disponible para ti.
+  </p>
+  <div style="text-align: center; margin: 32px 0;">
+    <a href="{{login_url}}" style="background-color: #1e3a8a; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Ir a mi panel</a>
+  </div>
+  <p style="color: #6b7280; font-size: 14px;">Gracias por confiar en SkiFlow Rental. Cualquier duda, responde a este email y te atendemos en menos de 24 horas.</p>
+  <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
+  <p style="color: #9ca3af; font-size: 12px; text-align: center;">SkiFlow Rental - Software de gestion de alquileres</p>
+</div>""",
+        "active": True,
+    },
+    {
         "alias": "subscription_upgraded",
         "name": "Confirmacion de cambio de plan",
         "subject": "Tu plan ha sido actualizado a {{plan_name}}",
