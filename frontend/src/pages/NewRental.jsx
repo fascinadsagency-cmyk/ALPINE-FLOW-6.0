@@ -3085,14 +3085,14 @@ export default function NewRental() {
                       } else {
                         // SINGLE ITEM: Render normally - TARIFA ESCALONADA
                         const item = group.item;
-                        const qty = item.quantity || 1;
+                        const cartKey = item.cartId || item.id || item.barcode;
                         const days = group.days;
-                        // Precio ya es TOTAL escalonado (look-up), solo multiplicar por cantidad
-                        const totalItemPrice = group.price * qty;
+                        // Precio por línea (sin multiplicar por cantidad - cada línea es independiente)
+                        const totalItemPrice = group.price;
                         
                         return (
                           <div 
-                            key={item.id || item.barcode}
+                            key={cartKey}
                             className={`grid grid-cols-12 gap-2 items-center py-2 px-3 rounded-xl transition-colors animate-fade-in ${
                               item.is_generic ? 'bg-emerald-500/10 hover:bg-emerald-500/20' : 'bg-slate-50 hover:bg-slate-100'
                             }`}
