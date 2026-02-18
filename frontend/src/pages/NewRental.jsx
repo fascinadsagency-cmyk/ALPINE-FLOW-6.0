@@ -440,9 +440,8 @@ export default function NewRental() {
   }, [customer]);
 
   // AUTO-COMBO: Detect packs whenever items change
-  // BUT: Respect manually forced pack selections (forcedPackId)
+  // BUT: Respect manually overridden pack groups (manualOverride flag)
   useEffect(() => {
-    // Check if any item has a forcedPackId - if so, use that instead of auto-detection
     const itemsWithForcedPack = items.filter(i => i.forcedPackId);
     
     if (itemsWithForcedPack.length > 0) {
@@ -470,35 +469,33 @@ export default function NewRental() {
         const itemsWithoutForcedPack = items.filter(i => !i.forcedPackId);
         
         // Only run auto-detection if there are items WITHOUT a forced pack
-        // If all items have forcedPackId, autoDetected must be empty to avoid
-        // duplicating the old detected packs alongside the new forced ones
         let autoDetected = [];
         if (itemsWithoutForcedPack.length > 0) {
           autoDetected = detectPacks(itemsWithoutForcedPack, []);
         }
         
-        // Combine forced packs with auto-detected packs
         const allPacks = [...Object.values(forcedPackGroups), ...autoDetected];
-        
-        console.log('[PackDetection] Using forced packs:', Object.values(forcedPackGroups).map(p => p.pack.name));
         return allPacks;
       });
     } else {
-      // No forced packs - use automatic detection
+      // No forced packs - use automatic detection, but preserve manual overrides
       setDetectedPacks(prev => {
-        const detected = detectPacks(items, prev);
+        // PRESERVE packs manually overridden by the user (pack type change)
+        const manualPacks = prev.filter(dp => dp.manualOverride);
+        const manualBarcodes = new Set(manualPacks.flatMap(dp => dp.items));
         
-        // Only update if packs actually changed
-        if (JSON.stringify(detected) !== JSON.stringify(prev)) {
-          console.log('[PackDetection] Auto-detected packs changed, updating');
-          return detected;
-        } else {
-          console.log('[PackDetection] Packs unchanged, keeping stable');
-          return prev;
+        // Only auto-detect for items NOT already in a manual pack
+        const itemsForAutoDetect = items.filter(i => !manualBarcodes.has(i.barcode));
+        const autoDetected = detectPacks(itemsForAutoDetect, prev.filter(dp => !dp.manualOverride));
+        
+        const allPacks = [...manualPacks, ...autoDetected];
+        
+        if (JSON.stringify(allPacks) !== JSON.stringify(prev)) {
+          return allPacks;
         }
+        return prev;
       });
     }
-    // Silent detection - no toasts or interruptions
   }, [items, packs, numDays]);
 
   // Load Quick Add items from DB
