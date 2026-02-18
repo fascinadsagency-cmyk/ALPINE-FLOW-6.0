@@ -1290,10 +1290,19 @@ export default function NewRental() {
 
   // BORRADO EN CASCADA: Eliminar un pack completo con todos sus componentes
   const removePackComplete = (packItems) => {
-    // Crear set de IDs de todos los items del pack
+    // Build set of IDs/barcodes of all items in the pack
     const packItemIds = new Set(packItems.map(i => i.id || i.barcode));
-    // Filtrar el carrito eliminando todos los items del pack
+    const packBarcodes = new Set(packItems.map(i => i.barcode).filter(Boolean));
+
+    // 1. Remove the items from the cart
     setItems(prevItems => prevItems.filter(item => !packItemIds.has(item.id || item.barcode)));
+
+    // 2. CRITICAL FIX: Remove the pack entry from detectedPacks
+    //    Without this, the pack row stays visible even after its items are gone
+    //    because detectPacks() LOCKS existing packs and keeps them even when empty.
+    setDetectedPacks(prev => prev.filter(dp => 
+      !dp.items.some(barcode => packItemIds.has(barcode) || packBarcodes.has(barcode))
+    ));
   };
 
   // Eliminar un item - Si es parte de pack, elimina todo el pack
