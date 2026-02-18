@@ -147,7 +147,9 @@ async def get_cash_movements(
         query["movement_type"] = movement_type
     
     movements = await db.cash_movements.find(query, {"_id": 0}).sort("created_at", -1).to_list(10000)
-    return [CashMovementResponse(**m) for m in movements]
+    # Filter out malformed documents missing required fields
+    valid = [m for m in movements if m.get("movement_type") and m.get("payment_method") is not None]
+    return [CashMovementResponse(**m) for m in valid]
 
 @router.patch("/cash/movements/{movement_id}")
 async def update_cash_movement(
