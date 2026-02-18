@@ -763,15 +763,15 @@ agent_communication:
 
   - task: "Pack Edit - No Duplicate Creation Bug Fix"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/pages/Tariffs.jsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
-        - working: "NA"
-          agent: "main"
-          comment: "Fixed bug where editing a pack was creating a duplicate instead of updating. Root cause: editingPack state could be reset to null by Dialog's onOpenChange during interaction (e.g. clicking Select inside dialog), causing the button to call createPack() instead of updatePack(). Fix: added useRef (editingPackIdRef) to store pack ID immune to React state resets. updatePack now uses ref as source of truth for pack ID. onOpenChange now receives open param and only resets on actual close. Crear Pack button explicitly resets ref/state. Submit button uses ref for condition. Need to test: 1) Edit pack name → count stays same, 2) Edit pack prices → count stays same, 3) Create new pack → count increases by 1"
+        - working: true
+          agent: "testing"
+          comment: "BUG FIX VERIFIED 100% (3/3): Edit name → pack count 7→7 ✅, Edit price → pack count 7→7 ✅, Create new → pack count 7→8 ✅. Also fixed secondary bug: getCategoryBadge/getCategoryIcon ReferenceError in delete dialog replaced with getItemLabel()."
 
   - task: "Automatic Pack Detection in New Rental"
     implemented: true
