@@ -1207,22 +1207,30 @@ export default function NewRental() {
   }, [showItemSearch, debouncedSearchTerm, itemSearchType]);
 
   const addItemFromSearch = (item) => {
-    // Check if already in current ticket
-    if (items.find(i => i.barcode === item.barcode || i.internal_code === item.internal_code)) {
-      toast.error("Artículo ya añadido");
-      return;
+    const cartId = `cart-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    // For generic items: allow multiple independent rows (different days possible)
+    // For unique items: prevent duplicates
+    if (!item.is_generic) {
+      if (items.find(i => i.barcode === item.barcode || i.internal_code === item.internal_code)) {
+        toast.error("Artículo ya añadido");
+        return;
+      }
+      const otherTicket = findItemInOtherTicket(item.barcode, item.internal_code);
+      if (otherTicket) {
+        toast.error(`Artículo ya está en otro ticket abierto`);
+        return;
+      }
+    } else {
+      // Generic: check stock
+      const alreadyInCart = items.filter(i => i.id === item.id).length;
+      if (item.stock_available <= alreadyInCart) {
+        toast.error(`Stock máximo alcanzado (${item.stock_available} uds)`);
+        return;
+      }
     }
-    // Check if item is in another open ticket
-    const otherTicket = findItemInOtherTicket(item.barcode, item.internal_code);
-    if (otherTicket) {
-      toast.error(`Artículo ya está en otro ticket abierto`);
-      return;
-    }
-    setItems([...items, { ...item, customPrice: null, itemDays: numDays }]);
-    toast.success(`${item.brand} ${item.model} añadido`);
-    // Update search results
+    setItems([...items, { ...item, cartId, customPrice: null, itemDays: numDays }]);
+    toast.success(`${item.brand || item.name} ${item.model || ''} añadido`.trim());
     setSearchResults(searchResults.filter(i => i.barcode !== item.barcode));
-    // Auto-focus barcode for next scan
     refocusBarcodeInput();
   };
 
