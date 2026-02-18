@@ -539,12 +539,14 @@ async def get_returns_control(current_user: CurrentUser = Depends(get_current_us
     """
     today = datetime.now(timezone.utc)
     today_str = today.strftime("%Y-%m-%d")
+    # tomorrow_str to handle end_date stored as "YYYY-MM-DD" OR "YYYY-MM-DDT00:00:00Z"
+    tomorrow_str = (today + timedelta(days=1)).strftime("%Y-%m-%d")
     
     # Get all rentals that should return today and are not yet returned - Multi-tenant: Filter by store
     pending_returns = await db.rentals.find({
         **current_user.get_store_filter(),
-        "end_date": today_str,
-        "status": {"$in": ["active", "pending"]}
+        "end_date": {"$gte": today_str, "$lt": tomorrow_str},
+        "status": {"$in": ["active", "pending", "partial"]}
     }, {"_id": 0}).to_list(10000)
     
     # Get item details for all items in pending returns
