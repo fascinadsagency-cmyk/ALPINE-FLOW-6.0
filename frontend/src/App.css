@@ -106,238 +106,147 @@ input, select, textarea, button, [tabindex], a {
 }
 
 /* ============================================================================
- * ESTILOS GLOBALES @MEDIA PRINT - IMPRESIÓN TÉRMICA 80mm
+ * ESTILOS GLOBALES @MEDIA PRINT - TICKET TÉRMICO (AGNÓSTICO AL HARDWARE)
  * ============================================================================
- * Estos estilos garantizan que la impresora térmica funcione correctamente
- * desde cualquier vista de la aplicación (Ventas, Devoluciones, Inventario, etc.)
+ * Solución global y líquida para impresoras térmicas de cualquier ancho.
+ * El ticket se adapta a 58mm, 80mm o lo que dicte el driver de la impresora.
+ *
+ * USO: añadir la clase `.thermal-ticket` al contenedor principal del ticket
+ * en cualquier vista que tenga botón de imprimir.
  * ============================================================================ */
 
 @media print {
-    /* Reset para impresión */
-    * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-        color-adjust: exact !important;
-    }
-
-    /* ========== REGLA DE ORO - THERMAL PRINTER ========== */
-    /* size: auto permite que la impresora use su tamaño nativo (58mm, 80mm, etc.) */
-    /* margin: 0 elimina márgenes y cabeceras del navegador */
+    /* ── REGLA DE ORO: eliminar márgenes y cabeceras del navegador ────────── */
     @page {
-        size: auto;
-        margin: 0;
+        margin: 0 !important; /* Vital: elimina márgenes del navegador */
+        size: auto;           /* Usa el tamaño nativo de la impresora */
     }
 
-    /* Configuración crítica del body */
-    body {
-        margin: 0px !important;
-        padding: 0px !important;
+    /* ── Ocultar TODA la interfaz de la app por defecto ─────────────────── */
+    body * {
+        visibility: hidden;
     }
 
-    /* Ocultar cabeceras/pies del navegador y elementos no imprimibles */
-    .no-print,
-    .print-hidden,
-    [data-print="hide"],
-    header,
-    footer,
-    nav,
-    aside,
-    .sidebar,
-    .navbar,
-    .navigation,
-    .toast,
-    .toaster,
-    .sonner-toast,
-    .modal-backdrop,
-    button:not(.print-btn),
-    .btn:not(.print-btn),
-    input:not([type="hidden"]),
-    select,
-    textarea,
-    .print-service-container {
-        display: none !important;
-        visibility: hidden !important;
+    /* ── Mostrar SOLO el ticket térmico ──────────────────────────────────── */
+    .thermal-ticket,
+    .thermal-ticket * {
+        visibility: visible;
     }
 
-    /* Forzar visibilidad de elementos de impresión */
-    .print-only,
-    .print-visible,
-    [data-print="show"] {
-        display: block !important;
-        visibility: visible !important;
-    }
-
-    /* Estilos base para el documento impreso */
-    html {
-        background: #ffffff !important;
-        font-size: 12px !important;
+    /* ── Posicionamiento y dimensiones del ticket ─────────────────────────
+       width: 100% se adapta a 58mm, 80mm, o lo que mande el driver.
+       max-width: 80mm actúa como tope de seguridad.                     */
+    .thermal-ticket {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100% !important;
+        max-width: 80mm;
         margin: 0 !important;
-        padding: 0 !important;
-    }
-
-    body {
+        padding: 5px;
+        box-sizing: border-box;
         background: #ffffff !important;
         color: #000000 !important;
         font-family: 'Courier New', 'Consolas', 'Monaco', monospace !important;
         font-size: 12px !important;
         line-height: 1.4 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 0 4px !important;
-    }
-    
-    /* Forzar ancho del contenedor del ticket */
-    .ticket-container {
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 2px 4px !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
     }
 
-    /* Prevenir cortes de página en elementos importantes */
-    .ticket-container,
-    .print-section,
-    .print-row,
-    .print-item,
-    table,
-    tr,
-    td,
-    th,
-    thead,
-    tbody,
-    .section,
-    .block,
-    .item-row,
-    .info-row,
-    .total-row,
-    .result-box,
-    .amount-box {
+    /* ── Prevenir cortes de página en elementos del ticket ───────────────── */
+    .thermal-ticket table,
+    .thermal-ticket tr,
+    .thermal-ticket td,
+    .thermal-ticket th,
+    .thermal-ticket .section,
+    .thermal-ticket .block,
+    .thermal-ticket .item-row,
+    .thermal-ticket .info-row,
+    .thermal-ticket .total-row,
+    .thermal-ticket .result-box,
+    .thermal-ticket .amount-box {
         page-break-inside: avoid !important;
         break-inside: avoid !important;
     }
 
-    /* Forzar colores para impresoras térmicas monocromo */
-    .text-primary,
-    .text-secondary,
-    .text-muted,
-    .text-slate-500,
-    .text-slate-600,
-    .text-gray-500,
-    .text-gray-600 {
+    /* ── Colores forzados a negro puro (monocromo) ───────────────────────── */
+    .thermal-ticket * {
         color: #000000 !important;
     }
 
-    /* Eliminar sombras y efectos visuales */
-    .shadow,
-    .shadow-sm,
-    .shadow-md,
-    .shadow-lg,
-    .shadow-xl,
-    [class*="shadow"] {
+    /* ── Sin sombras ni fondos de color ──────────────────────────────────── */
+    .thermal-ticket [class*="shadow"],
+    .thermal-ticket [class*="bg-"] {
         box-shadow: none !important;
-    }
-
-    /* Bordes para impresión */
-    .border,
-    [class*="border"] {
-        border-color: #000000 !important;
-    }
-
-    /* Fondos transparentes para térmicas */
-    .bg-primary,
-    .bg-secondary,
-    .bg-slate-50,
-    .bg-slate-100,
-    .bg-gray-50,
-    .bg-gray-100,
-    .bg-emerald-50,
-    .bg-emerald-100 {
         background-color: transparent !important;
     }
 
-    /* Links sin decoración de color */
-    a {
-        color: #000000 !important;
-        text-decoration: none !important;
-    }
-
-    /* Tablas para impresión */
-    table {
+    /* ── Tablas ───────────────────────────────────────────────────────────── */
+    .thermal-ticket table {
         width: 100% !important;
         border-collapse: collapse !important;
     }
-
-    th, td {
-        padding: 4px 2px !important;
-        text-align: left !important;
-        border-bottom: 1px dashed #000000 !important;
+    .thermal-ticket th,
+    .thermal-ticket td {
+        padding: 2px 1px !important;
     }
 
-    /* Encabezados de sección */
-    h1, h2, h3, h4, h5, h6 {
-        color: #000000 !important;
-        page-break-after: avoid !important;
+    /* ── Separadores ──────────────────────────────────────────────────────── */
+    .thermal-ticket hr {
+        border: none !important;
+        border-top: 1px dashed #000000 !important;
+        margin: 6px 0 !important;
     }
 
-    /* Imágenes */
-    img {
+    /* ── Imágenes (logos) ─────────────────────────────────────────────────── */
+    .thermal-ticket img {
         max-width: 60mm !important;
         height: auto !important;
     }
 
-    /* Códigos de barras */
-    .barcode-container,
-    .barcode-image {
-        text-align: center !important;
-        margin: 8px auto !important;
-    }
-
-    /* Separadores */
-    hr {
-        border: none !important;
-        border-top: 1px dashed #000000 !important;
-        margin: 8px 0 !important;
-    }
-
-    /* Contenedor principal de ticket */
-    #print-service-container {
-        position: static !important;
-        left: auto !important;
-        top: auto !important;
+    /* ── EXCEPCIÓN: impresión de informes A4 (Reports, etc.) ─────────────── */
+    /* Si se imprime una página que NO tiene .thermal-ticket, mostrar todo   */
+    body:not(:has(.thermal-ticket)) * {
         visibility: visible !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 2px 4px !important;
+    }
+    body:not(:has(.thermal-ticket)) header,
+    body:not(:has(.thermal-ticket)) nav,
+    body:not(:has(.thermal-ticket)) aside,
+    body:not(:has(.thermal-ticket)) .sidebar,
+    body:not(:has(.thermal-ticket)) .no-print,
+    body:not(:has(.thermal-ticket)) .print-hidden,
+    body:not(:has(.thermal-ticket)) [data-print="hide"] {
+        display: none !important;
     }
 }
 
-/* Clase utilitaria para forzar impresión */
-.print-force-show {
-    display: block !important;
-    visibility: visible !important;
-}
+/* ── Utilidades de impresión (fuera de @media print) ───────────────────────── */
 
-/* Clase para elementos solo visibles en impresión */
+/* Elemento visible solo en impresión */
 .print-only {
     display: none;
 }
-
 @media print {
     .print-only {
         display: block !important;
+        visibility: visible !important;
     }
 }
 
-/* Clase para ocultar en impresión */
+/* Elemento oculto en impresión */
 .print-hide {
     display: block;
 }
-
 @media print {
     .print-hide {
         display: none !important;
     }
+}
+
+/* Forzar visibilidad en impresión */
+.print-force-show {
+    display: block !important;
+    visibility: visible !important;
 }
 
