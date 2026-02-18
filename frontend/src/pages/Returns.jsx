@@ -745,11 +745,170 @@ export default function Returns() {
   };
   
   // ============ SETTLEMENT CALCULATION (Liquidación) ============
-  // REGLA: Cada artículo/pack se valida de forma atómica por su propia línea.
-  // Si el ticket está pagado y se devuelve en fecha: balance = 0.
-  // Solo se cobra extra si hay retraso REAL para ese artículo.
+  // REGLA ATÓMICA: Cada artículo usa su propio item_days para determinar
+  // si la devolución es en fecha, anticipada o tardía.
+  // - Pagado + anticipado → reembolso de días no usados
+  // - Pagado + en fecha/tarde → 0 o recargo por días extra
+  // - Pendiente → cobrar saldo proporcional
   const calculateSettlement = () => {
     if (!rental || toReturnItems.length === 0) return null;
+    
+    const now = new Date();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const startDate = new Date(rental.start_date);
+    startDate.setHours(0, 0, 0, 0);
+
+    const msPerDay = 24 * 60 * 60 * 1000;
+    const rentalDays = rental.days || 1;
+    
+    const [graceH, graceM] = graceHour.split(':').map(Number);
+    const isBeforeGrace = (now.getHours() * 60 + now.getMinutes()) < (graceH * 60 + (graceM || 0));
+    
+    const actualPaidAmount = rental.paid_amount || 0;
+    const pendingAmountTotal = rental.pending_amount || 0;
+    const totalAmount = rental.total_amount || 0;
+    const isFullyPaid = pendingAmountTotal === 0 && actualPaidAmount > 0;
+    const isFullyPendingRental = actualPaidAmount === 0 && pendingAmountTotal > 0;
+    
+    const allPendingItems = rental.items.filter(i => !i.returned);
+    const priceOfAllPending = allPendingItems.reduce((s, i) => s + (i.unit_price || 0), 0);
+    const priceOfReturned = toReturnItems.reduce((s, i) => s + (i.unit_price || 0), 0);
+    const priceRatioDisplay = priceOfAllPending > 0 ? priceOfReturned / priceOfAllPending : 1;
+
+    // Calcular balance atómico: artículo a artículo
+    let totalBalance = 0;
+    let reasons = [];
+    let overallDaysUsed = rentalDays;
+    let overallDaysPaid = rentalDays;
+
+    for (const item of toReturnItems) {
+      const itemDaysPaid = item.item_days || rentalDays;
+      const itemUnitPrice = item.unit_price || 0;
+      
+      const itemEndDate = new Date(startDate);
+      itemEndDate.setDate(startDate.getDate() + itemDaysPaid);
+      itemEndDate.setHours(0, 0, 0, 0);
+      
+      let rawOverdue = Math.max(0, Math.ceil((today - itemEndDate) / msPerDay));
+      if (isBeforeGrace && rawOverdue > 0) rawOverdue -= 1;
+      const itemDaysOverdue = Math.max(0, rawOverdue);
+      
+      let itemDaysUsed;
+      if (itemDaysOverdue > 0) {
+        itemDaysUsed = itemDaysPaid + itemDaysOverdue;
+      } else {
+        const daysFromStart = Math.max(1, Math.ceil((today - startDate) / msPerDay) + 1);
+        itemDaysUsed = Math.min(daysFromStart, itemDaysPaid);
+      }
+      
+      if (item === toReturnItems[0]) {
+        overallDaysUsed = itemDaysUsed;
+        overallDaysPaid = itemDaysPaid;
+      }
+      
+      let itemBalance = 0;
+      let itemReason = "";
+      const tag = item.barcode?.slice(-6) || '?';
+
+      if (itemDaysOverdue > 0) {
+        // TARDÍA: cobrar días extra
+        const dailyRate = itemDaysPaid > 0 ? itemUnitPrice / itemDaysPaid : 0;
+        itemBalance = dailyRate * itemDaysOverdue;
+        itemReason = `${tag}: +${itemDaysOverdue}d extra (+€${itemBalance.toFixed(2)})`;
+
+      } else if (itemDaysUsed < itemDaysPaid) {
+        // ANTICIPADA
+        const unusedDays = itemDaysPaid - itemDaysUsed;
+        const dailyRate = itemDaysPaid > 0 ? itemUnitPrice / itemDaysPaid : 0;
+        
+        if (isFullyPaid) {
+          // Reembolsar días no usados
+          itemBalance = -(dailyRate * unusedDays);
+          itemReason = `${tag}: ${unusedDays}d antes de tiempo (-€${(dailyRate * unusedDays).toFixed(2)})`;
+        } else if (pendingAmountTotal > 0) {
+          // Pendiente: cobrar proporción del saldo pendiente
+          const ratio = priceOfAllPending > 0 ? itemUnitPrice / priceOfAllPending : (1 / allPendingItems.length);
+          itemBalance = pendingAmountTotal * ratio;
+          itemReason = `${tag}: saldo pendiente €${itemBalance.toFixed(2)}`;
+        }
+
+      } else {
+        // EN FECHA
+        if (isFullyPaid) {
+          itemBalance = 0;
+          itemReason = `${tag}: en fecha`;
+        } else if (pendingAmountTotal > 0) {
+          const ratio = priceOfAllPending > 0 ? itemUnitPrice / priceOfAllPending : (1 / allPendingItems.length);
+          itemBalance = pendingAmountTotal * ratio;
+          itemReason = `${tag}: saldo pendiente €${itemBalance.toFixed(2)}`;
+        }
+      }
+
+      totalBalance += itemBalance;
+      if (itemReason) reasons.push(itemReason);
+    }
+
+    // Créditos y descuentos
+    const pendingRefund = rental.pending_refund || 0;
+    if (pendingRefund > 0) {
+      const refund = pendingRefund * priceRatioDisplay;
+      totalBalance -= refund;
+      reasons.push(`Crédito previo: -€${refund.toFixed(2)}`);
+    }
+    if (discountCredit > 0) {
+      const disc = discountCredit * priceRatioDisplay;
+      totalBalance -= disc;
+      reasons.push(`Descuento ${discountDays}d: -€${disc.toFixed(2)}`);
+    }
+
+    if (isFullyPendingRental) totalBalance = Math.max(0, totalBalance);
+
+    const balanceReason = reasons.join(' | ') || 'Devolución en fecha';
+    const pricePerDay = totalAmount > 0 ? totalAmount / rentalDays : 0;
+
+    // Depósito
+    const depositToReturn = rental.deposit || 0;
+    let finalBalance = totalBalance;
+    let depositRefund = depositToReturn;
+    let balanceDetails = balanceReason;
+
+    if (depositToReturn > 0) {
+      if (totalBalance > 0 && depositToReturn >= totalBalance) {
+        depositRefund = depositToReturn - totalBalance;
+        finalBalance = -depositRefund;
+        balanceDetails = `${balanceReason}. Deuda €${totalBalance.toFixed(2)} cubierta por depósito`;
+      } else if (totalBalance > 0 && depositToReturn < totalBalance) {
+        finalBalance = totalBalance - depositToReturn;
+        depositRefund = 0;
+        balanceDetails = `${balanceReason}. €${depositToReturn.toFixed(2)} del depósito aplicado`;
+      } else if (totalBalance <= 0) {
+        depositRefund = depositToReturn;
+        finalBalance = totalBalance - depositToReturn;
+        if (depositToReturn > 0) {
+          balanceDetails = balanceReason ? `${balanceReason} + Depósito a devolver` : `Depósito a devolver`;
+        }
+      }
+    }
+
+    return {
+      balance: Math.round(finalBalance * 100) / 100,
+      daysUsed: overallDaysUsed,
+      daysPaid: overallDaysPaid,
+      pricePerDay: Math.round(pricePerDay * 100) / 100,
+      serviceUsed: Math.round(priceOfReturned * 100) / 100,
+      totalPaid: Math.round(actualPaidAmount * priceRatioDisplay * 100) / 100,
+      itemsToReturn: toReturnItems.map(i => i.barcode),
+      balanceReason: balanceDetails,
+      originalPaymentMethod: rental.payment_method || "cash",
+      depositOriginal: depositToReturn,
+      depositRefund: Math.round(depositRefund * 100) / 100,
+      pendingAmount: pendingAmountTotal,
+      pendingRefund,
+      rawBalance: Math.round(totalBalance * 100) / 100,
+      isFullyPendingRental
+    };
+  };
     
     const now = new Date();
     const today = new Date();
