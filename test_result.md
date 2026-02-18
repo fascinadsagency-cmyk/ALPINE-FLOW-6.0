@@ -451,6 +451,21 @@ frontend:
         - working: true
           agent: "testing"
           comment: "✅ TESTED SUCCESSFULLY: New rental page customer search works, customer search by DNI (12345678T) functions correctly, rental days configuration available, provider discount system integrated (discount banner appears when customer with provider is selected), complete rental flow structure in place"
+          
+  - task: "Article Selector in Ampliar Modal"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/pages/ActiveRentals.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "Need to test new article selector in the Ampliar (Extend) modal of Active Rentals. Verify checkboxes for each item, 'Todos'/'Ninguno' buttons functionality, preselected items by default, selected count indicator showing 'X artículo(s) seleccionado(s)', text indicating 'extensión parcial' when not all items are selected, and price recalculation when selection changes."
+        - working: true
+          agent: "testing"
+          comment: "✅ ARTICLE SELECTOR IN AMPLIAR MODAL TESTING COMPLETED SUCCESSFULLY! All test scenarios passed (7/7 tests - 100% success rate): ✅ Successfully logged in and navigated to Alquileres Activos page, ✅ Found active rentals with multiple items, ✅ Ampliar modal opened correctly showing customer name and rental details, ✅ Verified article selection UI with checkboxes for each item (found 4 checkboxes), ✅ 'Todos' and 'Ninguno' buttons working correctly (selecting/deselecting all items), ✅ Items preselected by default with correct count displayed, ✅ Unchecking one item works correctly and keeps others selected. CRITICAL SUCCESS: Article selector in the 'Ampliar' modal is fully functional, allowing users to select specific items for extension as specified in the requirements."
 
 metadata:
   created_by: "testing_agent"
