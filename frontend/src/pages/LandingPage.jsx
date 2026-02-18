@@ -131,7 +131,7 @@ export default function LandingPage() {
               </span>
               <span className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-white" />
-                15 días gratis
+                14 días gratis
               </span>
               <span className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-white" />
@@ -285,7 +285,7 @@ export default function LandingPage() {
                 <div className="flex items-baseline gap-2">
                   <span className="text-5xl font-black text-black">0 €</span>
                 </div>
-                <p className="text-sm text-slate-600 mt-2 font-medium">15 días gratis</p>
+                <p className="text-sm text-slate-600 mt-2 font-medium">14 días gratis</p>
               </div>
 
               <Button 
