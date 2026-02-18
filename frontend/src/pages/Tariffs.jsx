@@ -666,7 +666,7 @@ export default function Tariffs() {
             }}>
               Cancelar
             </Button>
-            <Button onClick={editingPack ? updatePack : createPack}>
+            <Button onClick={() => editingPackIdRef.current ? updatePack() : createPack()}>
               {editingPack ? "Actualizar" : "Crear"} Pack
             </Button>
           </DialogFooter>
