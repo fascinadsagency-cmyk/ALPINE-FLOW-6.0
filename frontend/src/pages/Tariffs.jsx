@@ -686,9 +686,13 @@ export default function Tariffs() {
             <div className="py-4">
               <div className="bg-slate-50 rounded-lg p-4">
                 <p className="font-medium text-slate-900">{deletingPack.name}</p>
-                <Badge className={`${getCategoryBadge(deletingPack.category)} mt-2`}>
-                  {getCategoryIcon(deletingPack.category)} Gama {deletingPack.category}
-                </Badge>
+                {deletingPack.items && deletingPack.items.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {deletingPack.items.map(item => (
+                      <Badge key={item} variant="outline">{getItemLabel(item)}</Badge>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
             <DialogFooter>
