@@ -2,7 +2,6 @@ import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import OfflineIndicator from "@/components/OfflineIndicator";
 import TrialBanner from "@/components/TrialBanner";
 import PaywallOverlay from "@/components/PaywallOverlay";
@@ -16,6 +15,7 @@ import {
   BarChart3,
   Wrench,
   LogOut,
+  Mountain,
   Menu,
   X,
   Wallet,
@@ -24,9 +24,7 @@ import {
   Cog,
   HelpCircle,
   Headphones,
-  UserCircle,
-  ChevronLeft,
-  ChevronRight
+  UserCircle
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -37,17 +35,6 @@ export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  // Sidebar collapse state – persisted in localStorage
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
-    return localStorage.getItem('sidebarCollapsed') === 'true';
-  });
-
-  const toggleSidebar = () => {
-    const next = !sidebarCollapsed;
-    setSidebarCollapsed(next);
-    localStorage.setItem('sidebarCollapsed', next.toString());
-  };
 
   const navItems = [
     { to: "/", icon: LayoutDashboard, label: t('nav.dashboard') },
@@ -83,9 +70,18 @@ export default function Layout() {
 
   // Filter nav items based on role
   const filteredNavItems = navItems.filter(item => {
-    if (item.adminOnly && user?.role === "staff") return false;
-    if (item.adminOnly && user?.role === "employee") return false;
-    if (item.superAdmin && user?.role !== "super_admin") return false;
+    // STAFF cannot see admin-only sections
+    if (item.adminOnly && user?.role === "staff") {
+      return false;
+    }
+    // STAFF cannot see admin-only sections
+    if (item.adminOnly && user?.role === "employee") {
+      return false;
+    }
+    // Super admin sections
+    if (item.superAdmin && user?.role !== "super_admin") {
+      return false;
+    }
     return true;
   });
 
@@ -100,274 +96,167 @@ export default function Layout() {
     { to: "/soporte", icon: Headphones, labelKey: "nav.support", isSupport: true },
   ];
 
-  // ─── NavItem helper ───────────────────────────────────────────────────────
-  // Renders a NavLink wrapped in a Tooltip (only when sidebar is collapsed)
-  const navLinkClass = (isActive) =>
-    cn(
-      "flex items-center rounded-lg transition-all duration-200",
-      sidebarCollapsed ? "justify-center w-full py-2 px-0" : "gap-3 px-4 py-2.5",
-      isActive
-        ? darkMode
-          ? "bg-primary/10 text-primary"
-          : "bg-white/25 text-white backdrop-blur-sm shadow-lg"
-        : darkMode
-          ? "text-slate-300 hover:bg-slate-700 hover:text-white"
-          : "text-white hover:bg-white/15 hover:text-white"
-    );
-
-  const NavItem = ({ to, icon: Icon, label, labelKey, end }) => {
-    const resolvedLabel = labelKey ? t(labelKey) : label;
-    const link = (
-      <NavLink
-        to={to}
-        end={end}
-        tabIndex={-1}
-        className={({ isActive }) => navLinkClass(isActive)}
-      >
-        <Icon
-          className={cn(
-            "h-5 w-5 flex-shrink-0",
-            sidebarCollapsed ? "text-white" : ""
-          )}
-          aria-hidden="true"
-          tabIndex={-1}
-        />
-        {!sidebarCollapsed && (
-          <span className="text-sm font-semibold whitespace-nowrap overflow-hidden transition-all duration-200">
-            {resolvedLabel}
-          </span>
-        )}
-      </NavLink>
-    );
-
-    if (sidebarCollapsed) {
-      return (
-        <Tooltip>
-          <TooltipTrigger asChild>{link}</TooltipTrigger>
-          <TooltipContent side="right" className="ml-1 font-medium">
-            {resolvedLabel}
-          </TooltipContent>
-        </Tooltip>
-      );
-    }
-    return link;
-  };
-
   return (
-    <TooltipProvider delayDuration={100}>
     <div className={`min-h-screen transition-colors duration-300 ${darkMode ? 'bg-slate-900' : 'bg-slate-50'}`}>
-
-      {/* ── Sidebar – Desktop ─────────────────────────────────────────────── */}
-      <aside
-        className={cn(
-          "fixed left-0 top-0 z-40 hidden h-screen border-r transition-all duration-300 lg:block",
-          sidebarCollapsed ? "w-16" : "w-64",
-          darkMode
-            ? "border-slate-700 bg-slate-800"
-            : "border-slate-200 bg-gradient-to-b from-blue-600 to-purple-600 shadow-xl"
-        )}
-      >
+      {/* Sidebar - Desktop */}
+      <aside className={`fixed left-0 top-0 z-40 hidden h-screen w-64 border-r transition-colors duration-300 lg:block ${
+        darkMode 
+          ? 'border-slate-700 bg-slate-800' 
+          : 'border-slate-200 bg-gradient-to-b from-blue-600 to-purple-600 shadow-xl'
+      }`}>
         <div className="flex h-full flex-col">
-
           {/* Logo */}
-          <div className={cn(
-            "flex h-16 items-center border-b transition-all duration-300",
-            sidebarCollapsed ? "justify-center px-2" : "justify-center px-6",
-            darkMode ? "border-slate-700" : "border-white/20"
-          )}>
-            {sidebarCollapsed ? (
-              /* Collapsed: show store logo thumbnail or store icon */
-              <div className="flex items-center justify-center h-9 w-9 rounded-lg bg-white/15 overflow-hidden">
-                {user?.store_logo ? (
-                  <img src={user.store_logo} alt="Tienda" className="h-full w-full object-cover" />
-                ) : (
-                  <Building2 className="h-5 w-5 text-white" />
-                )}
-              </div>
-            ) : (
-              <img src="/logo-white.png" alt="SkiFlow Rental" className="h-8 w-auto object-contain" />
-            )}
+          <div className={`flex h-20 items-center justify-center px-6 ${darkMode ? 'border-b border-slate-700' : 'border-b border-white/20'}`}>
+            <img src="/logo-white.png" alt="SkiFlow Rental" className="h-8 w-auto object-contain" />
           </div>
 
-          {/* Store name row – only when expanded */}
-          {user?.store_name && !sidebarCollapsed ? (
-            <div className={`flex items-center gap-2 px-4 py-2 ${darkMode ? 'border-b border-slate-700' : 'border-b border-white/20 bg-white/5'}`}>
-              <div className="flex items-center justify-center h-8 w-8 rounded-md bg-white/10 overflow-hidden flex-shrink-0">
-                {user?.store_logo ? (
-                  <img src={user.store_logo} alt="Logo Tienda" className="h-full w-full object-cover" />
-                ) : (
-                  <Building2 className="h-4 w-4 text-white/50" />
-                )}
-              </div>
-              <span className={`text-xs font-medium truncate ${darkMode ? 'text-slate-300' : 'text-white/80'}`}>
-                {user.store_name}
-              </span>
+          {/* Store Logo - hide for super_admin (no store assigned) */}
+          {user?.store_name ? (
+          <div className={`flex items-center justify-center gap-2 px-6 py-3 ${darkMode ? 'border-b border-slate-700' : 'border-b border-white/20 bg-white/5'}`}>
+            <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-white/10 overflow-hidden">
+              {user?.store_logo ? (
+                <img src={user.store_logo} alt="Logo Tienda" className="h-full w-full object-cover" />
+              ) : (
+                <Building2 className="h-5 w-5 text-white/50" />
+              )}
             </div>
+            <span className={`text-xs font-medium ${darkMode ? 'text-slate-300' : 'text-white/80'}`}>
+              {user.store_name}
+            </span>
+          </div>
           ) : null}
 
-          {/* Navigation */}
-          <nav
-            className={cn("flex-1 overflow-y-auto", sidebarCollapsed ? "px-2 py-2 space-y-0.5" : "p-3 space-y-0.5")}
-            role="navigation"
-            aria-label="Main navigation"
-          >
+          {/* Navigation - tabindex=-1 to prevent Tab jumping to sidebar during form editing */}
+          <nav className="flex-1 space-y-1 p-4 overflow-y-auto" role="navigation" aria-label="Main navigation">
             {filteredNavItems.map((item) => (
-              <NavItem
+              <NavLink
                 key={item.to}
                 to={item.to}
-                icon={item.icon}
-                label={item.label}
-                labelKey={item.labelKey}
                 end={item.to === "/"}
-              />
+                tabIndex={-1}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold transition-all duration-200",
+                    isActive
+                      ? darkMode 
+                        ? "bg-primary/10 text-primary"
+                        : "bg-white/25 text-white backdrop-blur-sm shadow-lg"
+                      : darkMode 
+                        ? "text-slate-300 hover:bg-slate-700 hover:text-white"
+                        : "text-white/75 hover:bg-white/10 hover:text-white"
+                  )
+                }
+              >
+                <item.icon className="h-5 w-5" aria-hidden="true" tabIndex={-1} />
+                {item.labelKey ? t(item.labelKey) : item.label}
+              </NavLink>
             ))}
 
             {/* Account Section */}
             {accountItems.length > 0 && (
-              <div className={cn("mt-2 pt-2 border-t", darkMode ? "border-slate-700" : "border-white/20")}>
+              <div className={`pt-4 mt-4 border-t ${darkMode ? 'border-slate-700' : 'border-white/20'}`}>
                 {accountItems.map((item) => (
-                  <NavItem
+                  <NavLink
                     key={item.to}
                     to={item.to}
-                    icon={item.icon}
-                    label={item.label}
-                    labelKey={item.labelKey}
-                  />
+                    tabIndex={-1}
+                    className={({ isActive }) =>
+                      cn(
+                        "flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold transition-all duration-200",
+                        isActive
+                          ? darkMode 
+                            ? "bg-purple-600/10 text-purple-600"
+                            : "bg-white/25 text-white backdrop-blur-sm shadow-lg"
+                          : darkMode 
+                            ? "text-slate-300 hover:bg-slate-700 hover:text-white"
+                            : "text-white/75 hover:bg-white/10 hover:text-white"
+                      )
+                    }
+                  >
+                    <item.icon className="h-5 w-5" aria-hidden="true" tabIndex={-1} />
+                    {item.labelKey ? t(item.labelKey) : item.label}
+                  </NavLink>
                 ))}
               </div>
             )}
 
             {/* Support Section */}
-            <div className={cn("mt-2 pt-2 border-t", darkMode ? "border-slate-700" : "border-white/20")}>
+            <div className={`pt-4 mt-4 border-t ${darkMode ? 'border-slate-700' : 'border-white/20'}`}>
               {supportItems.map((item) => (
-                <NavItem
+                <NavLink
                   key={item.to}
                   to={item.to}
-                  icon={item.icon}
-                  label={item.label}
-                  labelKey={item.labelKey}
-                />
+                  tabIndex={-1}
+                  className={({ isActive }) =>
+                    cn(
+                      "flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold transition-all duration-200",
+                      isActive
+                        ? darkMode 
+                          ? "bg-blue-600/10 text-blue-600"
+                          : "bg-white/25 text-white backdrop-blur-sm shadow-lg"
+                        : darkMode 
+                          ? "text-slate-300 hover:bg-slate-700 hover:text-white"
+                          : "text-white/75 hover:bg-white/10 hover:text-white"
+                    )
+                  }
+                >
+                  <item.icon className="h-5 w-5" aria-hidden="true" tabIndex={-1} />
+                  {item.labelKey ? t(item.labelKey) : item.label}
+                </NavLink>
               ))}
             </div>
           </nav>
 
-          {/* Toggle Button */}
-          <div className={cn("border-t py-2", darkMode ? "border-slate-700" : "border-white/20")}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  onClick={toggleSidebar}
-                  className={cn(
-                    "flex w-full items-center justify-center py-2 transition-colors duration-200 rounded-lg mx-auto",
-                    sidebarCollapsed ? "w-10 h-10" : "px-4 gap-2",
-                    darkMode
-                      ? "text-slate-400 hover:bg-slate-700 hover:text-white"
-                      : "text-white/60 hover:bg-white/10 hover:text-white"
-                  )}
-                  aria-label={sidebarCollapsed ? "Expandir menú" : "Contraer menú"}
-                >
-                  {sidebarCollapsed ? (
-                    <ChevronRight className="h-4 w-4" />
-                  ) : (
-                    <>
-                      <ChevronLeft className="h-4 w-4" />
-                      <span className="text-xs font-medium">Contraer menú</span>
-                    </>
-                  )}
-                </button>
-              </TooltipTrigger>
-              {sidebarCollapsed && (
-                <TooltipContent side="right" className="ml-1 font-medium">
-                  Expandir menú
-                </TooltipContent>
-              )}
-            </Tooltip>
-          </div>
-
-          {/* User Section */}
-          <div className={cn("border-t p-4", darkMode ? "border-slate-700" : "border-white/20")}>
-            {sidebarCollapsed ? (
-              /* Collapsed: only avatar + logout stacked */
-              <div className="flex flex-col items-center gap-2">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button onClick={() => navigate("/mi-cuenta")} className="group">
-                      <div className="relative">
-                        <div className="h-8 w-8 rounded-full overflow-hidden bg-white/10 flex items-center justify-center ring-2 ring-white/20 group-hover:ring-white/40 transition-all">
-                          {user?.photo_url ? (
-                            <img src={user.photo_url} alt={user?.username} className="h-full w-full object-cover" />
-                          ) : (
-                            <UserCircle className="h-5 w-5 text-white/70" />
-                          )}
-                        </div>
-                        <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 bg-emerald-500 border-2 border-white rounded-full"></div>
-                      </div>
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="ml-1">
-                    {user?.username}
-                  </TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={logout}
-                      className={cn(
-                        "h-8 w-8",
-                        darkMode ? "text-slate-400 hover:text-white hover:bg-slate-700" : "text-white/75 hover:text-white hover:bg-white/10"
-                      )}
-                      aria-label="Cerrar sesión"
-                    >
-                      <LogOut className="h-4 w-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="ml-1">Cerrar sesión</TooltipContent>
-                </Tooltip>
-              </div>
-            ) : (
-              /* Expanded: full user row */
-              <div className="flex items-center gap-3">
-                <button onClick={() => navigate("/mi-cuenta")} className="flex-shrink-0 group">
-                  <div className="relative">
-                    <div className="h-10 w-10 rounded-full overflow-hidden bg-white/10 flex items-center justify-center ring-2 ring-white/20 group-hover:ring-white/40 transition-all">
-                      {user?.photo_url ? (
-                        <img src={user.photo_url} alt={user?.username} className="h-full w-full object-cover" />
-                      ) : (
-                        <UserCircle className="h-6 w-6 text-white/70" />
-                      )}
-                    </div>
-                    <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 bg-emerald-500 border-2 border-white rounded-full"></div>
+          {/* User */}
+          <div className={`border-t p-4 ${darkMode ? 'border-slate-700' : 'border-white/20'}`}>
+            <div className="flex items-center gap-3">
+              {/* Avatar clickeable */}
+              <button 
+                onClick={() => navigate("/mi-cuenta")}
+                className="flex-shrink-0 group"
+              >
+                <div className="relative">
+                  <div className="h-10 w-10 rounded-full overflow-hidden bg-white/10 flex items-center justify-center ring-2 ring-white/20 group-hover:ring-white/40 transition-all">
+                    {user?.photo_url ? (
+                      <img src={user.photo_url} alt={user?.username} className="h-full w-full object-cover" />
+                    ) : (
+                      <UserCircle className="h-6 w-6 text-white/70" />
+                    )}
                   </div>
-                </button>
-                <div className="flex-1 min-w-0">
-                  <button onClick={() => navigate("/mi-cuenta")} className="text-left w-full group">
-                    <p className="text-sm font-semibold truncate text-white group-hover:text-white/80 transition-colors">
-                      {user?.username}
-                    </p>
-                    <p className={`text-xs capitalize truncate ${darkMode ? 'text-slate-400' : 'text-white/60'}`}>
-                      {user?.role === 'super_admin' ? 'Super Admin' : user?.role === 'admin' ? 'Admin' : user?.role === 'staff' ? 'Staff' : user?.role}
-                    </p>
-                  </button>
+                  <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 bg-emerald-500 border-2 border-white rounded-full"></div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={logout}
-                  className={darkMode ? 'text-slate-400 hover:text-white hover:bg-slate-700' : 'text-white/75 hover:text-white hover:bg-white/10'}
-                  data-testid="logout-btn"
-                  title="Cerrar sesión"
+              </button>
+              
+              <div className="flex-1 min-w-0">
+                <button 
+                  onClick={() => navigate("/mi-cuenta")}
+                  className="text-left w-full group"
                 >
-                  <LogOut className="h-4 w-4" />
-                </Button>
+                  <p className={`text-sm font-semibold truncate ${darkMode ? 'text-white' : 'text-white'} group-hover:text-white/80 transition-colors`}>
+                    {user?.username}
+                  </p>
+                  <p className={`text-xs capitalize truncate ${darkMode ? 'text-slate-400' : 'text-white/60'}`}>
+                    {user?.role === 'super_admin' ? 'Super Admin' : user?.role === 'admin' ? 'Admin' : user?.role === 'staff' ? 'Staff' : user?.role}
+                  </p>
+                </button>
               </div>
-            )}
+              
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={logout}
+                className={darkMode ? 'text-slate-400 hover:text-white hover:bg-slate-700' : 'text-white/75 hover:text-white hover:bg-white/10'}
+                data-testid="logout-btn"
+                title="Cerrar sesión"
+              >
+                <LogOut className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </div>
       </aside>
 
-      {/* ── Mobile Header ─────────────────────────────────────────────────── */}
+      {/* Mobile Header */}
       <header className={`fixed left-0 right-0 top-0 z-50 flex h-14 items-center justify-between border-b px-4 lg:hidden transition-colors duration-300 ${
         darkMode 
           ? 'border-slate-700 bg-slate-800' 
@@ -389,7 +278,7 @@ export default function Layout() {
         </div>
       </header>
 
-      {/* ── Mobile Menu ───────────────────────────────────────────────────── */}
+      {/* Mobile Menu */}
       {mobileMenuOpen && (
         <div className={`fixed inset-0 z-40 pt-14 lg:hidden transition-colors duration-300 ${
           darkMode ? 'bg-slate-800' : 'bg-white'
@@ -483,8 +372,8 @@ export default function Layout() {
         </div>
       )}
 
-      {/* ── Main Content ──────────────────────────────────────────────────── */}
-      <main className={cn("transition-all duration-300", sidebarCollapsed ? "lg:pl-16" : "lg:pl-64")}>
+      {/* Main Content */}
+      <main className="lg:pl-64">
         {/* Impersonation Banner */}
         {isImpersonating && (
           <div className="bg-amber-500 text-white px-4 py-2 flex items-center justify-between text-sm font-medium" data-testid="impersonation-banner">
@@ -528,6 +417,5 @@ export default function Layout() {
         </PaywallOverlay>
       </main>
     </div>
-    </TooltipProvider>
   );
 }
