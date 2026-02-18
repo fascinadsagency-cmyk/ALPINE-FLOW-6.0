@@ -176,6 +176,7 @@ class RentalItemInput(BaseModel):
     is_generic: Optional[bool] = False  # Flag for generic items
     quantity: Optional[int] = 1  # Quantity for generic items
     unit_price: Optional[float] = 0  # Unit price for this item
+    item_days: Optional[int] = None  # Individual days for this item (may differ from rental.days)
 
 class RentalCreate(BaseModel):
     customer_id: str
