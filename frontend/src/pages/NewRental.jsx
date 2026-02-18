@@ -1763,8 +1763,7 @@ export default function NewRental() {
   };
 
   // Actualizar precio personalizado de un item individual
-  const updateItemPrice = (itemId, newPrice) => {
-    // Validate: only non-negative numbers allowed
+  const updateItemPrice = (cartKey, newPrice) => {
     const price = parseFloat(newPrice);
     if (isNaN(price) || price < 0) {
       toast.error("El precio debe ser un número positivo o cero");
@@ -1772,7 +1771,7 @@ export default function NewRental() {
       return;
     }
     setItems(items.map(item => {
-      if ((item.id || item.barcode) === itemId) {
+      if (getCartKey(item) === cartKey) {
         return { ...item, customPrice: price };
       }
       return item;
