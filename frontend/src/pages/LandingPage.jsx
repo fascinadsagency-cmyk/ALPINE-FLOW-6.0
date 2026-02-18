@@ -609,18 +609,25 @@ export default function LandingPage() {
             <div>
               <h3 className="font-bold mb-4 text-black">Legal</h3>
               <ul className="space-y-3 text-slate-600">
-                <li><a href="#" className="hover:text-black transition-colors">Privacidad</a></li>
-                <li><a href="#" className="hover:text-black transition-colors">Términos</a></li>
-                <li><a href="#" className="hover:text-black transition-colors">Contacto</a></li>
+                <li><a href="/politica-privacidad" className="hover:text-black transition-colors">Política de Privacidad</a></li>
+                <li><a href="/politica-cookies" className="hover:text-black transition-colors">Política de Cookies</a></li>
+                <li><a href="mailto:hola@skiflowrental.com" className="hover:text-black transition-colors">Contacto</a></li>
               </ul>
             </div>
           </div>
 
-          <div className="border-t border-slate-200 pt-8 text-center text-slate-500 text-sm">
-            <p>&copy; 2026 SkiFlow Rental. Todos los derechos reservados.</p>
+          <div className="border-t border-slate-200 pt-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-sm">
+            <p>&copy; 2026 SkiFlow Rental · FASCINADS SOLUCIONES SL · B70880182. Todos los derechos reservados.</p>
+            <div className="flex gap-4">
+              <a href="/politica-privacidad" className="hover:text-slate-700 transition-colors">Privacidad</a>
+              <a href="/politica-cookies" className="hover:text-slate-700 transition-colors">Cookies</a>
+            </div>
           </div>
         </div>
       </footer>
+
+      {/* Cookie Consent Banner */}
+      <CookieBanner />
     </div>
   );
 }
