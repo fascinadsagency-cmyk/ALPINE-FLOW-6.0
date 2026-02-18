@@ -286,6 +286,7 @@ export default function Tariffs() {
   };
 
   const openEditPack = (pack) => {
+    editingPackIdRef.current = pack.id; // Guardar ID en ref inmediatamente
     setEditingPack(pack);
     setNewPack({
       name: pack.name,
