@@ -96,6 +96,7 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
                 "quantity": quantity,
                 "unit_price": item_input.unit_price or item.get("rental_price", 0),
                 "item_days": item_input.item_days or None,
+                "pack_instance_id": item_input.pack_instance_id or None,
                 "person_name": item_input.person_name or "",
                 "returned": False
             })
@@ -117,6 +118,7 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
                 "quantity": 1,
                 "unit_price": item_input.unit_price or 0,
                 "item_days": item_input.item_days or None,
+                "pack_instance_id": item_input.pack_instance_id or None,
                 "person_name": item_input.person_name or "",
                 "returned": False
             })
