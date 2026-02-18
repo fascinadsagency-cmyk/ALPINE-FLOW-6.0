@@ -1196,6 +1196,7 @@ export default function StoreManagement() {
                           <TableHead>Destinatario</TableHead>
                           <TableHead>Asunto</TableHead>
                           <TableHead>Estado</TableHead>
+                          <TableHead>Acción</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -1209,6 +1210,22 @@ export default function StoreManagement() {
                               {log.status === "sent"
                                 ? <Badge className="bg-emerald-100 text-emerald-700">Enviado</Badge>
                                 : <Badge variant="destructive">Error</Badge>}
+                            </TableCell>
+                            <TableCell>
+                              {log.log_id ? (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={resendingLogId === log.log_id}
+                                  onClick={() => handleResendEmail(log)}
+                                  className="text-xs gap-1"
+                                >
+                                  <Send className="h-3 w-3" />
+                                  {resendingLogId === log.log_id ? "Enviando..." : "Reenviar"}
+                                </Button>
+                              ) : (
+                                <span className="text-xs text-slate-400">—</span>
+                              )}
                             </TableCell>
                           </TableRow>
                         ))}
