@@ -482,14 +482,17 @@ async def delete_store(store_id: int, current_user: CurrentUser = Depends(requir
     
     Use with caution!
     """
-    # Prevent deleting store 1 (main store)
-    if store_id == 1:
-        raise HTTPException(status_code=400, detail="Cannot delete the main store (Store 1)")
-    
     # Check if store exists
     store = await db.stores.find_one({"store_id": store_id})
     if not store:
         raise HTTPException(status_code=404, detail="Store not found")
+    
+    # Protect system/master tenant — cannot be deleted under any circumstance
+    if store.get("is_system_store"):
+        raise HTTPException(
+            status_code=403,
+            detail="Esta es la tienda espejo del sistema y no puede ser eliminada."
+        )
     
     # Delete all users associated with this store
     users_result = await db.users.delete_many({"store_id": store_id})
