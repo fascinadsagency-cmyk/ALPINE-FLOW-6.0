@@ -1,46 +1,48 @@
-<analysis>**original_problem_statement:**
-El usuario ha solicitado una serie de correcciones y nuevas funcionalidades para su aplicación SaaS de gestión de alquileres. Las solicitudes principales a lo largo de esta sesión fueron:
-1.  **Restaurar Tienda Crítica:** La prioridad inicial fue restaurar la tienda EL ENEBRO, que fue borrada accidentalmente en una sesión anterior.
-2.  **Bug de Actualización de Logo:** El logo de la empresa no se actualizaba en la barra lateral después de subirlo en la configuración.
-3.  **Bug en el Dashboard de Devoluciones:** El panel de control no mostraba correctamente el número de artículos que debían devolverse en el día actual.
-4.  **Crash en la Pestaña CAJA:** La página de la caja (CAJA) se bloqueaba al cargar debido a un error de datos.
-5.  **Revisión para Despliegue:** El agente de despliegue encontró errores que bloqueaban el proceso, relacionados con los archivos  y .
-6.  **Actualizaciones en Landing Page:**
-    *   Cambiar el texto de 15 días gratis a 14 días gratis.
-    *   Instalar un código de seguimiento de Google Analytics.
-    *   Implementar un banner de consentimiento de cookies y páginas legales (Política de Privacidad, Política de Cookies) con el texto proporcionado por el usuario.
-    *   Eliminar la redirección de la URL raíz () a .
-7.  **Bugs en la Gestión de Packs:**
-    *   Al eliminar un pack en un nuevo alquiler, solo se eliminaban los artículos internos, pero no el pack en sí.
-    *   **CRÍTICO:** Al editar el nombre o el precio de un pack, el sistema crea un duplicado en lugar de actualizar el original.
+<analysis>Here is a detailed handover summary for the next agent.
+
+**original_problem_statement:**
+A lo largo de la sesión, el usuario ha solicitado la corrección de múltiples bugs críticos y la implementación de nuevas funcionalidades para mejorar la flexibilidad de su aplicación de gestión de alquileres. Las principales solicitudes fueron:
+
+1.  **Bug de Duplicación de Packs (Edición):** Al editar un pack en la sección de administración, se creaba un duplicado en lugar de actualizar el existente.
+2.  **Bug de Duplicación de Packs (Nuevo Alquiler):** Al cambiar el tipo de pack de una línea de artículo en la cesta de un nuevo alquiler, se duplicaba la línea en lugar de modificarla.
+3.  **Desagrupar Artículos en Cesta:** Solicita que cada artículo añadido a la cesta de un nuevo alquiler ocupe su propia línea, incluso si son idénticos, para poder asignarles fechas de devolución diferentes.
+4.  **Bug de Cálculo en Devoluciones Parciales:** Al devolver una parte de un alquiler pagado, el sistema solicitaba incorrectamente un pago adicional.
+5.  **Bug de Reembolsos en Devoluciones Anticipadas:** El sistema no calculaba ni sugería reembolsos cuando un cliente devolvía artículos antes de la fecha pactada.
+6.  **Bug de Transacciones Duplicadas en Caja:** Los pagos por ampliaciones de alquiler aparecían duplicados en el libro de caja, inflando los totales.
+7.  **Feature: Modificación Selectiva de Alquileres Activos:** Solicita que las acciones Ampliar, Sustituir y Cambiar en un alquiler activo no se apliquen a todo el ticket, sino que permitan al usuario seleccionar artículos o packs específicos a los que aplicar la acción mediante una lista con checkboxes.
 
 **PRODUCT REQUIREMENTS:**
-1.  **Recuperación de Datos:** Restaurar completamente la funcionalidad de la tienda EL ENEBRO.
-2.  **Integridad de la Interfaz:** La interfaz de usuario debe reflejar consistentemente el estado actual de los datos (logo, contadores del dashboard).
-3.  **Estabilidad de la Aplicación:** La aplicación no debe fallar en secciones clave como la Caja.
-4.  **Cumplimiento Legal (RGPD):** La landing page debe cumplir con la normativa de cookies y privacidad.
-5.  **Funcionalidad de Administración:** La gestión de packs (crear, editar, eliminar) debe funcionar de manera intuitiva y sin duplicar datos.
+1.  **Integridad de Datos:** Eliminar todos los bugs que causan duplicación de datos (packs, transacciones).
+2.  **Flexibilidad Operativa:** Permitir la gestión individual de artículos dentro de un mismo alquiler (fechas, precios, ampliaciones).
+3.  **Precisión Financiera:** Asegurar que los cálculos de devoluciones, reembolsos y ampliaciones sean exactos y se reflejen correctamente en la caja.
+4.  **Usabilidad Mejorada:** Implementar una interfaz de checklist para que la modificación de alquileres activos sea granular e intuitiva.
 
 **User's preferred language**: Spanish
 
 **what currently exists?**
-La aplicación es un SaaS de gestión de alquileres con backend en FastAPI y frontend en React. La mayoría de las solicitudes del usuario en esta sesión han sido completadas: la tienda EL ENEBRO fue restaurada, se corrigieron los bugs del logo, el dashboard y la página de la caja. También se implementaron todas las mejoras en la landing page (texto, Google Analytics, RGPD y enrutamiento). El bug de eliminación de packs también fue solucionado. Actualmente, la aplicación es funcional, pero con un bug crítico en la funcionalidad de edición de packs.
+La aplicación es un SaaS de gestión de alquileres con backend en FastAPI y frontend en React. Durante esta sesión, se han corregido con éxito una serie de bugs críticos que afectaban la integridad de los datos y la lógica financiera: duplicación de packs al editar y en nuevos alquileres, cálculos erróneos en devoluciones, y duplicación de movimientos de caja. También se implementó la funcionalidad para que cada artículo en la cesta de un nuevo alquiler sea una línea independiente.
+
+La aplicación es ahora mucho más estable, pero la última funcionalidad solicitada —la modificación selectiva de artículos en alquileres activos— se encuentra a medio implementar y no funciona.
 
 **Last working item**:
-- **Last item agent was working:** Diagnosticar por qué al editar un pack se crea un duplicado. El agente investigó tanto el frontend como el backend. Confirmó mediante una prueba  que el endpoint del backend () funciona correctamente y actualiza el pack sin crear un duplicado. La conclusión es que el error reside en el frontend, específicamente en cómo se gestiona el estado de React después de una edición exitosa en .
+- **Last item agent was working:** Implementando la funcionalidad de Ampliación Selectiva en alquileres activos. El objetivo era mostrar un modal con una lista de los artículos del alquiler, permitiendo al usuario seleccionar con checkboxes cuáles ampliar. La implementación actual está rota.
+    - El usuario reportó dos errores críticos:
+        1. Al marcar el checkbox de un artículo, todos los artículos de la lista se seleccionan automáticamente.
+        2. La lógica agrupa incorrectamente todos los artículos como si fueran un solo pack, en lugar de respetar los packs reales y los artículos individuales. El agente identificó que esto se debía a una lógica de agrupación errónea basada en el precio del artículo en lugar de un identificador de pack único.
 - **Status:** IN PROGRESS
 - **Agent Testing Done:** N
-- **Which testing method agent to use?** Frontend testing agent. El próximo agente debe aplicar la corrección en el frontend y luego usar el agente de pruebas de frontend para verificar que la edición de un pack lo actualiza correctamente en la UI sin crear duplicados.
-- **User Testing Done:** N
+- **Which testing method agent to use?** Frontend testing agent. El próximo agente debe corregir la lógica de agrupación y selección en  y luego verificar el flujo completo de ampliación selectiva.
+- **User Testing Done:** Y (Confirmó que la funcionalidad está rota).
 
 **All Pending/In progress Issue list**:
-- **Issue 1: La edición de un pack crea un duplicado en lugar de actualizarlo (P0)**
-    - **Attempted fixes:** El agente confirmó que el endpoint del backend  funciona correctamente. El problema ha sido aislado al código del frontend. La investigación se centró en la función  y la actualización del estado  en .
+- **Issue 1: La funcionalidad de Ampliación Selectiva está rota (P0)**
+    - **Attempted fixes:** El agente anterior añadió un modal con una checklist en . Identificó que la agrupación de items era incorrecta (basada en precio) y que necesitaba un  para agrupar correctamente los componentes de un pack. Empezó a añadir este campo en el backend (, ) y en el payload del frontend (), pero la implementación de la lógica de agrupación y selección en  sigue siendo incorrecta o está incompleta.
     - **Next debug checklist:**
-        1.  Revisar la lógica de actualización del estado  dentro de la función  en .
-        2.  El problema probablemente ocurre después de la llamada exitosa a la API. La lógica que actualiza el estado local () podría estar manejando incorrectamente el objeto de respuesta, haciendo que se añada como un nuevo elemento en lugar de reemplazar el existente.
-        3.  Asegurarse de que el  se mantenga consistente durante todo el flujo de edición y que la respuesta de la API se utilice para reemplazar el objeto antiguo en el array .
-    - **Why fix this issue and what will be achieved with the fix?** Es un bug crítico que corrompe la base de datos con registros duplicados y frustra al usuario. Solucionarlo es esencial para la integridad de los datos y la usabilidad de la función de gestión de packs.
+        1.  **Validar y Completar Backend:** Asegurarse de que el campo  esté en el modelo  () y que el endpoint  () lo guarde correctamente en la base de datos.
+        2.  **Validar y Completar Frontend (Payload):** Confirmar que  genera un ID único () para cada pack añadido a la cesta y lo envía en el payload al crear un alquiler. Este ID debe ser el mismo para todos los componentes del *mismo* pack en la cesta.
+        3.  **Refactorizar Lógica de Agrupación:** En , reescribir la función que agrupa los artículos para el modal de ampliación. Debe usar  para agrupar los componentes de un pack. Los artículos sin este ID o con IDs diferentes deben tratarse como seleccionables individualmente.
+        4.  **Corregir Lógica de Selección:** Depurar el manejador de los checkboxes para que la selección de un item (o un pack) no seleccione todos los demás. El estado de la selección debe gestionarse a nivel de cada artículo/grupo.
+    - **Why fix this issue and what will be achieved with the fix?** Es una funcionalidad clave solicitada por el usuario para añadir flexibilidad a la operativa diaria. La implementación actual es inutilizable.
     - **Status:** IN PROGRESS
     - **Is recurring issue?** N
     - **Should Test frontend/backend/both after fix?** Frontend.
@@ -51,84 +53,81 @@ None.
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks:**
-    - **Reimplementar Sidebar Colapsable (P1):** La implementación anterior fue rechazada por el usuario. Se debe reintentar la tarea prestando especial atención al diseño y la experiencia de usuario (UX).
+    - **Aplicar Lógica Selectiva a Sustitución y Cambio (P1):** Una vez que la ampliación selectiva funcione, replicar la misma lógica de checklist para los modales de Sustituir y Cambiar en alquileres activos.
+    - **Reimplementar Sidebar Colapsable (P1):** Tarea pendiente de una sesión anterior.
 - **Future Tasks:**
-    - **Pop-up de Intento de Salida (P2):** Diseñar e implementar un pop-up para retener a los usuarios que intentan abandonar el sitio.
+    - **Pop-up de Intento de Salida (P2):** Implementar un pop-up para retener a los usuarios que intentan abandonar el sitio.
 
 **Completed work in this session**
-- **Restauración de Tienda EL ENEBRO:** Se recuperó la tienda borrada y sus datos asociados.
-- **Fix: Actualización de Logo en Sidebar:** Corregido el bug que impedía que el logo se actualizara en tiempo real (, ).
-- **Fix: Dashboard de Devoluciones:** Solucionado el bug de conteo de devoluciones del día ().
-- **Fix: Crash en Pestaña CAJA:** Resuelto el error que impedía cargar la página de caja, eliminando datos corruptos y añadiendo código defensivo ().
-- **Fix: Blockers de Despliegue:** Corregido el archivo  y un  malformado para permitir el despliegue.
-- **Feature: Actualizaciones en Landing Page:**
-    - Se cambió el texto a 14 días gratis.
-    - Se instaló Google Analytics ().
-    - Se implementó un banner de cookies funcional y páginas legales (, ) con el texto del usuario.
-    - Se corrigió el enrutamiento de la URL raíz ().
-- **Fix: Eliminación de Packs en Nuevo Alquiler:** Solucionado el bug que impedía borrar un pack completo ().
+- **Fix: Duplicación de Packs al Editar ():** Se corrigió una condición de carrera en el estado de React usando  para diferenciar correctamente entre crear y actualizar.
+- **Fix: Duplicación de Líneas al Cambiar Tipo de Pack ():** Se resolvió un bug complejo en el que cambiar el tipo de pack en la cesta duplicaba la línea. La solución fue actualizar el estado de los packs directamente en lugar de depender de un  problemático.
+- **Feature: Desagrupar Artículos en la Cesta ():** Se modificó la lógica para asignar un  único a cada artículo, permitiendo que productos idénticos existan en filas separadas para su edición individual.
+- **Fix: Cálculo de Saldo en Devoluciones Parciales ( y ):** Se ajustó la lógica para que el cálculo de saldo se base en el precio unitario () de cada artículo devuelto, evitando cobros incorrectos.
+- **Fix: Habilitar Reembolsos por Devolución Anticipada (, , ):** Se implementó el cálculo de reembolsos añadiendo el campo  a cada artículo en el alquiler para saber su duración contratada individual.
+- **Fix: Duplicación de Movimientos de Caja (, ):** Se corrigió un bug que duplicaba los pagos de ampliaciones. La solución fue actualizar el  en el backend y añadir una  para hacer la transacción idempotente.
 
 **Earlier issues found/mentioned but not fixed**
 None.
 
 **Known issue recurrence from previous fork**
-None.
+El usuario ha expresado frustración por bugs que parecen reaparecer (problemas que ya habíamos concluido antes y vuelven a ocurrir). Esto se debe a la alta complejidad y fragilidad de la gestión del estado en componentes grandes de React como  y , donde problemas similares (duplicaciones) surgen en diferentes contextos.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **React State & Context:** Varios bugs fueron resueltos mediante la correcta manipulación del estado local () y el contexto (, ). El bug actual también está relacionado con esto.
-- **Defensive Backend Programming:** Se añadió el uso de  con valores por defecto en las rutas de FastAPI para prevenir crashes causados por documentos malformados en MongoDB.
-- **MongoDB Queries:** Se corrigió una consulta de fecha incorrecta, reemplazando una comparación de strings por un rango de fechas con  y .
+- **React State & Instance Management:** La causa raíz de la mayoría de los bugs. La solución para el problema actual depende de crear un  en el momento de la venta para diferenciar los packs en la cesta, en lugar de confiar en la definición del pack.
+- **Atomic Backend Logic:** Se ha evolucionado hacia el almacenamiento de propiedades clave (, ) a nivel de cada artículo individual dentro de un alquiler, lo que permite cálculos financieros mucho más precisos y flexibles.
+- **Idempotency:** Se introdujo una  en los movimientos de caja para prevenir la creación de registros duplicados debido a problemas en el cliente (ej. doble clic).
 
 **key DB schema**
-- **packs:** . El  es clave para resolver el bug actual de edición.
+- **rentals.items:** 
+- **cash_movements:** 
 
 **changes in tech stack**
 None.
 
 **All files of reference**
 - **Para el problema actual:**
-    -  (foco principal para la corrección).
-- **Para contexto (recientemente modificados):**
-    - 
-    - 
-    - 
-    - 
-    - 
-    - 
+    -  (foco principal del bug).
+    -  (donde se debe generar el ).
+    -  (donde se debe guardar el ).
+    -  (donde se debe definir el ).
 
 **Areas that need refactoring**:
-- La deuda técnica mencionada en resúmenes anteriores (componentes de frontend grandes como  y , y rutas de backend monolíticas como ) sigue presente y podría ser abordada en el futuro.
+- **Deuda Técnica Alta:** Los componentes de React como  y  son monolíticos, con una gestión de estado extremadamente compleja y propensa a errores. Una refactorización para extraer lógica a custom hooks más pequeños o el uso de una librería de gestión de estado (ej. Zustand) reduciría la recurrencia de bugs.
 
 **key api endpoints**
-- : Confirmado que funciona correctamente. El problema está en cómo el frontend maneja la respuesta de este endpoint.
+- : Debe ser verificado para asegurar que el  se recibe y almacena.
+- : El endpoint objetivo de la nueva funcionalidad. Su payload deberá ser modificado para aceptar una lista de  seleccionados en lugar de aplicar la acción a todos.
 
 **Critical Info for New Agent**
-- **PRIORIDAD MÁXIMA:** La tarea más urgente es solucionar el bug que duplica los packs al editarlos. La investigación ha concluido que el problema está en el frontend, por lo que no es necesario volver a revisar el backend.
-- **ENFOQUE:** Concéntrate en la lógica de actualización de estado en . El bug ocurre después de que la llamada a la API tiene éxito.
-- **COMUNICACIÓN CON EL USUARIO:** El usuario es técnico y reporta los bugs con claridad. Asegúrate de probar las soluciones a fondo antes de comunicarle que están resueltas.
+- **PRIORIDAD MÁXIMA:** La tarea más urgente es arreglar la funcionalidad de Ampliación Selectiva.
+- **ENFOQUE:** No intentes parchear la lógica de agrupación actual. La solución correcta pasa por implementar el flujo completo de :
+    1.  Generarlo en  al crear el alquiler.
+    2.  Guardarlo en la base de datos a través de .
+    3.  Usarlo en  como única fuente de verdad para agrupar los componentes de un pack.
+- **NO REPETIR ERRORES:** El agente anterior intentó agrupar por precio, lo cual es incorrecto y fue la causa del fallo reportado por el usuario. Usa solo el .
 
 **documents and test reports created in this job**
-None.
+-  (actualizado múltiples veces durante la sesión).
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Reporta el bug crítico de que al editar un pack se crea un duplicado. (PENDIENTE - P0)
-2.  **User:** Reporta un error crítico al eliminar packs en un nuevo alquiler. (Resuelto)
-3.  **User:** Solicita que la URL raíz no redirija a . (Resuelto)
-4.  **User:** Pide la contraseña del . (Respondido)
-5.  **User:** Informa sobre un fallo al subir el código a GitHub. (Agente explica las limitaciones y da una solución local)
-6.  **User:** Proporciona los textos para las políticas de privacidad y cookies. (Resuelto)
-7.  **User:** Solicita la implementación de un banner de cookies y páginas legales. (Resuelto)
-8.  **User:** Pide instalar un script de Google Analytics. (Resuelto)
-9.  **User:** Pide cambiar 15 días gratis por 14 días gratis. (Resuelto)
-10. **User:** Solicita ejecutar una revisión de salud para el despliegue. (Resuelto)
+1.  **User:** Reporta que la implementación de ampliación selectiva está rota: seleccionar un item los selecciona todos y la agrupación de packs es incorrecta. (PENDIENTE - P0)
+2.  **User:** Solicita la funcionalidad de ampliación/modificación selectiva de artículos en un alquiler activo mediante una checklist. (En Progreso)
+3.  **User:** Reporta que los pagos por ampliación de alquiler se duplican en la caja. (Resuelto)
+4.  **User:** Reporta que el sistema no calcula reembolsos por devoluciones anticipadas en tickets con duraciones mixtas. (Resuelto)
+5.  **User:** Reporta que, en devoluciones parciales, el sistema pide un pago adicional incorrectamente. (Resuelto)
+6.  **User:** Solicita que cada artículo en la cesta de nuevo alquiler sea una línea independiente para permitir fechas de devolución distintas. (Resuelto)
+7.  **User:** Reporta un bug crítico: al cambiar el tipo de pack en la cesta, se duplica la línea. (Resuelto)
+8.  **User:** Reporta que el bug de duplicación de packs al editar sigue ocurriendo. (Resuelto)
+9.  **User:** Reporta que el bug de duplicación de packs (que se creía resuelto) persiste. (Resuelto)
+10. **User:** Manifiesta frustración por la reaparición de bugs ya solucionados. (Contexto importante)
 
 **Project Health Check:**
-- **Broken:** La funcionalidad de edición de packs está rota, causando la duplicación de datos.
+- **Broken:** La funcionalidad de modificación selectiva de alquileres activos, solicitada por el usuario, está implementada pero no funciona.
 - **Mocked:** N/A
-- **Technical Debt:** **Alta.** Persisten componentes de frontend complejos y rutas de backend monolíticas.
+- **Technical Debt:** **Alta.** La complejidad de la gestión del estado en los componentes principales de React es una fuente constante de bugs y regresiones.
 
 **3rd Party Integrations**
 - Stripe Billing
@@ -136,14 +135,14 @@ None.
 - Google Analytics
 
 **Testing status**
-- **Testing agent used after significant changes:** No en esta sesión (se usó el agente de despliegue).
-- **Troubleshoot agent used after agent stuck in loop:** No.
+- **Testing agent used after significant changes:** YES (para casi todos los bugs resueltos en esta sesión).
+- **Troubleshoot agent used after agent stuck in loop:** NO
 - **Test files created:** No.
-- **Known regressions:** El bug de edición de packs es una funcionalidad crítica que no opera correctamente.
+- **Known regressions:** La nueva funcionalidad de Ampliación Selectiva no funciona.
 
 **Credentials to test flow:**
 - **Super Admin:**  (password: )
 - **Regular Admin:**  (password: )
 
 **What agent forgot to execute**
-El agente estaba en medio de la resolución del bug de edición de packs. No se ha olvidado ninguna tarea, pero la actual está incompleta.</analysis>
+El agente no olvidó ninguna tarea, pero falló en la implementación de la última solicitud del usuario. La lógica de agrupación para la selección de artículos fue incorrecta desde el principio, lo que llevó a una funcionalidad rota.</analysis>

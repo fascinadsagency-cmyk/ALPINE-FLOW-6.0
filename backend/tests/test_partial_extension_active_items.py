@@ -24,7 +24,7 @@ import os
 from datetime import datetime, timedelta
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://rental-admin-hotfix.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://pack-grouping-modal.preview.emergentagent.com')
 
 # Test credentials
 ADMIN_CREDENTIALS = {"username": "admin@test.com", "password": "admin123"}

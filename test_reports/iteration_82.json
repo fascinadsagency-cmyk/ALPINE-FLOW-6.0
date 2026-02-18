@@ -61,7 +61,7 @@
   },
   "retest_needed": false,
   "main_agent_can_self_test": true,
-  "context_for_next_testing_agent": "Return balance calculation fix verified working. PAID rentals return with balance=0 (no modal), UNPAID rentals show proportional balance based on unit_price of items returned. Test URL: https://rental-admin-hotfix.preview.emergentagent.com/devoluciones. Key rentals: CARLOS TADEU (paid, 2 items), ERIKA QUIJANO (pending €54, 4 items).",
+  "context_for_next_testing_agent": "Return balance calculation fix verified working. PAID rentals return with balance=0 (no modal), UNPAID rentals show proportional balance based on unit_price of items returned. Test URL: https://pack-grouping-modal.preview.emergentagent.com/devoluciones. Key rentals: CARLOS TADEU (paid, 2 items), ERIKA QUIJANO (pending €54, 4 items).",
   "bug_fix_verification": {
     "original_issue": "When a ticket has items with different durations and is returned on time, system incorrectly asks for additional payment",
     "fix_rule": "If ticket is paid and returned on-time, balance = 0. Only charge extra if there's real delay.",

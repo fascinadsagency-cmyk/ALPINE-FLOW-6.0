@@ -12,7 +12,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://rental-admin-hotfix.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://pack-grouping-modal.preview.emergentagent.com')
 
 # Test credentials
 TEST_EMAIL = "admin@test.com"
