@@ -2752,7 +2752,7 @@ export default function ActiveRentals() {
                               ? 'bg-amber-50 border-amber-300 hover:bg-amber-100' 
                               : 'bg-white border-slate-200 hover:bg-slate-50'
                           } ${isPackNonLeader ? 'ml-4 border-l-2 border-l-amber-300' : ''}`}
-                          onClick={() => toggleExtendBarcode(item.barcode, extendRental, packGroups)}
+                          onClick={() => toggleExtendBarcode(item.barcode, packGroups)}
                         >
                           <div className={`h-4 w-4 rounded border flex-shrink-0 flex items-center justify-center transition-colors ${
                             isSelected 
