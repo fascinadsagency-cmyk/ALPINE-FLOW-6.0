@@ -696,12 +696,12 @@ export default function StoreManagement() {
                       >
                         {store.status === 'active' ? 'Desactivar' : 'Activar'}
                       </Button>
-                      {store.store_id !== 1 && (
+                      {!store.is_system_store && (
                         <Button 
                           variant="destructive" 
                           size="sm" 
                           className="flex-1"
-                          onClick={() => handleDeleteStore(store.store_id, store.name)}
+                          onClick={() => handleDeleteStore(store.store_id, store.name, store.is_system_store)}
                         >
                           Eliminar
                         </Button>
