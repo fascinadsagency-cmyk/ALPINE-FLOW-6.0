@@ -1038,6 +1038,35 @@ async def verify_subscription_checkout(
             }}
         )
         
+        # Send "plan purchased" confirmation email
+        try:
+            store = await db.stores.find_one({"store_id": store_id}, {"_id": 0, "name": 1, "plan_expires_at": 1})
+            store_admin = await db.users.find_one(
+                {"store_id": store_id, "role": {"$in": ["admin", "super_admin"]}},
+                {"_id": 0, "username": 1, "email": 1}
+            )
+            if store_admin and store_admin.get("email"):
+                amount_paid_raw = session.amount_total or 0
+                amount_paid_fmt = f"€{amount_paid_raw / 100:.2f}" if amount_paid_raw else "—"
+                next_billing = store.get("plan_expires_at", "")
+                if next_billing:
+                    try:
+                        from datetime import date
+                        dt = datetime.fromisoformat(next_billing.replace("Z", "+00:00"))
+                        next_billing = dt.strftime("%d/%m/%Y")
+                    except Exception:
+                        pass
+                await email_service.send_email(db, "plan_purchased", store_admin["email"], {
+                    "shop_name": store.get("name", "Tu tienda"),
+                    "plan_name": plan_info.get("name", plan_type),
+                    "amount_paid": amount_paid_fmt,
+                    "next_billing_date": next_billing,
+                    "login_url": os.environ.get("FRONTEND_URL", "https://app.skiflowrental.com"),
+                })
+                logger.info(f"plan_purchased email sent to {store_admin['email']} for store {store_id}")
+        except Exception as email_err:
+            logger.warning(f"Could not send plan_purchased email: {email_err}")
+        
         return {
             "status": "complete",
             "payment_status": "paid",
