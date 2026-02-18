@@ -177,6 +177,7 @@ class RentalItemInput(BaseModel):
     quantity: Optional[int] = 1  # Quantity for generic items
     unit_price: Optional[float] = 0  # Unit price for this item
     item_days: Optional[int] = None  # Individual days for this item (may differ from rental.days)
+    pack_instance_id: Optional[str] = None  # Groups items belonging to the same pack
 
 class RentalCreate(BaseModel):
     customer_id: str
