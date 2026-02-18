@@ -2902,7 +2902,7 @@ export default function NewRental() {
                                   </button>
                                   <Select
                                     value={group.pack._id || group.pack.id}
-                                    onValueChange={(newPackId) => handlePackDefinitionChange(group.items, newPackId)}
+                                    onValueChange={(newPackId) => handlePackDefinitionChange(group.items, newPackId, group.packId)}
                                   >
                                     <SelectTrigger 
                                       className="flex-1 h-9 bg-white border-amber-300 font-bold text-amber-800"
