@@ -132,6 +132,20 @@ const PublicRoute = ({ children }) => {
   return children;
 };
 
+// Smart root: shows LandingPage for unauthenticated users, Layout for authenticated
+const SmartRoot = () => {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="animate-pulse text-slate-500">Cargando...</div>
+      </div>
+    );
+  }
+  if (!user) return <LandingPage />;
+  return <Layout />;
+};
+
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
   
