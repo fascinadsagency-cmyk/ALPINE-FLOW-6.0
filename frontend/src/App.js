@@ -193,30 +193,30 @@ function AppRoutes() {
 
         {/* Smart root: LandingPage (no auth) or Dashboard (auth) */}
         <Route path="/" element={<SmartRoot />}>
-          <Route index element={<Dashboard />} />
-          <Route path="nuevo-alquiler" element={<NewRental />} />
-          <Route path="alquileres-activos" element={<ActiveRentals />} />
-          <Route path="devoluciones" element={<Returns />} />
-          <Route path="clientes" element={<Customers />} />
-          <Route path="proveedores" element={<Providers />} />
-          <Route path="inventario" element={<Inventory />} />
-          <Route path="tarifas" element={<Tariffs />} />
-          <Route path="reportes" element={<Reports />} />
-          <Route path="mantenimiento" element={<Maintenance />} />
-          <Route path="caja" element={<CashRegister />} />
-          <Route path="integraciones" element={<Integrations />} />
-          <Route path="configuracion" element={<Settings />} />
-          <Route path="tiendas" element={<StoreManagement />} />
-          <Route path="planes" element={<PlansManagement />} />
-          <Route path="tiendas/:storeId/ajustes" element={<StoreSettings />} />
-          <Route path="ayuda" element={<Help />} />
-          <Route path="ayuda/admin" element={<HelpAdmin />} />
-          <Route path="equipo" element={<TeamManagement />} />
-          <Route path="soporte" element={<Support />} />
-          <Route path="seleccionar-plan" element={<PlanSelection />} />
-          <Route path="pago-exitoso" element={<PaymentSuccess />} />
-          <Route path="facturacion" element={<Billing />} />
-          <Route path="mi-cuenta" element={<MyAccount />} />
+          <Route index element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="nuevo-alquiler" element={<ProtectedRoute><NewRental /></ProtectedRoute>} />
+          <Route path="alquileres-activos" element={<ProtectedRoute><ActiveRentals /></ProtectedRoute>} />
+          <Route path="devoluciones" element={<ProtectedRoute><Returns /></ProtectedRoute>} />
+          <Route path="clientes" element={<ProtectedRoute><Customers /></ProtectedRoute>} />
+          <Route path="proveedores" element={<ProtectedRoute><Providers /></ProtectedRoute>} />
+          <Route path="inventario" element={<ProtectedRoute><Inventory /></ProtectedRoute>} />
+          <Route path="tarifas" element={<ProtectedRoute><Tariffs /></ProtectedRoute>} />
+          <Route path="reportes" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
+          <Route path="mantenimiento" element={<ProtectedRoute><Maintenance /></ProtectedRoute>} />
+          <Route path="caja" element={<ProtectedRoute><CashRegister /></ProtectedRoute>} />
+          <Route path="integraciones" element={<ProtectedRoute><Integrations /></ProtectedRoute>} />
+          <Route path="configuracion" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+          <Route path="tiendas" element={<ProtectedRoute><StoreManagement /></ProtectedRoute>} />
+          <Route path="planes" element={<ProtectedRoute><PlansManagement /></ProtectedRoute>} />
+          <Route path="tiendas/:storeId/ajustes" element={<ProtectedRoute><StoreSettings /></ProtectedRoute>} />
+          <Route path="ayuda" element={<ProtectedRoute><Help /></ProtectedRoute>} />
+          <Route path="ayuda/admin" element={<ProtectedRoute><HelpAdmin /></ProtectedRoute>} />
+          <Route path="equipo" element={<ProtectedRoute><TeamManagement /></ProtectedRoute>} />
+          <Route path="soporte" element={<ProtectedRoute><Support /></ProtectedRoute>} />
+          <Route path="seleccionar-plan" element={<ProtectedRoute><PlanSelection /></ProtectedRoute>} />
+          <Route path="pago-exitoso" element={<ProtectedRoute><PaymentSuccess /></ProtectedRoute>} />
+          <Route path="facturacion" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
+          <Route path="mi-cuenta" element={<ProtectedRoute><MyAccount /></ProtectedRoute>} />
         </Route>
         
         {/* Fallback */}
