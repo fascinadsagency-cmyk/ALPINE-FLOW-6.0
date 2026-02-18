@@ -466,9 +466,16 @@ export default function NewRental() {
       });
       
       // Items without forcedPackId - detect their packs normally
-      setDetectedPacks(prev => {
+      setDetectedPacks(() => {
         const itemsWithoutForcedPack = items.filter(i => !i.forcedPackId);
-        const autoDetected = detectPacks(itemsWithoutForcedPack, prev.filter(p => !p.pack?.forced));
+        
+        // Only run auto-detection if there are items WITHOUT a forced pack
+        // If all items have forcedPackId, autoDetected must be empty to avoid
+        // duplicating the old detected packs alongside the new forced ones
+        let autoDetected = [];
+        if (itemsWithoutForcedPack.length > 0) {
+          autoDetected = detectPacks(itemsWithoutForcedPack, []);
+        }
         
         // Combine forced packs with auto-detected packs
         const allPacks = [...Object.values(forcedPackGroups), ...autoDetected];
