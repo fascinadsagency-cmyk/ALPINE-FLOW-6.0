@@ -53,6 +53,7 @@ export default function StoreManagement() {
   const [testEmail, setTestEmail] = useState("");
   const [sendingTest, setSendingTest] = useState(false);
   const [emailLogs, setEmailLogs] = useState([]);
+  const [resendingLogId, setResendingLogId] = useState(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [templateLogo, setTemplateLogo] = useState(null);
 
