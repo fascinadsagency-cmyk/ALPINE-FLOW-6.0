@@ -967,12 +967,39 @@ function renderReturnBody(data, settings, t) {
     
     <div class="section">
       <div class="section-title">${t.returned}:</div>
-      ${(data.returnedItems || []).map(item => `
-        <div class="item-row">
-          <span class="item-name">${escapeHtml(item.name || item.item_type || 'Artículo')}</span>
-          <span class="item-price">${item.days || '-'} ${t.days}</span>
-        </div>
-      `).join('')}
+      <table style="width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 4px;">
+        <thead>
+          <tr style="border-bottom: 1px solid #000;">
+            <th style="text-align: left; padding: 2px 0; font-weight: bold;">ARTÍCULO</th>
+            <th style="text-align: center; padding: 2px 0; font-weight: bold; white-space: nowrap;">DÍAS</th>
+            <th style="text-align: right; padding: 2px 0; font-weight: bold; white-space: nowrap;">€</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${(data.returnedItems || []).map(item => {
+            const itemDays  = item.days || '-';
+            const itemPrice = (item.price != null && item.price !== 0)
+              ? `€${Number(item.price).toFixed(2)}`
+              : '-';
+            const subLine = item.internal_code
+              ? `<br/><span style="font-size:9px; font-weight:bold;">Nº: ${escapeHtml(item.internal_code)}</span>`
+              : '';
+            const sizeStr = item.size
+              ? ` <span style="font-size:9px;">(T.${escapeHtml(item.size)})</span>`
+              : '';
+
+            return `
+              <tr style="border-bottom: 1px dashed #ccc; page-break-inside: avoid;">
+                <td style="padding: 2px 0; vertical-align: top;">
+                  <span style="font-weight: bold; text-transform: uppercase;">${escapeHtml(item.name || item.item_type || 'Artículo')}</span>${sizeStr}${subLine}
+                </td>
+                <td style="text-align: center; padding: 2px 0; vertical-align: top; white-space: nowrap;">${itemDays}d</td>
+                <td style="text-align: right; padding: 2px 0; vertical-align: top; white-space: nowrap; font-weight: bold;">${itemPrice}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
     </div>
     
     <div class="total-section">
