@@ -550,9 +550,12 @@ export default function Tariffs() {
       </Tabs>
 
       {/* Create/Edit Pack Dialog */}
-      <Dialog open={showPackDialog} onOpenChange={() => {
-        setShowPackDialog(false);
-        setEditingPack(null);
+      <Dialog open={showPackDialog} onOpenChange={(open) => {
+        if (!open) {
+          editingPackIdRef.current = null;
+          setShowPackDialog(false);
+          setEditingPack(null);
+        }
       }}>
         <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
