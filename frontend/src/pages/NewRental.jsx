@@ -910,7 +910,7 @@ export default function NewRental() {
       // Cada fila es independiente - precio sin multiplicar por cantidad
       individualsTotal += itemPrice;
       
-      console.log(`[PRICE ENGINE] Item "${item.internal_code || item.barcode}" → ${itemPrice}€ × ${quantity} (${itemDays} días)`);
+      console.log(`[PRICE ENGINE] Item "${item.internal_code || item.barcode}" → ${itemPrice}€ × 1 (${itemDays} días)`);
     });
 
     const totalPrice = packsTotal + individualsTotal;
