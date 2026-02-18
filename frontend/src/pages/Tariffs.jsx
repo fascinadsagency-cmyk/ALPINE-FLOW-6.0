@@ -239,13 +239,19 @@ export default function Tariffs() {
   };
 
   const updatePack = async () => {
+    // Usar el ref como fuente de verdad del ID (inmune a reinicios de estado)
+    const packId = editingPackIdRef.current || editingPack?.id;
+    if (!packId) {
+      toast.error("Error: no hay pack seleccionado para editar");
+      return;
+    }
     if (!newPack.name || newPack.items.length === 0) {
       toast.error("Nombre y al menos un artículo son obligatorios");
       return;
     }
 
     try {
-      await axios.put(`${API}/packs/${editingPack.id}`, {
+      await axios.put(`${API}/packs/${packId}`, {
         name: newPack.name,
         description: newPack.description,
         items: newPack.items,
@@ -262,6 +268,7 @@ export default function Tariffs() {
         day_11_plus: parseFloat(newPack.day_11_plus) || 0
       });
       toast.success("Pack actualizado correctamente");
+      editingPackIdRef.current = null;
       setShowPackDialog(false);
       setEditingPack(null);
       setNewPack({
