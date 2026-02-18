@@ -183,23 +183,16 @@ function AppRoutes() {
   return (
     <DataInitializer>
       <Routes>
-        {/* Public Routes - Redirect to dashboard if authenticated */}
-        <Route path="/landing" element={<PublicRoute><LandingPage /></PublicRoute>} />
+        {/* Public Routes */}
+        <Route path="/landing" element={<Navigate to="/" replace />} />
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
-        {/* Legal pages - always public, no redirect */}
+        {/* Legal pages - always public */}
         <Route path="/politica-privacidad" element={<PoliticaPrivacidad />} />
         <Route path="/politica-cookies" element={<PoliticaCookies />} />
-        
-        {/* Protected Routes - Redirect to landing if not authenticated */}
-        <Route
-          path="/"
-          element={
-            <ProtectedRoute>
-              <Layout />
-            </ProtectedRoute>
-          }
-        >
+
+        {/* Smart root: LandingPage (no auth) or Dashboard (auth) */}
+        <Route path="/" element={<SmartRoot />}>
           <Route index element={<Dashboard />} />
           <Route path="nuevo-alquiler" element={<NewRental />} />
           <Route path="alquileres-activos" element={<ActiveRentals />} />
