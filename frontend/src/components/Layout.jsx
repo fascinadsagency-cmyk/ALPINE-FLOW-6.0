@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
 
 export default function Layout() {
   const { user, logout, returnToSuperAdmin, isImpersonating } = useAuth();
-  const { darkMode, t } = useSettings();
+  const { darkMode, t, companyLogo } = useSettings();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
