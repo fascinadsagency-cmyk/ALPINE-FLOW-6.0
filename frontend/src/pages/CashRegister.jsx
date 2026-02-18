@@ -289,7 +289,16 @@ export default function CashRegister() {
         axios.get(`${API}/cash/sessions/active`)
       ]);
       setSummary(summaryRes.data);
-      setMovements(movementsRes.data);
+      // Dedup: filter movements with same dedup_key (extension duplicates from old code)
+      const seenKeys = new Set();
+      const dedupedMovements = (movementsRes.data || []).filter(m => {
+        if (m.dedup_key) {
+          if (seenKeys.has(m.dedup_key)) return false;
+          seenKeys.add(m.dedup_key);
+        }
+        return true;
+      });
+      setMovements(dedupedMovements);
       setActiveSession(sessionRes.data);
     } catch (error) {
       toast.error("Error al cargar datos de caja");
@@ -308,7 +317,15 @@ export default function CashRegister() {
         axios.get(`${API}/cash/sessions/active`)
       ]);
       setSummary(summaryRes.data);
-      setMovements(movementsRes.data);
+      const seenKeys2 = new Set();
+      const dedupedMov2 = (movementsRes.data || []).filter(m => {
+        if (m.dedup_key) {
+          if (seenKeys2.has(m.dedup_key)) return false;
+          seenKeys2.add(m.dedup_key);
+        }
+        return true;
+      });
+      setMovements(dedupedMov2);
       setActiveSession(sessionRes.data);
     } catch (error) {
       // Silenciar error en actualizaciones automáticas
