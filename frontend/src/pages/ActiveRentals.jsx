@@ -710,26 +710,68 @@ export default function ActiveRentals() {
   };
 
   // ============ EXTEND ITEMS FUNCTIONS ============
-  
-  // Helper: detect which items belong to the same pack (by same unit_price x count = pack price)
-  const detectPackGroups = (items) => {
-    // Group items whose unit_prices are identical (they were split from the same pack price)
-    const groups = {};
+
+  // Pack groups: ONLY from pack_instance_id stored in DB.
+  // NO price-based detection (same price ≠ same pack).
+  // Items without pack_instance_id are always independent rows.
+  const getPackGroups = (items) => {
+    // barcode → [all sibling barcodes in same pack_instance_id]
+    const byInstance = {};
     items.forEach(item => {
-      const priceKey = item.unit_price?.toFixed(4);
-      if (priceKey) {
-        if (!groups[priceKey]) groups[priceKey] = [];
-        groups[priceKey].push(item.barcode);
+      if (item.pack_instance_id) {
+        if (!byInstance[item.pack_instance_id]) byInstance[item.pack_instance_id] = [];
+        byInstance[item.pack_instance_id].push(item.barcode);
       }
     });
-    // Only consider as "pack group" if 2+ items share exact unit_price
-    const packGroups = {};
-    Object.values(groups).forEach(barcodes => {
+    // Only group if 2+ items share the same pack_instance_id
+    const barcodeToSiblings = {};
+    Object.values(byInstance).forEach(barcodes => {
       if (barcodes.length >= 2) {
-        barcodes.forEach(b => { packGroups[b] = barcodes; });
+        barcodes.forEach(b => { barcodeToSiblings[b] = barcodes; });
       }
     });
-    return packGroups;
+    return barcodeToSiblings;
+  };
+
+  // Build display rows: pack headers + their children, then standalone items
+  const buildExtendRows = (allItems) => {
+    const pending = allItems.filter(i => !i.returned);
+    const packGroups = getPackGroups(pending);
+    
+    const seen = new Set();
+    const rows = [];  // { type: 'pack_header'|'pack_child'|'item', item, packId, siblings }
+
+    // First pass: pack headers
+    const processedPackIds = new Set();
+    pending.forEach(item => {
+      const siblings = packGroups[item.barcode];
+      if (siblings) {
+        const packId = item.pack_instance_id;
+        if (!processedPackIds.has(packId)) {
+          processedPackIds.add(packId);
+          const packItems = pending.filter(i => siblings.includes(i.barcode));
+          rows.push({ type: 'pack_header', packId, siblings, packItems });
+          packItems.forEach(pi => {
+            rows.push({ type: 'pack_child', item: pi, packId, siblings });
+            seen.add(pi.barcode);
+          });
+        }
+      }
+    });
+
+    // Second pass: standalone items (no pack_instance_id or single item with it)
+    pending.forEach(item => {
+      if (!seen.has(item.barcode)) {
+        rows.push({ type: 'item', item });
+      }
+    });
+
+    // Returned items at the end
+    allItems.filter(i => i.returned).forEach(item => {
+      rows.push({ type: 'returned', item });
+    });
+
+    return { rows, packGroups };
   };
 
   const openExtendModal = (rental) => {
@@ -742,7 +784,6 @@ export default function ActiveRentals() {
     // Pre-select ALL pending items
     const allBarcodes = new Set(pendingItems.map(i => i.barcode));
     setExtendSelectedBarcodes(allBarcodes);
-    // Default new end date: current end + 1 day
     const endDate = new Date(rental.end_date);
     endDate.setDate(endDate.getDate() + 1);
     const newEnd = endDate.toISOString().split("T")[0];
@@ -751,22 +792,35 @@ export default function ActiveRentals() {
     setExtendPreview(null);
     setExtendPaymentMethod("cash");
     setExtendModalOpen(true);
-    // Auto-calculate preview with all items
     calculateExtensionPreview(rental, rental.days + 1, allBarcodes);
   };
 
-  // Toggle a single item (and its pack siblings)
-  const toggleExtendBarcode = (barcode, rental, packGroups) => {
+  // Toggle barcode: if it's a pack, toggle all siblings together
+  const toggleExtendBarcode = (barcode, packGroups) => {
     setExtendSelectedBarcodes(prev => {
       const next = new Set(prev);
+      // Siblings = pack mates (only from DB pack_instance_id)
       const siblings = packGroups[barcode] || [barcode];
-      if (next.has(barcode)) {
+      const allSelected = siblings.every(b => next.has(b));
+      if (allSelected) {
         siblings.forEach(b => next.delete(b));
       } else {
         siblings.forEach(b => next.add(b));
       }
-      // Recalculate preview with new selection
-      setTimeout(() => calculateExtensionPreview(rental, extendNewDays, next), 0);
+      return next;
+    });
+  };
+
+  // Toggle entire pack (from pack header row)
+  const togglePackGroup = (siblings) => {
+    setExtendSelectedBarcodes(prev => {
+      const next = new Set(prev);
+      const allSelected = siblings.every(b => next.has(b));
+      if (allSelected) {
+        siblings.forEach(b => next.delete(b));
+      } else {
+        siblings.forEach(b => next.add(b));
+      }
       return next;
     });
   };
