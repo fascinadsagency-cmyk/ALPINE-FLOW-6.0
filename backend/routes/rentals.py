@@ -1505,24 +1505,31 @@ async def modify_rental_duration(rental_id: str, data: ModifyDurationRequest, cu
         
         cash_movement_id = str(uuid.uuid4())
         operation_number = await get_next_operation_number(current_user.store_id)
-        cash_doc = {
-            "id": cash_movement_id,
-            "store_id": current_user.store_id,
-            "operation_number": operation_number,
-            "session_id": active_session["id"],
-            "movement_type": movement_type,
-            "amount": abs(data.difference_amount),
-            "payment_method": data.payment_method,
-            "category": "rental_adjustment",
-            "concept": concept,
-            "reference_id": f"{rental_id}_adj_{cash_movement_id[:8]}",
-            "notes": f"Modificación de duración: {old_days}→{data.new_days} días. Total: €{old_total:.2f}→€{data.new_total:.2f}",
-            "rental_id": rental_id,
-            "customer_name": customer_name,
-            "created_by": current_user.username,
-            "created_at": datetime.now(timezone.utc).isoformat()
-        }
-        await db.cash_movements.insert_one(cash_doc)
+        dedup_key = f"adj_{rental_id}_{old_days}_{data.new_days}_{round(abs(data.difference_amount), 2)}"
+        existing = await db.cash_movements.find_one({"dedup_key": dedup_key, "store_id": current_user.store_id})
+        if existing:
+            cash_movement_id = existing["id"]
+            operation_number = existing.get("operation_number")
+        else:
+            cash_doc = {
+                "id": cash_movement_id,
+                "store_id": current_user.store_id,
+                "operation_number": operation_number,
+                "session_id": active_session["id"],
+                "movement_type": movement_type,
+                "amount": abs(data.difference_amount),
+                "payment_method": data.payment_method,
+                "category": "rental_adjustment",
+                "concept": concept,
+                "reference_id": f"{rental_id}_adj_{cash_movement_id[:8]}",
+                "notes": f"Modificación de duración: {old_days}→{data.new_days} días. Total: €{old_total:.2f}→€{data.new_total:.2f}",
+                "rental_id": rental_id,
+                "customer_name": customer_name,
+                "dedup_key": dedup_key,
+                "created_by": current_user.username,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.cash_movements.insert_one(cash_doc)
     
     updated = await db.rentals.find_one({**current_user.get_store_filter(), **{"id": rental_id}}, {"_id": 0})
     
