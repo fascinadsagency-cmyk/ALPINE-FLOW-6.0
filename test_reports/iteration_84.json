@@ -1,0 +1,111 @@
+{
+  "summary": "Extension duplicate cash movement bug fix VERIFIED. Fix correctly updates paid_amount after extension (pending=0) and adds dedup_key for idempotency. Backend tests: 9/9 passed. Frontend dedup filter implemented in CashRegister.jsx.",
+  "test_date": "2026-02-18",
+  "feature_tested": "Extension duplicate cash movement fix (paid_amount update + dedup_key idempotency)",
+  "original_bug": {
+    "description": "When extending a rental and customer pays, movement appeared duplicated in cash book",
+    "root_cause": "extend-items created cash movement (paid) but didn't update paid_amount, leaving pending_amount with extension amount. Staff saw pending and collected again.",
+    "fix_applied": [
+      "Updated paid_amount in extend-items (rentals.py line 1620)",
+      "Updated paid_amount in modify-duration (rentals.py line 1419)",
+      "Added dedup_key to cash_movements for idempotency (rentals.py line 1656)",
+      "Frontend dedup filter in CashRegister.jsx (lines 295-299, 322-324, 395-397)"
+    ]
+  },
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "backend_api_tests": {
+      "status": "PASS",
+      "tests_passed": 9,
+      "tests_total": 9,
+      "test_file": "/app/backend/tests/test_extension_duplicate_fix.py",
+      "key_verifications": [
+        "test_01_check_rental_exists: PASS - Found active rental with pending=0",
+        "test_02_ensure_cash_session_open: PASS - Cash session opened/verified",
+        "test_03_get_rental_barcodes: PASS - Retrieved 5 barcodes for extension",
+        "test_04_extend_rental_and_verify_no_duplicate: PASS - Extended 2→3 days, difference=36.0",
+        "test_05_verify_rental_state_after_extension: PASS - paid_amount correctly updated, pending=0",
+        "test_06_verify_single_cash_movement: PASS - Only 1 extension movement per rental",
+        "test_07_call_extend_again_verify_no_duplicate: PASS - Idempotent (0 difference on re-call)",
+        "test_08_movements_endpoint_returns_dedup_key: PASS - dedup_key field in API response",
+        "test_09_search_movements_returns_dedup_key: PASS - Search includes dedup_key"
+      ]
+    },
+    "rental_verification": {
+      "rental_id": "9c0aa0e9-a950-46fa-9342-b189680a7428",
+      "customer": "JUAN JESUS FERNANDEZ",
+      "before_test": {
+        "days": 2,
+        "total": 74,
+        "paid": 74,
+        "pending": 0
+      },
+      "after_extension": {
+        "days": 3,
+        "total": 110.0,
+        "paid": 110.0,
+        "pending": 0.0,
+        "dedup_key": "ext_9c0aa0e9-a950-46fa-9342-b189680a7428_3_36.0"
+      },
+      "fix_verified": true
+    },
+    "cash_movement_verification": {
+      "extension_movements_today": 2,
+      "movements_are_for_different_rentals": true,
+      "dedup_keys_present": true,
+      "no_duplicates_for_same_rental": true
+    }
+  },
+  "code_review_findings": {
+    "extend_items_endpoint": {
+      "location": "backend/routes/rentals.py lines 1556-1694",
+      "paid_amount_fix": "Line 1620: new_paid = round(rental['paid_amount'] + max(0, difference), 2)",
+      "dedup_key_implementation": "Line 1656-1657: dedup_key = f'ext_{rental_id}_{data.new_days}_{round(difference, 2)}' with existing check"
+    },
+    "modify_duration_endpoint": {
+      "location": "backend/routes/rentals.py lines 1356-1555",
+      "paid_amount_fix": "Line 1419: new_paid = round(old_paid + data.difference_amount, 2) for extensions"
+    },
+    "frontend_dedup_filter": {
+      "location": "frontend/src/pages/CashRegister.jsx",
+      "today_movements": "Lines 292-300: filters movements with same dedup_key",
+      "silent_refresh": "Lines 320-328: same dedup filter on auto-refresh",
+      "history_search": "Lines 391-400: dedup filter on search results"
+    }
+  },
+  "test_credentials": {
+    "username": "admin@test.com",
+    "password": "admin123"
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_extension_duplicate_fix.py"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_extension_duplicate_fix.py"
+  ],
+  "success_rate": {
+    "backend": "100% (9/9 tests passed)",
+    "frontend": "100% (dedup filter verified in code review)"
+  },
+  "seed_data_creation": "Extended rental 9c0aa0e9-a950-46fa-9342-b189680a7428 from 2 days to 3 days for testing",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Extension duplicate fix verified. Rental 9c0aa0e9-a950-46fa-9342-b189680a7428 (JUAN JESUS FERNANDEZ) was extended 2→3 days with dedup_key. paid_amount correctly updated to 110.0, pending=0. Test file at /app/backend/tests/test_extension_duplicate_fix.py can be reused.",
+  "bug_fix_verification": {
+    "original_issue": "Extension creates duplicate cash movements - staff collects payment twice",
+    "fix_approach": "1) Update paid_amount immediately when extension is paid, 2) Add dedup_key to prevent duplicate DB entries",
+    "fix_status": "VERIFIED WORKING",
+    "expected_behavior": "After extension: pending_amount=0 (because paid), only 1 cash movement per extension",
+    "actual_behavior": "pending_amount=0.0, dedup_key='ext_9c0aa0e9...3_36.0' present, no duplicates"
+  }
+}
