@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 import uuid
 import time
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://inventory-flow-fix.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://enebro-fix.preview.emergentagent.com')
 
 # Test credentials
 ADMIN_CREDENTIALS = {"username": "admin@test.com", "password": "admin123"}

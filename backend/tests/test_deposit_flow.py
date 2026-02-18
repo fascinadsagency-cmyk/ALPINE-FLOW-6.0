@@ -12,7 +12,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://inventory-flow-fix.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://enebro-fix.preview.emergentagent.com')
 
 # Test credentials
 TEST_EMAIL = "admin@test.com"
