@@ -761,6 +761,18 @@ agent_communication:
           agent: "testing"
           comment: "✅ CUSTOMER EXPORT FUNCTIONALITY TESTING COMPLETED SUCCESSFULLY! All test scenarios passed (9/9 tests - 100% success rate): ✅ Login Authentication (testcaja/test1234 successful), ✅ Navigation to Customers Page (/clientes URL working), ✅ Export Button Visibility (found in header with data-testid='export-customers-btn', Download icon present, button enabled), ✅ Button Position and Layout (correctly positioned with Exportar, Importar, Nuevo Cliente buttons), ✅ Export All Customers (500 customers exported, filename: clientes_export_2026-04.xlsx, correct format, success toast: '✅ 500 clientes exportados'), ✅ Export with Filters (applied 'Activos Hoy' filter showing 5 customers, export successful), ✅ Export Selected Customers (bulk selection working, 3 customers selected, bulk actions bar appeared, 'Exportar Seleccionados (3)' button found, filename: clientes_seleccionados_2026-02-04.xlsx with correct format), ✅ Export with Search Filter (search for 'test' returned 22 customers, export successful), ✅ Console Error Check (no JavaScript errors found). CRITICAL SUCCESS: All export functionality working exactly as specified - both export all and export selected customers working, proper filename formats, success toasts appearing, Download icon present, button positioning correct. READY FOR PRODUCTION USE."
 
+  - task: "Pack Edit - No Duplicate Creation Bug Fix"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/Tariffs.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Fixed bug where editing a pack was creating a duplicate instead of updating. Root cause: editingPack state could be reset to null by Dialog's onOpenChange during interaction (e.g. clicking Select inside dialog), causing the button to call createPack() instead of updatePack(). Fix: added useRef (editingPackIdRef) to store pack ID immune to React state resets. updatePack now uses ref as source of truth for pack ID. onOpenChange now receives open param and only resets on actual close. Crear Pack button explicitly resets ref/state. Submit button uses ref for condition. Need to test: 1) Edit pack name → count stays same, 2) Edit pack prices → count stays same, 3) Create new pack → count increases by 1"
+
   - task: "Automatic Pack Detection in New Rental"
     implemented: true
     working: false
