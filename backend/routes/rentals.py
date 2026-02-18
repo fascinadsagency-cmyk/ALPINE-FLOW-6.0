@@ -1427,6 +1427,7 @@ async def modify_rental_duration(rental_id: str, data: ModifyDurationRequest, cu
         "days": data.new_days,
         "end_date": new_end_date.isoformat(),
         "total_amount": data.new_total,
+        "paid_amount": new_paid,
         "pending_amount": max(0, new_pending)
     }
     
