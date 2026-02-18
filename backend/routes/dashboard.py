@@ -100,13 +100,17 @@ async def get_stats(current_user: CurrentUser = Depends(get_current_user)):
     # Multi-tenant: Filter by store
     
     # Find all active/partial rentals with end_date <= today
+    # end_date may be stored as "YYYY-MM-DD" or "YYYY-MM-DDT00:00:00Z" - use next_day to cover both
+    import pytz as _pytz
+    _madrid = _pytz.timezone('Europe/Madrid')
+    _tomorrow = (datetime.now(_madrid) + timedelta(days=1)).strftime("%Y-%m-%d")
     rentals_pending_return = await db.rentals.find(
         {
             **current_user.get_store_filter(),
             "status": {"$in": ["active", "partial"]},
-            "end_date": {"$lte": today}  # Today OR overdue
+            "end_date": {"$lt": _tomorrow}  # Today OR overdue (handles both date-only and datetime strings)
         },
-        {"_id": 0, "id": 1, "items": 1}
+        {"_id": 0, "id": 1, "items": 1, "end_date": 1}
     ).to_list(1000)
     
     # Count rentals that have at least 1 unreturned item
