@@ -173,6 +173,9 @@ function AppRoutes() {
         <Route path="/landing" element={<PublicRoute><LandingPage /></PublicRoute>} />
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+        {/* Legal pages - always public, no redirect */}
+        <Route path="/politica-privacidad" element={<PoliticaPrivacidad />} />
+        <Route path="/politica-cookies" element={<PoliticaCookies />} />
         
         {/* Protected Routes - Redirect to landing if not authenticated */}
         <Route
