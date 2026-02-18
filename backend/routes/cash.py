@@ -434,8 +434,10 @@ async def get_cash_summary_realtime(date: Optional[str] = None, current_user: Cu
     
     # Procesar resultados
     for r in results:
-        movement_type = r["_id"]["movement_type"]
-        payment_method = r["_id"]["payment_method"] or "cash"
+        movement_type = (r["_id"] or {}).get("movement_type")
+        payment_method = (r["_id"] or {}).get("payment_method") or "cash"
+        if not movement_type:
+            continue  # Skip malformed documents without movement_type
         amount = r["total"]
         count = r["count"]
         movements_count += count
