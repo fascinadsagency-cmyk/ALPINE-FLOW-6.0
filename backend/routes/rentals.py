@@ -1645,24 +1645,33 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
         if len(data.barcodes) > 3:
             extended_items_str += f" +{len(data.barcodes)-3}"
         
-        cash_doc = {
-            "id": cash_movement_id,
-            "store_id": current_user.store_id,
-            "operation_number": operation_number,
-            "session_id": active_session["id"],
-            "movement_type": "income",
-            "amount": difference,
-            "payment_method": data.payment_method,
-            "category": "rental_extension",
-            "concept": f"Ampliación Items #{rental_id[:8].upper()} ({extended_items_str}) - {old_days}→{data.new_days} días",
-            "reference_id": rental_id,
-            "customer_name": customer_name,
-            "notes": f"Extensión de {len(data.barcodes)} artículo(s): {old_days}→{data.new_days} días. Tarifa: €{price_old_days:.2f}→€{price_new_days:.2f}",
-            "rental_id": rental_id,
-            "created_by": current_user.username,
-            "created_at": datetime.now(timezone.utc).isoformat()
-        }
-        await db.cash_movements.insert_one(cash_doc)
+        # Dedup key: prevents duplicate movements if endpoint called twice for same extension
+        dedup_key = f"ext_{rental_id}_{data.new_days}_{round(difference, 2)}"
+        existing = await db.cash_movements.find_one({"dedup_key": dedup_key, "store_id": current_user.store_id})
+        if existing:
+            # Already recorded – skip to avoid duplicate
+            cash_movement_id = existing["id"]
+            operation_number = existing.get("operation_number")
+        else:
+            cash_doc = {
+                "id": cash_movement_id,
+                "store_id": current_user.store_id,
+                "operation_number": operation_number,
+                "session_id": active_session["id"],
+                "movement_type": "income",
+                "amount": difference,
+                "payment_method": data.payment_method,
+                "category": "rental_extension",
+                "concept": f"Ampliación Items #{rental_id[:8].upper()} ({extended_items_str}) - {old_days}→{data.new_days} días",
+                "reference_id": rental_id,
+                "customer_name": customer_name,
+                "notes": f"Extensión de {len(data.barcodes)} artículo(s): {old_days}→{data.new_days} días. Tarifa: €{price_old_days:.2f}→€{price_new_days:.2f}",
+                "rental_id": rental_id,
+                "dedup_key": dedup_key,
+                "created_by": current_user.username,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.cash_movements.insert_one(cash_doc)
     
     updated = await db.rentals.find_one({**store_filter, "id": rental_id}, {"_id": 0})
     
