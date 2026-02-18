@@ -1979,6 +1979,7 @@ export default function NewRental() {
         is_generic: i.is_generic || false,
         quantity: 1,  // Each cart row is an independent unit
         unit_price: Number(i.rental_price || getItemPriceWithPack(i) || 0),
+        item_days: i.itemDays || numDays,  // Individual days per line
         custom_type_label: i.customTypeLabel || null
       }));
       
