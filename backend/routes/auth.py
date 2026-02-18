@@ -239,6 +239,20 @@ async def get_me(current_user: CurrentUser = Depends(get_current_user)):
     user_doc = await db.users.find_one({"id": current_user.user_id}, {"_id": 0, "password": 0, "hashed_password": 0})
     # Get store info for ALL users (including super_admin - they have their own dedicated store)
     store = await db.stores.find_one({"store_id": current_user.store_id}, {"_id": 0, "name": 1, "company_logo": 1}) if current_user.store_id else None
+    # If store has no logo, fall back to settings collection (source of truth for logo)
+    store_logo = store.get("company_logo", "") if store else ""
+    if not store_logo and current_user.store_id:
+        settings_doc = await db.settings.find_one(
+            {"store_id": current_user.store_id, "type": "business"},
+            {"_id": 0, "company_logo": 1}
+        )
+        if settings_doc and settings_doc.get("company_logo"):
+            store_logo = settings_doc["company_logo"]
+            # Sync back to stores collection for future requests
+            await db.stores.update_one(
+                {"store_id": current_user.store_id},
+                {"$set": {"company_logo": store_logo}}
+            )
     return {
         "id": current_user.user_id,
         "username": current_user.username,
@@ -246,7 +260,7 @@ async def get_me(current_user: CurrentUser = Depends(get_current_user)):
         "email": user_doc.get("email", current_user.username) if user_doc else current_user.username,
         "photo_url": user_doc.get("photo_url", "") if user_doc else "",
         "store_name": store.get("name", "") if store else "",
-        "store_logo": store.get("company_logo", "") if store else ""
+        "store_logo": store_logo
     }
 
 
