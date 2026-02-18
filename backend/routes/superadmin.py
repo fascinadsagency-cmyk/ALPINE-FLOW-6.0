@@ -269,6 +269,28 @@ async def get_email_logs(current_user: CurrentUser = Depends(require_super_admin
     return {"logs": logs}
 
 
+@router.post("/admin/email-logs/{log_id}/resend")
+async def resend_email_log(log_id: str, current_user: CurrentUser = Depends(require_super_admin)):
+    """Re-send an email from the log using the same template, recipient and original data model."""
+    log = await db.email_logs.find_one({"log_id": log_id}, {"_id": 0})
+    if not log:
+        raise HTTPException(status_code=404, detail="Registro de email no encontrado")
+
+    template_alias = log.get("template_alias")
+    recipient = log.get("recipient")
+    data_model = log.get("data_model") or {}
+
+    if not template_alias or not recipient:
+        raise HTTPException(status_code=400, detail="El registro no tiene suficiente información para reenviar")
+
+    result = await email_service.send_email(db, template_alias, recipient, data_model)
+
+    if result.get("success"):
+        return {"success": True, "message": f"Email reenviado correctamente a {recipient}"}
+    else:
+        raise HTTPException(status_code=500, detail=f"Error al reenviar: {result.get('error', 'desconocido')}")
+
+
 @router.post("/admin/send-trial-reminders")
 async def send_trial_reminders(current_user: CurrentUser = Depends(require_super_admin)):
     """Manually trigger trial ending reminder emails (super admin only)."""
