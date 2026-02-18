@@ -24,18 +24,39 @@ const getMasterCSS = (paperWidth = '80mm') => `
   /* ========== RESET GLOBAL ========== */
   * { margin: 0; padding: 0; box-sizing: border-box; }
   
-  /* ========== THERMAL PRINTER - UNIVERSAL ========== */
-  /* size: auto permite que la impresora use su tamaño nativo (58mm, 80mm, etc.) */
-  
+  /* ========== REGLA DE ORO: @page sin márgenes ========== */
   @page { 
     size: auto;
-    margin: 0;
+    margin: 0 !important;
   }
   
   @media print {
     @page {
       size: auto;
-      margin: 0;
+      margin: 0 !important;
+    }
+    
+    /* Ocultar TODO excepto el ticket */
+    body * {
+      visibility: hidden;
+    }
+
+    /* Mostrar SOLO el ticket */
+    .thermal-ticket,
+    .thermal-ticket * {
+      visibility: visible;
+    }
+    
+    /* El ticket ocupa el 100% del ancho que dicte el driver */
+    .thermal-ticket {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100% !important;
+      max-width: 80mm; /* Tope de seguridad si el driver falla */
+      margin: 0 !important;
+      padding: 5px;
+      box-sizing: border-box;
     }
     
     html, body {
@@ -51,60 +72,51 @@ const getMasterCSS = (paperWidth = '80mm') => `
       height: auto !important;
     }
     
-    /* Ocultar TODO lo que no sea el ticket */
-    header, footer, nav, aside, .no-print, .print-btn, 
-    button, [role="button"], .sidebar, .navbar,
-    script, link, meta { 
-      display: none !important; 
-    }
-    
-    .ticket-container {
-      width: 100% !important;
-      max-width: 100% !important;
-      margin: 0 !important;
-      padding: 2px 3px !important;
-      overflow: visible !important;
-    }
-    
     /* Texto negro puro */
-    body, p, span, div, td, th, strong, b, h1, h2, h3, h4, h5, h6,
-    .info-row, .item-row, .total-row, .section-title, .header-text, 
-    .footer-text, .terms-text, .block-title, .row, .row-value {
+    .thermal-ticket, .thermal-ticket p, .thermal-ticket span, .thermal-ticket div,
+    .thermal-ticket td, .thermal-ticket th, .thermal-ticket strong, .thermal-ticket b,
+    .thermal-ticket h1, .thermal-ticket h2, .thermal-ticket h3, .thermal-ticket h4,
+    .thermal-ticket h5, .thermal-ticket h6 {
       color: #000 !important;
     }
     
     /* Sin cortes de página */
-    .ticket-container, .section, .item-row, .info-row, .block,
-    .total-section, .total-row, tr, td, th, table, tbody {
+    .thermal-ticket, .thermal-ticket .section, .thermal-ticket .item-row,
+    .thermal-ticket .info-row, .thermal-ticket .block, .thermal-ticket .total-section,
+    .thermal-ticket .total-row, .thermal-ticket tr, .thermal-ticket td,
+    .thermal-ticket th, .thermal-ticket table, .thermal-ticket tbody {
       page-break-inside: avoid !important;
       break-inside: avoid !important;
     }
     
     /* Fondos transparentes para monocromo */
-    .header-title-box, .amount-box, .highlight-box, .result-box {
+    .thermal-ticket .header-title-box, .thermal-ticket .amount-box,
+    .thermal-ticket .highlight-box, .thermal-ticket .result-box {
       background: transparent !important;
       border: 2px solid #000 !important;
     }
-    .amount-value, .result-value {
-      color: #000 !important;
-    }
     
     /* Tablas: sin bordes, precios a la derecha */
-    table {
+    .thermal-ticket table {
       width: 100% !important;
       border-collapse: collapse !important;
       border: none !important;
     }
-    table td, table th {
+    .thermal-ticket table td, .thermal-ticket table th {
       border: none !important;
       padding: 1px 0 !important;
     }
-    table td:last-child, table th:last-child {
+    .thermal-ticket table td:last-child, .thermal-ticket table th:last-child {
       text-align: right !important;
+    }
+
+    /* Ocultar botón de imprimir al imprimir */
+    .print-btn {
+      display: none !important;
     }
   }
   
-  /* ========== ESTILOS BASE ========== */
+  /* ========== ESTILOS BASE (pantalla) ========== */
   body {
     font-family: 'Courier New', 'Consolas', 'Monaco', monospace;
     font-size: 12px;
@@ -117,7 +129,7 @@ const getMasterCSS = (paperWidth = '80mm') => `
     color: #000;
   }
   
-  .ticket-container {
+  .thermal-ticket {
     width: 100%;
     max-width: 100%;
     background: #fff;
