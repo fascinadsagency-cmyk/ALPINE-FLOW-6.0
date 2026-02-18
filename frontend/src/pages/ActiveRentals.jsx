@@ -2743,7 +2743,7 @@ export default function ActiveRentals() {
                 )}
               </div>
 
-              {/* New end date */}
+              {/* Nueva fecha de fin */}
               <div>
                 <Label className="text-sm font-medium">Nueva fecha de fin</Label>
                 <Input
