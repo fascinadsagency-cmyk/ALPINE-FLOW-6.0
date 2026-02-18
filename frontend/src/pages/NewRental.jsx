@@ -1973,6 +1973,20 @@ export default function NewRental() {
         cashInToday: cashInToday
       });
       
+      // Build a map: barcode → pack_instance_id (from detectedPacks)
+      const barcodeToPackId = {};
+      detectedPacks.forEach(dp => {
+        dp.items.forEach(barcode => {
+          barcodeToPackId[barcode] = dp.instanceId;
+        });
+        items.forEach(item => {
+          if (dp.items.includes(item.barcode) || dp.items.includes(item.id)) {
+            barcodeToPackId[item.barcode] = dp.instanceId;
+            barcodeToPackId[item.id] = dp.instanceId;
+          }
+        });
+      });
+
       const itemsToSend = items.map(i => ({
         barcode: String(i.barcode || i.id || ''),
         person_name: "",
@@ -1980,6 +1994,7 @@ export default function NewRental() {
         quantity: 1,  // Each cart row is an independent unit
         unit_price: Number(i.rental_price || getItemPriceWithPack(i) || 0),
         item_days: i.itemDays || numDays,  // Individual days per line
+        pack_instance_id: barcodeToPackId[i.barcode] || barcodeToPackId[i.id] || null,
         custom_type_label: i.customTypeLabel || null
       }));
       
