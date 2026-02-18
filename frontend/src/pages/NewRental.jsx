@@ -1980,9 +1980,9 @@ export default function NewRental() {
         barcode: String(i.barcode || i.id || ''),
         person_name: "",
         is_generic: i.is_generic || false,
-        quantity: Number(i.quantity || 1),
+        quantity: 1,  // Each cart row is an independent unit
         unit_price: Number(i.rental_price || getItemPriceWithPack(i) || 0),
-        custom_type_label: i.customTypeLabel || null  // Custom label for ticket (LOCAL ONLY)
+        custom_type_label: i.customTypeLabel || null
       }));
       
       const rentalResponse = await fetch(`${API}/api/rentals`, {
