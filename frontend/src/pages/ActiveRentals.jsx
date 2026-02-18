@@ -807,11 +807,15 @@ export default function ActiveRentals() {
     const diffTime = end.getTime() - start.getTime();
     const newDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1);
     setExtendNewDays(newDays);
-    calculateExtensionPreview(extendRental, newDays);
+    calculateExtensionPreview(extendRental, newDays, extendSelectedBarcodes);
   };
 
   const processExtension = async () => {
     if (!extendRental || !extendPreview) return;
+    if (extendSelectedBarcodes.size === 0) {
+      toast.error("Selecciona al menos un artículo para ampliar");
+      return;
+    }
     
     // Validate cash session before financial operation
     if (extendPreview.difference > 0) {
@@ -821,9 +825,8 @@ export default function ActiveRentals() {
     
     setExtendLoading(true);
     try {
-      const pendingBarcodes = (extendRental.items || []).filter(i => !i.returned).map(i => i.barcode);
       const response = await axios.post(`${API}/rentals/${extendRental.id}/extend-items`, {
-        barcodes: pendingBarcodes,
+        barcodes: [...extendSelectedBarcodes],
         new_end_date: extendNewEndDate,
         new_days: extendNewDays,
         payment_method: extendPaymentMethod
@@ -831,9 +834,11 @@ export default function ActiveRentals() {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
       const diff = response.data.difference;
-      toast.success(`Extensión procesada. ${diff > 0 ? `Cargo adicional: €${diff.toFixed(2)}` : 'Sin cargo adicional'}`);
+      const count = extendSelectedBarcodes.size;
+      toast.success(`Extensión procesada para ${count} artículo(s). ${diff > 0 ? `Cargo adicional: €${diff.toFixed(2)}` : 'Sin cargo adicional'}`);
       setExtendModalOpen(false);
       setExtendRental(null);
+      setExtendSelectedBarcodes(new Set());
       loadActiveRentals();
     } catch (error) {
       toast.error(error.response?.data?.detail || "Error al procesar extensión");
