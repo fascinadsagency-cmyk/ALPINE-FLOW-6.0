@@ -907,9 +907,8 @@ export default function NewRental() {
         }
       }
 
-      // Multiplicar por cantidad si es genérico
-      const quantity = item.quantity || 1;
-      individualsTotal += itemPrice * quantity;
+      // Cada fila es independiente - precio sin multiplicar por cantidad
+      individualsTotal += itemPrice;
       
       console.log(`[PRICE ENGINE] Item "${item.internal_code || item.barcode}" → ${itemPrice}€ × ${quantity} (${itemDays} días)`);
     });
