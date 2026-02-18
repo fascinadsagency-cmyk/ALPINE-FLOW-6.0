@@ -36,6 +36,8 @@ export default function Tariffs() {
   const [editingPack, setEditingPack] = useState(null);
   const [deletingPack, setDeletingPack] = useState(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  // Ref para guardar el ID del pack en edición - inmune a reinicios de estado de React
+  const editingPackIdRef = useRef(null);
   const [newPack, setNewPack] = useState({
     name: "",
     description: "",
