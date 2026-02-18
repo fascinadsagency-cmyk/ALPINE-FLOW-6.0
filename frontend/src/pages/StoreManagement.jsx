@@ -320,9 +320,10 @@ export default function StoreManagement() {
     }
   };
 
-  const handleDeleteStore = async (storeId, storeName) => {
-    if (storeId === 1) {
-      toast.error("No se puede eliminar la tienda principal");
+  const handleDeleteStore = async (storeId, storeName, isSystemStore) => {
+    // Extra safety net in frontend — the backend also enforces this via is_system_store flag
+    if (isSystemStore) {
+      toast.error("Esta es la tienda espejo del sistema y no puede ser eliminada.");
       return;
     }
 
