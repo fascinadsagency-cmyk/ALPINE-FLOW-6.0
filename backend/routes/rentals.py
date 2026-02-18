@@ -1595,13 +1595,19 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
     new_end_date = start_date + timedelta(days=data.new_days - 1)
     
     new_total = round(old_total + difference, 2)
-    new_pending = round(new_total - rental["paid_amount"], 2)
+    
+    # CRITICAL FIX: When the extension is paid, update paid_amount too.
+    # Without this, paid_amount stays the same → pending_amount shows the extension
+    # as still owed → staff collects again → duplicate cash movement.
+    new_paid = round(rental["paid_amount"] + max(0, difference), 2)
+    new_pending = max(0, round(new_total - new_paid, 2))
     
     update_fields = {
         "days": data.new_days,
         "end_date": new_end_date.isoformat(),
         "total_amount": new_total,
-        "pending_amount": max(0, new_pending)
+        "paid_amount": new_paid,
+        "pending_amount": new_pending
     }
     
     await db.rentals.update_one({"id": rental_id}, {"$set": update_fields})
