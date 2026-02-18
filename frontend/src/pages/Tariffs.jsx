@@ -650,6 +650,7 @@ export default function Tariffs() {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => {
+              editingPackIdRef.current = null;
               setShowPackDialog(false);
               setEditingPack(null);
             }}>
