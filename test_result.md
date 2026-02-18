@@ -761,6 +761,18 @@ agent_communication:
           agent: "testing"
           comment: "✅ CUSTOMER EXPORT FUNCTIONALITY TESTING COMPLETED SUCCESSFULLY! All test scenarios passed (9/9 tests - 100% success rate): ✅ Login Authentication (testcaja/test1234 successful), ✅ Navigation to Customers Page (/clientes URL working), ✅ Export Button Visibility (found in header with data-testid='export-customers-btn', Download icon present, button enabled), ✅ Button Position and Layout (correctly positioned with Exportar, Importar, Nuevo Cliente buttons), ✅ Export All Customers (500 customers exported, filename: clientes_export_2026-04.xlsx, correct format, success toast: '✅ 500 clientes exportados'), ✅ Export with Filters (applied 'Activos Hoy' filter showing 5 customers, export successful), ✅ Export Selected Customers (bulk selection working, 3 customers selected, bulk actions bar appeared, 'Exportar Seleccionados (3)' button found, filename: clientes_seleccionados_2026-02-04.xlsx with correct format), ✅ Export with Search Filter (search for 'test' returned 22 customers, export successful), ✅ Console Error Check (no JavaScript errors found). CRITICAL SUCCESS: All export functionality working exactly as specified - both export all and export selected customers working, proper filename formats, success toasts appearing, Download icon present, button positioning correct. READY FOR PRODUCTION USE."
 
+  - task: "Return Settlement Calculation - Atomic Per-Line Balance"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/Returns.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Fixed: calculateSettlement was recalculating tariff prices for ALL items using rental.days, causing wrong balance when items have different durations. New logic: 1) Uses unit_price stored per item (atomic). 2) If isFullyPaid && !overdue: balance=0 always. 3) If overdue: charge = dailyRate * daysOverdue using item's own unit_price/days. 4) priceRatio based on unit_price values not item count. 5) No more calculateTariffPrice() recalculation that breaks mixed-duration tickets."
+
   - task: "Pack Type Change in NewRental - No Duplicate Lines"
     implemented: true
     working: "NA"
