@@ -605,6 +605,8 @@ export default function ActiveRentals() {
   const [extendPreview, setExtendPreview] = useState(null);
   const [extendLoading, setExtendLoading] = useState(false);
   const [extendPaymentMethod, setExtendPaymentMethod] = useState("cash");
+  // Barcodes seleccionados para la extensión (por defecto todos)
+  const [extendSelectedBarcodes, setExtendSelectedBarcodes] = useState(new Set());
 
   // ============ GLOBAL BARCODE SCANNER ============
   // Ref para almacenar la función openChangeModal (evita dependencias circulares)
