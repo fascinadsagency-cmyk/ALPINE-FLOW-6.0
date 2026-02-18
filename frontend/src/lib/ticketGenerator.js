@@ -636,35 +636,52 @@ function renderRentalBody(data, settings, t) {
       return '<div style="color: #666; font-style: italic; text-align: center; padding: 10px;">Sin artículos detallados</div>';
     }
     
+    const isPack = (item) => item.item_type === 'pack' || item.isPack;
+
     return `
       <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
         <thead>
           <tr style="border-bottom: 1px solid #000;">
-            <th style="text-align: left; padding: 4px 0; font-weight: bold;">CONCEPTO</th>
-            <th style="text-align: center; padding: 4px 0; font-weight: bold; width: 50px;">DÍAS</th>
-            <th style="text-align: right; padding: 4px 0; font-weight: bold; width: 60px;">IMPORTE</th>
+            <th style="text-align: left; padding: 3px 0; font-weight: bold;">ARTÍCULO</th>
+            <th style="text-align: center; padding: 3px 0; font-weight: bold; white-space: nowrap;">DÍAS</th>
+            <th style="text-align: right; padding: 3px 0; font-weight: bold; white-space: nowrap;">€</th>
           </tr>
         </thead>
         <tbody>
           ${items.map(item => {
-            // Construir nombre del artículo con talla si existe
-            let itemName = item.name || item.item_type || 'Artículo';
-            if (item.size) {
-              itemName += ` (${item.size})`;
-            }
-            // Días del item (individual o global)
-            const itemDays = item.days || rentalDays;
-            // Importe del item
+            const itemDays  = item.days || rentalDays;
             const itemPrice = item.price || item.subtotal || 0;
-            
+            const isPackItem = isPack(item);
+
+            // ── Nombre de la línea principal ──────────────────────────────
+            // Para artículos individuales: tipo + talla
+            // Para packs: nombre del pack
+            let mainLabel = escapeHtml(item.name || item.item_type || 'Artículo');
+            if (!isPackItem && item.size) {
+              mainLabel += ` <span style="font-size:9px;">(T.${escapeHtml(item.size)})</span>`;
+            }
+
+            // ── Línea secundaria ──────────────────────────────────────────
+            // Artículo individual → "Nº: 3025"
+            // Pack → "Incl: Bota (3025) + Tabla (5678)"
+            let subLine = '';
+            if (isPackItem && item.internal_code) {
+              subLine = `<br/><span style="font-size:9px; font-weight:normal;">Incl: ${escapeHtml(item.internal_code)}</span>`;
+            } else if (!isPackItem && item.internal_code) {
+              subLine = `<br/><span style="font-size:9px; font-weight:bold;">Nº: ${escapeHtml(item.internal_code)}</span>`;
+            }
+
             return `
-              <tr style="page-break-inside: avoid;">
-                <td style="text-align: left; padding: 4px 0; max-width: 100px; overflow: hidden; text-overflow: ellipsis;">
-                  ${escapeHtml(itemName)}
-                  ${item.internal_code ? `<br/><span style="font-size: 8px; color: #666;">${escapeHtml(item.internal_code)}</span>` : ''}
+              <tr style="border-bottom: 1px dashed #ccc; page-break-inside: avoid;">
+                <td style="padding: 3px 0; vertical-align: top;">
+                  <span style="font-weight: bold;">${mainLabel}</span>${subLine}
                 </td>
-                <td style="text-align: center; padding: 4px 0;">${itemDays} ${itemDays === 1 ? t.day : t.days}</td>
-                <td style="text-align: right; padding: 4px 0; font-weight: bold;">€${itemPrice.toFixed(2)}</td>
+                <td style="text-align: center; padding: 3px 0; vertical-align: top; white-space: nowrap;">
+                  ${itemDays}${itemDays === 1 ? t.day : t.days}
+                </td>
+                <td style="text-align: right; padding: 3px 0; vertical-align: top; white-space: nowrap; font-weight: bold;">
+                  €${itemPrice.toFixed(2)}
+                </td>
               </tr>
             `;
           }).join('')}
