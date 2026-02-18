@@ -1616,10 +1616,9 @@ export default function NewRental() {
   };
 
   // Handle PACK DEFINITION CHANGE - Switch to a different pack type
-  // This keeps the SAME physical items but applies the pricing of the NEW pack
-  const handlePackDefinitionChange = (currentPackItems, newPackId) => {
-    console.log('[PackChange] Iniciando cambio de pack a:', newPackId);
-    
+  // REGLA: Actualiza la línea EXISTENTE directamente. No crea duplicados.
+  // El nombre y el precio cambian al del nuevo pack. Los artículos permanecen intactos.
+  const handlePackDefinitionChange = (currentPackItems, newPackId, instanceId) => {
     // Find the new pack definition
     const newPack = packs.find(p => p._id === newPackId || p.id === newPackId);
     if (!newPack) {
@@ -1627,34 +1626,31 @@ export default function NewRental() {
       return;
     }
     
-    console.log('[PackChange] Pack encontrado:', newPack.name);
-    
-    // Get the barcodes of items in the current pack
-    const packItemBarcodes = new Set(currentPackItems.map(i => i.barcode));
-    
-    // Update items: mark them as belonging to the new pack definition
-    // The useEffect will detect forcedPackId and use the correct pack
-    const updatedItems = items.map(item => {
-      if (packItemBarcodes.has(item.barcode)) {
-        console.log('[PackChange] Actualizando item:', item.barcode);
+    // DIRECT UPDATE: Find the specific pack group by instanceId and replace only the pack definition.
+    // No re-detection, no useEffect trigger. Items stay exactly the same.
+    setDetectedPacks(prev => prev.map(dp => {
+      const dpId = dp.instanceId;
+      if (dpId === instanceId) {
         return {
-          ...item,
-          forcedPackId: newPack._id || newPack.id,
-          forcedPackName: newPack.name,
-          customPackPrice: null,
-          manualPriceEdit: false
+          ...dp,
+          pack: newPack,
+          manualOverride: true  // Protege este grupo del useEffect de auto-detección
         };
       }
-      return item;
-    });
+      return dp;
+    }));
     
-    // Update items - the useEffect will handle updating detectedPacks
-    setItems(updatedItems);
+    // Clear any custom pack price on these items so the new pack's price applies
+    const packBarcodes = new Set(currentPackItems.map(i => i.barcode));
+    setItems(prev => prev.map(item =>
+      packBarcodes.has(item.barcode)
+        ? { ...item, customPackPrice: null, manualPriceEdit: false }
+        : item
+    ));
     
-    // Show success message with new price
     const packDays = currentPackItems[0]?.itemDays || numDays;
     const newPrice = getPackPrice(newPack, packDays);
-    toast.success(`Pack cambiado a "${newPack.name}" - Nuevo precio: €${newPrice.toFixed(2)}`);
+    toast.success(`Pack cambiado a "${newPack.name}" - €${newPrice.toFixed(2)}`);
   };
 
   // Handle COMPONENT TYPE TEXT CHANGE - Custom label for this rental ONLY
