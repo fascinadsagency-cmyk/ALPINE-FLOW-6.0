@@ -1311,32 +1311,30 @@ export default function NewRental() {
     }, 50);
   };
 
+  // Helper: get the unique cart key for an item (cartId takes priority)
+  const getCartKey = (item) => item.cartId || item.id || item.barcode;
+
   // BORRADO EN CASCADA: Eliminar un pack completo con todos sus componentes
   const removePackComplete = (packItems) => {
-    // Build set of IDs/barcodes of all items in the pack
-    const packItemIds = new Set(packItems.map(i => i.id || i.barcode));
+    const packCartKeys = new Set(packItems.map(i => getCartKey(i)));
     const packBarcodes = new Set(packItems.map(i => i.barcode).filter(Boolean));
 
-    // 1. Remove the items from the cart
-    setItems(prevItems => prevItems.filter(item => !packItemIds.has(item.id || item.barcode)));
+    setItems(prevItems => prevItems.filter(item => !packCartKeys.has(getCartKey(item))));
 
-    // 2. CRITICAL FIX: Remove the pack entry from detectedPacks
-    //    Without this, the pack row stays visible even after its items are gone
-    //    because detectPacks() LOCKS existing packs and keeps them even when empty.
     setDetectedPacks(prev => prev.filter(dp => 
-      !dp.items.some(barcode => packItemIds.has(barcode) || packBarcodes.has(barcode))
+      !dp.items.some(barcode => packBarcodes.has(barcode))
     ));
   };
 
   // Eliminar un item - Si es parte de pack, elimina todo el pack
-  const removeItem = (itemId) => {
-    const itemBarcode = items.find(i => (i.id || i.barcode) === itemId)?.barcode;
+  const removeItem = (cartKey) => {
+    const item = items.find(i => getCartKey(i) === cartKey);
+    const itemBarcode = item?.barcode;
     
     for (const dp of detectedPacks) {
-      if (dp.items.includes(itemId) || dp.items.includes(itemBarcode)) {
-        // El item es parte de un pack - BORRADO EN CASCADA
-        const packItemObjects = items.filter(item => 
-          dp.items.includes(item.barcode) || dp.items.includes(item.id)
+      if (dp.items.includes(itemBarcode) || dp.items.includes(item?.id)) {
+        const packItemObjects = items.filter(i => 
+          dp.items.includes(i.barcode) || dp.items.includes(i.id)
         );
         removePackComplete(packItemObjects);
         toast.info(`Pack "${dp.pack.name}" eliminado completamente`);
@@ -1345,11 +1343,11 @@ export default function NewRental() {
     }
     
     // No es parte de ningún pack - eliminar solo este item
-    setItems(items.filter(i => (i.id || i.barcode) !== itemId));
+    setItems(items.filter(i => getCartKey(i) !== cartKey));
   };
 
-  // Update item days (marks as manually edited)
-  const updateItemDays = (itemId, newDays) => {
+  // Update item days (marks as manually edited) - uses cartKey for independence
+  const updateItemDays = (cartKey, newDays) => {
     // Validate: only positive integers allowed
     const days = parseInt(newDays);
     if (isNaN(days) || days < 1) {
