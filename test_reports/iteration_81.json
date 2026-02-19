@@ -67,5 +67,5 @@
   },
   "retest_needed": false,
   "main_agent_can_self_test": true,
-  "context_for_next_testing_agent": "Generic item independent rows feature is working correctly. When adding the same generic item (like 'Casco') multiple times, each creates a separate row with unique cartId. Each row can have its days and price edited independently by clicking on the respective badges. The runtime error 'quantity is not defined' was fixed during this test. Test URL: https://pack-grouping-modal.preview.emergentagent.com/nuevo-alquiler"
+  "context_for_next_testing_agent": "Generic item independent rows feature is working correctly. When adding the same generic item (like 'Casco') multiple times, each creates a separate row with unique cartId. Each row can have its days and price edited independently by clicking on the respective badges. The runtime error 'quantity is not defined' was fixed during this test. Test URL: https://skiflow-subscrip.preview.emergentagent.com/nuevo-alquiler"
 }

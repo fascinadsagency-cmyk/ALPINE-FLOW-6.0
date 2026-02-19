@@ -1,51 +1,54 @@
 <analysis>Here is a detailed handover summary for the next agent.
 
 **original_problem_statement:**
-A lo largo de la sesión, el usuario ha solicitado la corrección de múltiples bugs críticos y la implementación de nuevas funcionalidades para mejorar la flexibilidad de su aplicación de gestión de alquileres. Las principales solicitudes fueron:
+A lo largo de la sesión, el usuario ha solicitado la corrección de múltiples bugs y la implementación de nuevas funcionalidades críticas para la operatividad y cumplimiento de su aplicación de gestión de alquileres y suscripciones (SkiFlow). Las principales solicitudes fueron:
 
-1.  **Bug de Duplicación de Packs (Edición):** Al editar un pack en la sección de administración, se creaba un duplicado en lugar de actualizar el existente.
-2.  **Bug de Duplicación de Packs (Nuevo Alquiler):** Al cambiar el tipo de pack de una línea de artículo en la cesta de un nuevo alquiler, se duplicaba la línea en lugar de modificarla.
-3.  **Desagrupar Artículos en Cesta:** Solicita que cada artículo añadido a la cesta de un nuevo alquiler ocupe su propia línea, incluso si son idénticos, para poder asignarles fechas de devolución diferentes.
-4.  **Bug de Cálculo en Devoluciones Parciales:** Al devolver una parte de un alquiler pagado, el sistema solicitaba incorrectamente un pago adicional.
-5.  **Bug de Reembolsos en Devoluciones Anticipadas:** El sistema no calculaba ni sugería reembolsos cuando un cliente devolvía artículos antes de la fecha pactada.
-6.  **Bug de Transacciones Duplicadas en Caja:** Los pagos por ampliaciones de alquiler aparecían duplicados en el libro de caja, inflando los totales.
-7.  **Feature: Modificación Selectiva de Alquileres Activos:** Solicita que las acciones Ampliar, Sustituir y Cambiar en un alquiler activo no se apliquen a todo el ticket, sino que permitan al usuario seleccionar artículos o packs específicos a los que aplicar la acción mediante una lista con checkboxes.
+1.  **Bug en la Ampliación Selectiva:** Corregir la funcionalidad de ampliación selectiva de artículos en un alquiler activo, que seleccionaba todos los artículos a la vez y agrupaba incorrectamente los packs.
+2.  **Feature: Pagos Mixtos:** Implementar un sistema de pago mixto (efectivo y tarjeta) en todos los flujos de cobro: nuevos alquileres, ampliaciones y liquidación de devoluciones, registrando el desglose en la base de datos.
+3.  **Bug de Facturación con Stripe:** Sincronizar los números de factura generados por la aplicación con los de Stripe, asegurando que el ID de la factura de Stripe sea la fuente de verdad.
+4.  **Bug en Descarga de Facturas:** Arreglar la descarga de facturas de Stripe, que fallaba debido a que las URLs generadas caducaban.
+5.  **Feature: Flujo de Cancelación de Suscripción:** Reemplazar un texto estático por un flujo de cancelación real que interactúe con la API de Stripe para programar la cancelación al final del periodo de facturación ().
+6.  **Feature: Instalación de Meta Pixel:** Añadir el script del pixel de Meta a todo el sitio.
+7.  **Bug en Precios de Ampliación:** Asegurar que el cálculo del precio al ampliar un alquiler respete la información del pack (nombre y precio) tal y como se guardó en el ticket original, en lugar de recalcularlo basado en las definiciones actuales de la base de datos.
 
 **PRODUCT REQUIREMENTS:**
-1.  **Integridad de Datos:** Eliminar todos los bugs que causan duplicación de datos (packs, transacciones).
-2.  **Flexibilidad Operativa:** Permitir la gestión individual de artículos dentro de un mismo alquiler (fechas, precios, ampliaciones).
-3.  **Precisión Financiera:** Asegurar que los cálculos de devoluciones, reembolsos y ampliaciones sean exactos y se reflejen correctamente en la caja.
-4.  **Usabilidad Mejorada:** Implementar una interfaz de checklist para que la modificación de alquileres activos sea granular e intuitiva.
+1.  **Integridad Financiera:** Garantizar que todos los cálculos de precios, pagos (simples y mixtos) y facturas sean precisos y consistentes entre el sistema y Stripe.
+2.  **Flexibilidad Operativa:** Permitir a los empleados gestionar pagos y modificaciones de alquileres complejos (pagos mixtos, ampliaciones de packs modificados) sin errores.
+3.  **Autonomía del Usuario:** Proporcionar a los clientes un flujo de autoservicio completo para la gestión de sus suscripciones, incluyendo la cancelación y la descarga de facturas oficiales.
+4.  **Cumplimiento y Trazabilidad:** Asegurar que todos los documentos fiscales (facturas) se correspondan 1 a 1 con los registros de Stripe y que las transacciones sean fácilmente auditables.
 
 **User's preferred language**: Spanish
 
 **what currently exists?**
-La aplicación es un SaaS de gestión de alquileres con backend en FastAPI y frontend en React. Durante esta sesión, se han corregido con éxito una serie de bugs críticos que afectaban la integridad de los datos y la lógica financiera: duplicación de packs al editar y en nuevos alquileres, cálculos erróneos en devoluciones, y duplicación de movimientos de caja. También se implementó la funcionalidad para que cada artículo en la cesta de un nuevo alquiler sea una línea independiente.
+La aplicación es un SaaS de gestión de alquileres y suscripciones con backend en FastAPI y frontend en React. Durante esta sesión, el agente ha completado una cantidad significativa de trabajo, resolviendo bugs críticos e implementando varias funcionalidades solicitadas por el usuario. Se ha implementado un sistema robusto de pagos mixtos, se han sincronizado las facturas con Stripe, se ha creado un flujo de cancelación de suscripciones funcional, se ha instalado el Meta Pixel, y se ha añadido más granularidad a las modificaciones de alquileres activos.
 
-La aplicación es ahora mucho más estable, pero la última funcionalidad solicitada —la modificación selectiva de artículos en alquileres activos— se encuentra a medio implementar y no funciona.
+La última tarea abordada fue un bug crítico en el cálculo de precios para la ampliación de alquileres, donde el sistema no respetaba el pack original del ticket. El agente ha implementado una solución completa para este problema, pero está pendiente de una verificación final.
 
 **Last working item**:
-- **Last item agent was working:** Implementando la funcionalidad de Ampliación Selectiva en alquileres activos. El objetivo era mostrar un modal con una lista de los artículos del alquiler, permitiendo al usuario seleccionar con checkboxes cuáles ampliar. La implementación actual está rota.
-    - El usuario reportó dos errores críticos:
-        1. Al marcar el checkbox de un artículo, todos los artículos de la lista se seleccionan automáticamente.
-        2. La lógica agrupa incorrectamente todos los artículos como si fueran un solo pack, en lugar de respetar los packs reales y los artículos individuales. El agente identificó que esto se debía a una lógica de agrupación errónea basada en el precio del artículo en lugar de un identificador de pack único.
-- **Status:** IN PROGRESS
-- **Agent Testing Done:** N
-- **Which testing method agent to use?** Frontend testing agent. El próximo agente debe corregir la lógica de agrupación y selección en  y luego verificar el flujo completo de ampliación selectiva.
-- **User Testing Done:** Y (Confirmó que la funcionalidad está rota).
+- **Last item agent was working:** Corregir el bug de cálculo de precios en la ampliación de alquileres. El objetivo era asegurar que el sistema use el  y  guardados en el ticket del alquiler original para calcular el precio del día extra, en lugar de re-evaluar los artículos contra la base de datos y obtener un precio incorrecto.
+    - El agente modificó el frontend () para enviar esta información, el backend () para almacenarla y las rutas () para usarla en los cálculos de ampliación ( y ).
+- **Status:** IN PROGRESS (La implementación está completa, pero pendiente de verificación E2E).
+- **Agent Testing Done:** N (Solo se verificó que no había errores de lint y que los servicios se reiniciaban correctamente).
+- **Which testing method agent to use?** Frontend testing agent. Es crucial para validar el flujo completo.
+- **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1: La funcionalidad de Ampliación Selectiva está rota (P0)**
-    - **Attempted fixes:** El agente anterior añadió un modal con una checklist en . Identificó que la agrupación de items era incorrecta (basada en precio) y que necesitaba un  para agrupar correctamente los componentes de un pack. Empezó a añadir este campo en el backend (, ) y en el payload del frontend (), pero la implementación de la lógica de agrupación y selección en  sigue siendo incorrecta o está incompleta.
+- **Issue 1: Verificar el fix del cálculo de precios en ampliaciones (P0)**
+    - **Attempted fixes:** El agente implementó una solución que parece sólida:
+        1.  Se modificó  para incluir  y  en el payload de creación de alquiler.
+        2.  Se actualizaron los modelos Pydantic en  para aceptar y almacenar estos campos en la base de datos.
+        3.  Se refactorizaron los endpoints  y  en , creando una nueva función  que utiliza el  almacenado para obtener el precio correcto, evitando la lógica de re-evaluación errónea.
     - **Next debug checklist:**
-        1.  **Validar y Completar Backend:** Asegurarse de que el campo  esté en el modelo  () y que el endpoint  () lo guarde correctamente en la base de datos.
-        2.  **Validar y Completar Frontend (Payload):** Confirmar que  genera un ID único () para cada pack añadido a la cesta y lo envía en el payload al crear un alquiler. Este ID debe ser el mismo para todos los componentes del *mismo* pack en la cesta.
-        3.  **Refactorizar Lógica de Agrupación:** En , reescribir la función que agrupa los artículos para el modal de ampliación. Debe usar  para agrupar los componentes de un pack. Los artículos sin este ID o con IDs diferentes deben tratarse como seleccionables individualmente.
-        4.  **Corregir Lógica de Selección:** Depurar el manejador de los checkboxes para que la selección de un item (o un pack) no seleccione todos los demás. El estado de la selección debe gestionarse a nivel de cada artículo/grupo.
-    - **Why fix this issue and what will be achieved with the fix?** Es una funcionalidad clave solicitada por el usuario para añadir flexibilidad a la operativa diaria. La implementación actual es inutilizable.
+        1.  Crear un test E2E con el .
+        2.  El escenario de prueba debe ser:
+            a. Crear un nuevo alquiler que contenga un pack.
+            b. Ir a Alquileres Activos y seleccionar la opción de ampliar dicho alquiler.
+            c. **Verificar** que el precio del día extra que muestra el modal de ampliación se basa en la tarifa del pack original (tal como se vendió) y no en un nuevo cálculo.
+        3.  Si el test falla, revisar el payload enviado desde  y la lógica de  en .
+    - **Why fix this issue and what will be achieved with the fix?** Es un bug crítico que causa pérdidas económicas y errores de facturación. Su solución garantiza la integridad financiera de las ampliaciones.
     - **Status:** IN PROGRESS
-    - **Is recurring issue?** N
-    - **Should Test frontend/backend/both after fix?** Frontend.
+    - **Is recurring issue?** Y (Es una manifestación de problemas recurrentes con la lógica de precios y la integridad de los datos del ticket).
+    - **Should Test frontend/backend/both after fix?** Both (a través del frontend testing agent).
     - **Blocked on other issue:** No.
 
 **In progress Task List**:
@@ -53,96 +56,115 @@ None.
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks:**
-    - **Aplicar Lógica Selectiva a Sustitución y Cambio (P1):** Una vez que la ampliación selectiva funcione, replicar la misma lógica de checklist para los modales de Sustituir y Cambiar en alquileres activos.
-    - **Reimplementar Sidebar Colapsable (P1):** Tarea pendiente de una sesión anterior.
-- **Future Tasks:**
-    - **Pop-up de Intento de Salida (P2):** Implementar un pop-up para retener a los usuarios que intentan abandonar el sitio.
+    - **Aplicar Lógica Selectiva a Cambio (P1):** El checklist para seleccionar artículos específicos se implementó para Sustituir pero no para Cambiar. Es necesario replicar esta funcionalidad en el modal de Cambio en .
+    - **Reimplementar Sidebar Colapsable (P1):** Tarea de usabilidad pendiente de una sesión anterior.
 
 **Completed work in this session**
-- **Fix: Duplicación de Packs al Editar ():** Se corrigió una condición de carrera en el estado de React usando  para diferenciar correctamente entre crear y actualizar.
-- **Fix: Duplicación de Líneas al Cambiar Tipo de Pack ():** Se resolvió un bug complejo en el que cambiar el tipo de pack en la cesta duplicaba la línea. La solución fue actualizar el estado de los packs directamente en lugar de depender de un  problemático.
-- **Feature: Desagrupar Artículos en la Cesta ():** Se modificó la lógica para asignar un  único a cada artículo, permitiendo que productos idénticos existan en filas separadas para su edición individual.
-- **Fix: Cálculo de Saldo en Devoluciones Parciales ( y ):** Se ajustó la lógica para que el cálculo de saldo se base en el precio unitario () de cada artículo devuelto, evitando cobros incorrectos.
-- **Fix: Habilitar Reembolsos por Devolución Anticipada (, , ):** Se implementó el cálculo de reembolsos añadiendo el campo  a cada artículo en el alquiler para saber su duración contratada individual.
-- **Fix: Duplicación de Movimientos de Caja (, ):** Se corrigió un bug que duplicaba los pagos de ampliaciones. La solución fue actualizar el  en el backend y añadir una  para hacer la transacción idempotente.
+- **Fix: Bug en Ampliación Selectiva ():** Se corrigieron dos errores que impedían el funcionamiento del modal de selección de artículos para ampliar.
+- **Feature: Sistema de Pagos Mixtos:** Se implementó en toda la aplicación (, , ) la capacidad de cobrar con efectivo y tarjeta en una sola transacción, creando un componente reutilizable  y actualizando el backend ().
+- **Fix: Sincronización de Facturas con Stripe:** Se corrigió la lógica en  y  para usar el  de Stripe como ID de factura y se actualizó el frontend () para mostrarlo.
+- **Feature: Flujo de Cancelación/Reactivación de Suscripción:** Se reemplazó un texto informativo por un flujo funcional en  que interactúa con la API de Stripe para gestionar .
+- **Feature: Instalación de Meta Pixel:** Se añadió el script de seguimiento en .
+- **Fix: Descarga de Facturas de Stripe:** Se solucionó el problema de las URLs de factura caducadas creando un nuevo endpoint en  que obtiene una URL fresca bajo demanda y actualizando .
+- **Fix: Bugs en :** Se corrigió un problema de inicialización y se limpió código muerto en .
+- **Feature: Selector de Artículo para Sustitución:** Se añadió una checklist en el modal de Sustituir () para seleccionar qué artículo se va a reemplazar.
+- **Feature: Pop-up de Intento de Salida:** Se creó y registró el componente .
+- **Fix (en curso de verificación): Precios de Ampliación:** Se refactorizó la lógica del backend para que los precios de ampliación respeten el pack guardado en el ticket.
 
 **Earlier issues found/mentioned but not fixed**
 None.
 
 **Known issue recurrence from previous fork**
-El usuario ha expresado frustración por bugs que parecen reaparecer (problemas que ya habíamos concluido antes y vuelven a ocurrir). Esto se debe a la alta complejidad y fragilidad de la gestión del estado en componentes grandes de React como  y , donde problemas similares (duplicaciones) surgen en diferentes contextos.
+La fragilidad de la gestión del estado en componentes grandes de React (, ) sigue siendo una fuente de bugs. El problema de los precios de ampliación es un ejemplo de esto, donde el sistema no confía en los datos de una transacción pasada y intenta recalcularlos, causando inconsistencias.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **React State & Instance Management:** La causa raíz de la mayoría de los bugs. La solución para el problema actual depende de crear un  en el momento de la venta para diferenciar los packs en la cesta, en lugar de confiar en la definición del pack.
-- **Atomic Backend Logic:** Se ha evolucionado hacia el almacenamiento de propiedades clave (, ) a nivel de cada artículo individual dentro de un alquiler, lo que permite cálculos financieros mucho más precisos y flexibles.
-- **Idempotency:** Se introdujo una  en los movimientos de caja para prevenir la creación de registros duplicados debido a problemas en el cliente (ej. doble clic).
+- **Data Integrity (Ticket of Record):** El principio clave de la última solución. El sistema ahora almacena (, ) en el momento de la venta y confía en esos datos para operaciones futuras (ampliaciones), en lugar de re-evaluar la composición de los artículos.
+- **On-Demand API Calls for Fresh Data:** La solución para las facturas de Stripe que caducan. En lugar de almacenar la URL, se obtiene una nueva del API de Stripe justo cuando el usuario hace clic en Descargar.
+- **Stripe Subscription Management:** Uso de  para gestionar cancelaciones de forma no destructiva, permitiendo al usuario usar el servicio hasta el final del ciclo pagado y reactivarlo si cambia de opinión.
+- **Component-Based Refactoring:** La creación del componente reutilizable  es un paso positivo para reducir la complejidad en los componentes monolíticos (, ).
 
 **key DB schema**
-- **rentals.items:** 
-- **cash_movements:** 
+- **rentals.items:** Se añadieron los campos  para preservar la información del pack en el momento de la venta.
+- **rentals:** Se añadió el campo  para registrar los pagos mixtos.
+- **billing_payments:** Se añadieron los campos  para una mejor trazabilidad con Stripe.
 
 **changes in tech stack**
 None.
 
 **All files of reference**
-- **Para el problema actual:**
-    -  (foco principal del bug).
-    -  (donde se debe generar el ).
-    -  (donde se debe guardar el ).
-    -  (donde se debe definir el ).
+- **Para el problema actual (Verificación):**
+    - 
+    - 
+    - 
+    - 
+- **Otros archivos importantes modificados en esta sesión:**
+    - 
+    - 
+    - 
+    - 
+    - 
 
 **Areas that need refactoring**:
-- **Deuda Técnica Alta:** Los componentes de React como  y  son monolíticos, con una gestión de estado extremadamente compleja y propensa a errores. Una refactorización para extraer lógica a custom hooks más pequeños o el uso de una librería de gestión de estado (ej. Zustand) reduciría la recurrencia de bugs.
+La deuda técnica en  y  sigue siendo **Alta**. Aunque se han añadido funcionalidades, la complejidad de estos archivos monolíticos continúa creciendo, lo que aumenta el riesgo de futuras regresiones. Sería beneficioso extraer más lógica a custom hooks o componentes más pequeños.
 
 **key api endpoints**
-- : Debe ser verificado para asegurar que el  se recibe y almacena.
-- : El endpoint objetivo de la nueva funcionalidad. Su payload deberá ser modificado para aceptar una lista de  seleccionados en lugar de aplicar la acción a todos.
+- **NUEVOS:**
+    - 
+    - 
+- **MODIFICADOS:**
+    -  (acepta , , )
+    -  (usa  para precio)
+    -  (usa  para precio)
+    -  (inicia cancelación en Stripe)
+    -  (usa invoice ID de Stripe)
+    -  (expone campos de Stripe)
+    -  (acepta )
+    -  (acepta )
 
 **Critical Info for New Agent**
-- **PRIORIDAD MÁXIMA:** La tarea más urgente es arreglar la funcionalidad de Ampliación Selectiva.
-- **ENFOQUE:** No intentes parchear la lógica de agrupación actual. La solución correcta pasa por implementar el flujo completo de :
-    1.  Generarlo en  al crear el alquiler.
-    2.  Guardarlo en la base de datos a través de .
-    3.  Usarlo en  como única fuente de verdad para agrupar los componentes de un pack.
-- **NO REPETIR ERRORES:** El agente anterior intentó agrupar por precio, lo cual es incorrecto y fue la causa del fallo reportado por el usuario. Usa solo el .
+- **PRIORIDAD MÁXIMA:** La tarea más urgente es **verificar el fix del cálculo de precios en ampliaciones**. No asumas que funciona solo porque el código está implementado. Utiliza el  para un test E2E riguroso.
+- El usuario es muy detallista. Presta atención a las especificaciones exactas de sus solicitudes, ya que a menudo contienen la clave para la solución correcta (ej. respetar la realidad del ticket, no la DB).
+- Dada la fragilidad del frontend, cualquier cambio, por pequeño que sea, debe ser probado para evitar regresiones.
 
 **documents and test reports created in this job**
--  (actualizado múltiples veces durante la sesión).
+-  ha sido actualizado consistentemente.
+- Múltiples informes de  fueron generados durante la sesión.
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Reporta que la implementación de ampliación selectiva está rota: seleccionar un item los selecciona todos y la agrupación de packs es incorrecta. (PENDIENTE - P0)
-2.  **User:** Solicita la funcionalidad de ampliación/modificación selectiva de artículos en un alquiler activo mediante una checklist. (En Progreso)
-3.  **User:** Reporta que los pagos por ampliación de alquiler se duplican en la caja. (Resuelto)
-4.  **User:** Reporta que el sistema no calcula reembolsos por devoluciones anticipadas en tickets con duraciones mixtas. (Resuelto)
-5.  **User:** Reporta que, en devoluciones parciales, el sistema pide un pago adicional incorrectamente. (Resuelto)
-6.  **User:** Solicita que cada artículo en la cesta de nuevo alquiler sea una línea independiente para permitir fechas de devolución distintas. (Resuelto)
-7.  **User:** Reporta un bug crítico: al cambiar el tipo de pack en la cesta, se duplica la línea. (Resuelto)
-8.  **User:** Reporta que el bug de duplicación de packs al editar sigue ocurriendo. (Resuelto)
-9.  **User:** Reporta que el bug de duplicación de packs (que se creía resuelto) persiste. (Resuelto)
-10. **User:** Manifiesta frustración por la reaparición de bugs ya solucionados. (Contexto importante)
+1.  **User:** Pide corregir el cálculo de precios en ampliaciones para que respete el pack del ticket original. (PENDIENTE DE VERIFICACIÓN)
+2.  **User:** Confirma y pide continuar con las próximas tareas. (Resuelto)
+3.  **User:** Pide corregir la descarga de facturas de Stripe porque las URLs caducan. (Resuelto)
+4.  **User:** Proporciona el código del Meta Pixel para su instalación. (Resuelto)
+5.  **User:** Pide implementar un flujo de cancelación de suscripción real en lugar de un texto estático. (Resuelto)
+6.  **User:** Reporta que los números de factura del sistema no coinciden con los de Stripe. (Resuelto)
+7.  **User:** Pide implementar un sistema de pagos mixtos (efectivo/tarjeta). (Resuelto)
+8.  **User:** Da feedback positivo sobre el fix de la ampliación selectiva. (Contexto)
+9.  **User:** Pide proceder con las tareas inmediatas del plan. (Contexto)
+10. **Agent:** Propone un plan para arreglar el bug de ampliación selectiva. (Contexto)
 
 **Project Health Check:**
-- **Broken:** La funcionalidad de modificación selectiva de alquileres activos, solicitada por el usuario, está implementada pero no funciona.
+- **Broken:** Ninguna funcionalidad principal está rota, pero la última corrección de precios está pendiente de una verificación crucial.
 - **Mocked:** N/A
-- **Technical Debt:** **Alta.** La complejidad de la gestión del estado en los componentes principales de React es una fuente constante de bugs y regresiones.
+- **Technical Debt:** **Alta.** La complejidad de los componentes de React sigue siendo el principal riesgo técnico del proyecto.
 
 **3rd Party Integrations**
-- Stripe Billing
+- Stripe (Billing, Subscriptions, Invoices)
+- Meta (Facebook Pixel)
 - Postmark
 - Google Analytics
 
 **Testing status**
-- **Testing agent used after significant changes:** YES (para casi todos los bugs resueltos en esta sesión).
+- **Testing agent used after significant changes:** YES. Fue utilizado con éxito para corregir y validar múltiples funcionalidades, incluyendo el flujo de cancelación.
 - **Troubleshoot agent used after agent stuck in loop:** NO
 - **Test files created:** No.
-- **Known regressions:** La nueva funcionalidad de Ampliación Selectiva no funciona.
+- **Known regressions:** Ninguna conocida, pero la alta complejidad del código crea un riesgo constante.
 
 **Credentials to test flow:**
 - **Super Admin:**  (password: )
 - **Regular Admin:**  (password: )
 
 **What agent forgot to execute**
-El agente no olvidó ninguna tarea, pero falló en la implementación de la última solicitud del usuario. La lógica de agrupación para la selección de artículos fue incorrecta desde el principio, lo que llevó a una funcionalidad rota.</analysis>
+El plan incluía aplicar la lógica de selección de artículos a Sustitución y Cambio. El agente lo implementó para Sustitución pero no para Cambio. Esta es una tarea pendiente para el próximo agente.</analysis>
