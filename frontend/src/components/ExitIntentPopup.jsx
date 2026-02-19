@@ -18,18 +18,18 @@ const ExitIntentPopup = () => {
   const shownRef = useRef(false); // only show once per session
   const isAuthenticated = !!localStorage.getItem("token");
 
-  // Don't show inside the authenticated dashboard
-  if (isAuthenticated) return null;
-
   const handleMouseOut = useCallback((e) => {
     // Trigger when cursor leaves through the top of the viewport
-    if (e.clientY <= 5 && !shownRef.current) {
+    if (e.clientY <= 5 && !shownRef.current && !isAuthenticated) {
       shownRef.current = true;
       setOpen(true);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
+    // Don't bind anything for authenticated users
+    if (isAuthenticated) return;
+
     // Mouse exit intent
     document.addEventListener("mouseout", handleMouseOut);
 
@@ -45,7 +45,10 @@ const ExitIntentPopup = () => {
       document.removeEventListener("mouseout", handleMouseOut);
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
-  }, [handleMouseOut]);
+  }, [isAuthenticated, handleMouseOut]);
+
+  // Don't render for authenticated dashboard users
+  if (isAuthenticated) return null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
