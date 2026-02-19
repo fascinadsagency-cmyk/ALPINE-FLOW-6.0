@@ -818,7 +818,17 @@ agent_communication:
           agent: "testing"
           comment: "BUG FIX VERIFIED 100% (3/3): Edit name → pack count 7→7 ✅, Edit price → pack count 7→7 ✅, Create new → pack count 7→8 ✅. Also fixed secondary bug: getCategoryBadge/getCategoryIcon ReferenceError in delete dialog replaced with getItemLabel()."
 
-  - task: "Automatic Pack Detection in New Rental"
+  - task: "Unified Checkout Flow & Fiscal Data Validation"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/Billing.jsx, /app/frontend/src/pages/PlanSelection.jsx, /app/backend/routes/billing.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Implemented: 1) PlanSelection.jsx now calls /api/plan/upgrade (same as Billing.jsx) instead of /api/subscription/checkout - both flows identical. 2) /api/plan/upgrade in billing.py now adds billing_address_collection='required', tax_id_collection={'enabled':True}, customer_update={'address':'auto','name':'auto'} to the Stripe session for trial->paid case. 3) Billing.jsx fiscal data section: when billing_locked=true shows read-only data with lock message; when billing_locked=false shows informative message that Stripe will collect data during checkout. Removed Save button and local editing entirely."
     implemented: true
     working: false
     file: "/app/frontend/src/pages/NewRental.jsx"
