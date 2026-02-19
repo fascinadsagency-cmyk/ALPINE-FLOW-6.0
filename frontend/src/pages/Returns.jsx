@@ -102,6 +102,8 @@ export default function Returns() {
     originalPaymentMethod: "cash"
   });
   const [settlementProcessing, setSettlementProcessing] = useState(false);
+  // Mixed payment state for settlement cobro (balance > 0)
+  const [settlementMixedPayment, setSettlementMixedPayment] = useState({ cashAmount: 0, cardAmount: 0, method: "cash", change: 0, isValid: false, mode: "cash" });
   
   // NUEVO: Opción de anulación total / devolución completa
   const [fullRefundOverride, setFullRefundOverride] = useState(false);
