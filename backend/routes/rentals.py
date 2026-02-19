@@ -160,6 +160,7 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
         "days": days,
         "items": items_data,
         "payment_method": rental.payment_method,
+        "payment_detail": rental.payment_detail,  # Mixed payment breakdown {cash, card}
         "total_amount": rental.total_amount,
         "paid_amount": actual_paid,
         "pending_amount": actual_pending,
