@@ -1248,7 +1248,7 @@ async def reactivate_subscription(current_user: CurrentUser = Depends(require_ad
         raise HTTPException(status_code=500, detail=str(e))
 
 
-
+@router.get("/subscription/status")
 async def get_subscription_status(
     current_user: CurrentUser = Depends(get_current_user)
 ):
