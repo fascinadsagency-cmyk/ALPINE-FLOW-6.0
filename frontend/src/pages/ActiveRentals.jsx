@@ -1948,6 +1948,9 @@ export default function ActiveRentals() {
           new_item_barcode: swapNewItem.barcode || swapNewItem.internal_code,
           days_remaining: parseInt(swapNewDays) || swapDaysRemaining,
           payment_method: swapPaymentMethod,
+          payment_detail: swapPaymentMethod === "mixed"
+            ? { cash: swapMixedPayment?.cashAmount || 0, card: swapMixedPayment?.cardAmount || 0 }
+            : null,
           delta_amount: swapDelta?.delta || 0
         }, {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
