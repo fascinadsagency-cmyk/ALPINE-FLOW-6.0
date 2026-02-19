@@ -375,9 +375,9 @@ async def check_and_send_trial_reminders(db, reminder_days=3):
     now = datetime.now(timezone.utc)
     sent_count = 0
 
-    # Find all trial stores
+    # Find all trial stores that are active AND NOT explicitly cancelled
     trial_stores = []
-    async for store in db.stores.find({"plan_type": "trial", "status": "active"}):
+    async for store in db.stores.find({"plan_type": "trial", "status": "active", "trial_cancelled": {"$ne": True}}):
         trial_start_str = store.get("trial_start_date")
         if not trial_start_str:
             continue
