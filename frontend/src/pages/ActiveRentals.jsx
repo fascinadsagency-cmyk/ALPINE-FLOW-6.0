@@ -600,6 +600,8 @@ export default function ActiveRentals() {
 
   // ============ EXTEND ITEMS MODAL STATE ============
   const [extendModalOpen, setExtendModalOpen] = useState(false);
+  // Mixed payment state for extend modal
+  const [extendMixedPayment, setExtendMixedPayment] = useState({ cashAmount: 0, cardAmount: 0, method: "cash", change: 0, isValid: false, mode: "cash" });
   const [extendRental, setExtendRental] = useState(null);
   const [extendNewEndDate, setExtendNewEndDate] = useState("");
   const [extendNewDays, setExtendNewDays] = useState(0);
