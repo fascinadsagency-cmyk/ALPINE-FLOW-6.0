@@ -692,7 +692,27 @@ export default function Billing() {
             </div>
           </CardHeader>
           <CardContent>
-            {planStatus.cancel_at_period_end ? (
+          {planStatus.is_trial ? (
+              /* ── TRIAL: acceso se pierde inmediatamente ── */
+              <div className="space-y-4">
+                <div className="p-4 bg-orange-50 border border-orange-200 rounded-xl flex items-start gap-3">
+                  <AlertTriangle className="h-5 w-5 text-orange-600 flex-shrink-0 mt-0.5" />
+                  <p className="text-sm text-orange-800">
+                    Si cancelas el trial, <strong>perderás el acceso a todos tus datos de forma inmediata</strong>.
+                    No se realizará ningún cargo. No es necesario introducir datos de pago.
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  className="border-orange-300 text-orange-700 hover:bg-orange-100 hover:text-orange-800 font-semibold"
+                  onClick={() => setShowCancelDialog(true)}
+                  data-testid="cancelar-trial-btn"
+                >
+                  <AlertTriangle className="h-4 w-4 mr-2" />
+                  Cancelar Trial y perder acceso
+                </Button>
+              </div>
+            ) : planStatus.cancel_at_period_end ? (
               /* ── ESTADO: CANCELACIÓN PENDIENTE → mostrar "Reactivar" ── */
               <div className="space-y-4">
                 <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl" data-testid="cancel-pending-info">
