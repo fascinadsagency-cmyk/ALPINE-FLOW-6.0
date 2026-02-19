@@ -173,11 +173,14 @@ class TariffResponse(BaseModel):
 class RentalItemInput(BaseModel):
     barcode: str
     person_name: Optional[str] = ""
-    is_generic: Optional[bool] = False  # Flag for generic items
-    quantity: Optional[int] = 1  # Quantity for generic items
-    unit_price: Optional[float] = 0  # Unit price for this item
-    item_days: Optional[int] = None  # Individual days for this item (may differ from rental.days)
-    pack_instance_id: Optional[str] = None  # Groups items belonging to the same pack
+    is_generic: Optional[bool] = False
+    quantity: Optional[int] = 1
+    unit_price: Optional[float] = 0
+    item_days: Optional[int] = None
+    pack_instance_id: Optional[str] = None   # Groups same-pack items together
+    pack_id: Optional[str] = None            # DB ID of the pack definition (for extension pricing)
+    pack_name: Optional[str] = None          # Pack name as chosen at time of sale (never re-evaluated)
+    custom_type_label: Optional[str] = None
 
 class RentalCreate(BaseModel):
     customer_id: str
