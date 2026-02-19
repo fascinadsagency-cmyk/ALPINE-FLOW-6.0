@@ -3416,34 +3416,17 @@ export default function Returns() {
               <div className="space-y-2">
                 <Label>Método de {settlementData.balance > 0 ? 'cobro' : 'reembolso'}</Label>
                 
-                {/* COBRO (balance > 0) con método original PENDIENTE → selector libre */}
+                {/* COBRO (balance > 0) con método original PENDIENTE → selector libre con mixto */}
                 {settlementData.balance > 0 && settlementData.originalPaymentMethod === 'pending' ? (
                   <>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={() => setSettlementData(prev => ({...prev, paymentMethod: 'cash'}))}
-                        className={`h-10 px-3 flex items-center justify-center gap-2 rounded-md border-2 font-medium transition-colors ${
-                          settlementData.paymentMethod === 'cash'
-                            ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-                        }`}
-                      >
-                        <Banknote className="h-4 w-4" />
-                        Efectivo
-                      </button>
-                      <button
-                        onClick={() => setSettlementData(prev => ({...prev, paymentMethod: 'card'}))}
-                        className={`h-10 px-3 flex items-center justify-center gap-2 rounded-md border-2 font-medium transition-colors ${
-                          settlementData.paymentMethod === 'card'
-                            ? 'border-blue-500 bg-blue-50 text-blue-700'
-                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-                        }`}
-                      >
-                        <CreditCard className="h-4 w-4" />
-                        Tarjeta
-                      </button>
-                    </div>
-                    <p className="text-xs text-blue-600 flex items-center gap-1">
+                    <MixedPaymentInput
+                      total={settlementData.balance}
+                      onChange={(state) => {
+                        setSettlementMixedPayment(state);
+                        setSettlementData(prev => ({...prev, paymentMethod: state.method}));
+                      }}
+                    />
+                    <p className="text-xs text-blue-600 flex items-center gap-1 mt-1">
                       <AlertTriangle className="h-3 w-3" />
                       Pago pendiente: elige cómo cobra el cliente en este momento
                     </p>
