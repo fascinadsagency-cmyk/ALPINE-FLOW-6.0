@@ -404,7 +404,14 @@ async def reactivate_subscription(db, store_id):
         }
 
     if not init_stripe():
-        return {"has_subscription": True, "plan_type": store.get("plan_type"), "status": "unknown"}
+        # Fallback to DB values when Stripe is not configured
+        return {
+            "has_subscription": True,
+            "plan_type": store.get("plan_type"),
+            "status": "unknown",
+            "cancel_at_period_end": store.get("subscription_cancel_at_period_end", False),
+            "current_period_end": store.get("plan_expires_at"),
+        }
 
     try:
         subscription = stripe.Subscription.retrieve(sub_id)
@@ -422,10 +429,12 @@ async def reactivate_subscription(db, store_id):
             "cancel_at_period_end": subscription.cancel_at_period_end,
         }
     except stripe.error.InvalidRequestError:
+        # Fallback to DB values when Stripe subscription is invalid
         return {
             "has_subscription": False,
             "plan_type": store.get("plan_type", "trial"),
             "status": "expired",
+            "cancel_at_period_end": store.get("subscription_cancel_at_period_end", False),
         }
 
 
