@@ -82,6 +82,9 @@ async def check_plan_limit(current_user, limit_type: str):
     plan_info = get_plan_limits(store)
     plan_type = store.get("plan") or store.get("plan_type", "trial")
     if plan_type == "trial":
+        # Block immediately if trial was explicitly cancelled
+        if store.get("trial_cancelled"):
+            raise HTTPException(status_code=403, detail="Tu periodo de prueba ha sido cancelado. Por favor, selecciona un plan para continuar.")
         trial_start = store.get("trial_start_date")
         if trial_start:
             if isinstance(trial_start, str):
