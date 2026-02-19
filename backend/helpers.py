@@ -87,7 +87,7 @@ async def check_plan_limit(current_user, limit_type: str):
                 trial_start_dt = datetime.fromisoformat(trial_start.replace('Z', '+00:00'))
             else:
                 trial_start_dt = trial_start
-            if (datetime.now(timezone.utc) - trial_start_dt).days > 15:
+            if (datetime.now(timezone.utc) - trial_start_dt).days > 14:
                 raise HTTPException(status_code=403, detail="Tu periodo de prueba ha expirado. Por favor, selecciona un plan para continuar.")
     store_filter = current_user.get_store_filter()
     limit_map = {
