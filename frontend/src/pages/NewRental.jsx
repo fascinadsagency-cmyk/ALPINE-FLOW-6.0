@@ -264,6 +264,8 @@ export default function NewRental() {
   const [paymentMethodSelected, setPaymentMethodSelected] = useState("cash");
   const [cashGiven, setCashGiven] = useState("");
   const [processingPayment, setProcessingPayment] = useState(false);
+  // Mixed payment state (replaces single-method)
+  const [mixedPaymentState, setMixedPaymentState] = useState({ cashAmount: 0, cardAmount: 0, method: "cash", change: 0, isValid: false, mode: "cash" });
   
   // Auto cash opening modal (NEW)
   const [showAutoOpenCashDialog, setShowAutoOpenCashDialog] = useState(false);
