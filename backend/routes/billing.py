@@ -1224,7 +1224,31 @@ async def downgrade_to_trial(current_user: CurrentUser = Depends(require_admin))
 
 
 
-@router.get("/subscription/status")
+@router.post("/subscription/reactivate")
+async def reactivate_subscription(current_user: CurrentUser = Depends(require_admin)):
+    """
+    Reactivate a subscription that was marked for cancellation.
+    Sets cancel_at_period_end=False so the subscription renews normally.
+    """
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    if not store:
+        raise HTTPException(status_code=404, detail="Tienda no encontrada")
+    if not store.get("stripe_subscription_id"):
+        raise HTTPException(status_code=400, detail="No hay suscripción activa de Stripe")
+    if not store.get("subscription_cancel_at_period_end"):
+        raise HTTPException(status_code=400, detail="La suscripción no está pendiente de cancelación")
+
+    try:
+        result = await stripe_billing.reactivate_subscription(db, current_user.store_id)
+        return {"success": True, "message": "Suscripción reactivada. Se renovará automáticamente.", **result}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Reactivate error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+
 async def get_subscription_status(
     current_user: CurrentUser = Depends(get_current_user)
 ):
