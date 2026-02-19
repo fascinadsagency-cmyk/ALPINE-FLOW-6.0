@@ -1,0 +1,89 @@
+{
+  "summary": "Frontend testing of 3 features: (1) Payment Dialog in New Rental with MixedPaymentInput, (2) Swap Modal in ActiveRentals, (3) ExitIntentPopup for unauthenticated users",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "NewRental - Payment Dialog",
+        "issue": "Payment dialog may not open when clicking Completar button with €0.00 total (item shows 'Sin tarifa'). The Emergent badge overlay intercepts the click - need force=True or data-testid selector.",
+        "selector": "[data-testid='complete-rental-btn']",
+        "priority": "HIGH"
+      },
+      {
+        "component": "Tariffs",
+        "issue": "Item type mismatch: SKI001 has item_type='Esquís' but tariffs are configured for 'esqui_gama_media'. This causes 'Sin tarifa' display and €0.00 total.",
+        "selector": "N/A - Configuration issue",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "ExitIntentPopup": {
+      "status": "PASSED",
+      "details": [
+        "Component correctly imported in App.js (line 2)",
+        "Rendered inside BrowserRouter (line 260)",
+        "Shows popup for unauthenticated users on mouse exit intent (clientY <= 5)",
+        "Does NOT render for authenticated users (returns null when token exists)",
+        "Displays marketing message: '¡Espera un momento!' with ski emoji",
+        "Shows value propositions and CTA button 'Prueba gratis 14 días'"
+      ]
+    },
+    "MixedPaymentInput_Component": {
+      "status": "CODE_REVIEW_PASSED",
+      "details": [
+        "Component exists at /app/frontend/src/components/MixedPaymentInput.jsx",
+        "Has 5 payment mode buttons: Efectivo, Tarjeta, Mixto, Pendiente, Online",
+        "Auto-initializes cashAmount when absTotal > 0 and mode='cash' (line 35-40)",
+        "Correctly enables/disables based on mode (pending/online always valid)",
+        "Button text changes to 'Guardar' for pending mode in NewRental dialog (line 3799)"
+      ]
+    },
+    "NewRental_PaymentDialog": {
+      "status": "UNABLE_TO_FULLY_TEST",
+      "reason": "Dialog not opening during test - likely due to €0.00 total (Sin tarifa) or Emergent badge intercepting click",
+      "code_review": [
+        "completeRental function only checks for customer and items.length (line 1868-1878)",
+        "setShowPaymentDialog(true) is called correctly (line 1877)",
+        "Dialog code is correct at line 3747-3805",
+        "MixedPaymentInput receives showPending=true and showOnline=true"
+      ]
+    },
+    "ActiveRentals_SwapModal": {
+      "status": "UNABLE_TO_TEST",
+      "reason": "No active rentals exist in the system (0 de 0)",
+      "code_review": [
+        "Swap modal item selector exists at lines 2912-2941",
+        "Shows list of rental items when swapRental && !swapOldItem",
+        "Uses data-testid='swap-item-pick-{barcode}' for each item button",
+        "Clicking item calls setSwapOldItem(item) and advances to scanner step"
+      ]
+    }
+  },
+  "test_report_links": [],
+  "action_items": [
+    "CRITICAL: Configure tariff for 'Esquís' item type OR update SKI001 item_type to match existing tariff (esqui_gama_media)",
+    "Create active rental to test Swap modal item selector",
+    "Verify payment dialog opens with total > €0.00 after tariff configuration",
+    "Test MixedPaymentInput mode switching in payment dialog"
+  ],
+  "critical_code_review_comments": [
+    "MixedPaymentInput useEffect auto-init only runs when absTotal > 0 - may not work for €0.00 rentals",
+    "The Emergent badge overlay blocks Completar button click - consider z-index fix or position adjustment"
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (frontend only test)",
+    "frontend": "40% - ExitIntentPopup fully working, MixedPaymentInput code review passed, but unable to test payment dialog and swap modal due to data issues"
+  },
+  "seed_data_creation": "",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Need to configure tariff for 'Esquís' item type to get non-zero total, then test payment dialog. Create active rental with items to test swap modal.",
+  "rca_of_issue": "Payment dialog not opening because: (1) Total is €0.00 due to 'Sin tarifa' on SKI001, (2) Emergent badge overlay intercepts Completar button click. The code is correct - completeRental() calls setShowPaymentDialog(true) after validation. Fix by configuring proper tariff or using force=True click."
+}
