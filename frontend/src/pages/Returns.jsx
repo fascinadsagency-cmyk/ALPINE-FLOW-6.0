@@ -1135,10 +1135,19 @@ export default function Returns() {
       // FLUJO NORMAL (sin override)
       if (balance > 0) {
         // CASO B: Cobrar al cliente
-        console.log('Registrando cobro:', balance);
+        // Determinar método y detalle de pago
+        const effectiveMethod = settlementData.originalPaymentMethod === 'pending'
+          ? (settlementMixedPayment?.method || 'cash')
+          : paymentMethod;
+        const effectiveDetail = effectiveMethod === 'mixed'
+          ? { cash: settlementMixedPayment?.cashAmount || 0, card: settlementMixedPayment?.cardAmount || 0 }
+          : null;
+
+        console.log('Registrando cobro:', balance, effectiveMethod, effectiveDetail);
         await axios.post(`${API}/rentals/${rental.id}/payment`, {
           amount: balance,
-          payment_method: paymentMethod
+          payment_method: effectiveMethod,
+          payment_detail: effectiveDetail
         }, {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
         });
