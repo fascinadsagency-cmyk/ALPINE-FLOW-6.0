@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Query
+import re
 from database import db
 from models import (
     PlatformFiscalDataUpdate, EmailTemplateUpdate, EmailTestRequest,
