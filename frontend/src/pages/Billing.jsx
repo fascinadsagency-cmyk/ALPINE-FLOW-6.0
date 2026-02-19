@@ -51,7 +51,6 @@ export default function Billing() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [downloading, setDownloading] = useState(null);
   const [payments, setPayments] = useState([]);
   const [planStatus, setPlanStatus] = useState(null);
