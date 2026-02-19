@@ -882,11 +882,16 @@ export default function ActiveRentals() {
     
     setExtendLoading(true);
     try {
+      const payDetail = extendMixedPayment?.method === "mixed"
+        ? { cash: extendMixedPayment.cashAmount, card: extendMixedPayment.cardAmount }
+        : null;
+
       const response = await axios.post(`${API}/rentals/${extendRental.id}/extend-items`, {
         barcodes: [...extendSelectedBarcodes],
         new_end_date: extendNewEndDate,
         new_days: extendNewDays,
-        payment_method: extendPaymentMethod
+        payment_method: extendMixedPayment?.method || "cash",
+        payment_detail: payDetail
       }, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
