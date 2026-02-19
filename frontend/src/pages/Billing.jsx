@@ -673,44 +673,57 @@ export default function Billing() {
           </CardHeader>
           <CardContent>
             {planStatus.cancel_at_period_end ? (
-              <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl" data-testid="cancel-pending-info">
-                <div className="flex items-start gap-3">
-                  <Clock className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-amber-900">Baja programada</p>
-                    <p className="text-sm text-amber-700 mt-1">
-                      Tu suscripcion se cancelara automaticamente el{" "}
-                      <strong>{planStatus.current_period_end ? new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" }) : "-"}</strong>.
-                      Hasta esa fecha, seguiras teniendo acceso completo a todas las funcionalidades de tu plan <strong className="capitalize">{planStatus.plan_type}</strong>.
-                    </p>
+              /* ── ESTADO: CANCELACIÓN PENDIENTE → mostrar "Reactivar" ── */
+              <div className="space-y-4">
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl" data-testid="cancel-pending-info">
+                  <div className="flex items-start gap-3">
+                    <Clock className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-amber-900">Baja programada</p>
+                      <p className="text-sm text-amber-700 mt-1">
+                        Tu suscripción se cancelará automáticamente el{" "}
+                        <strong>{planStatus.current_period_end ? new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" }) : "-"}</strong>.
+                        Hasta esa fecha, seguirás teniendo acceso completo a tu plan <strong className="capitalize">{planStatus.plan_type}</strong>.
+                      </p>
+                    </div>
                   </div>
                 </div>
+                <Button
+                  variant="outline"
+                  className="border-emerald-400 text-emerald-700 hover:bg-emerald-50 font-semibold"
+                  onClick={() => setShowReactivateDialog(true)}
+                  data-testid="reactivar-btn"
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Reactivar Suscripción
+                </Button>
               </div>
             ) : (
+              /* ── ESTADO NORMAL: mostrar botón "Cancelar" ── */
               <div className="space-y-4">
                 <p className="text-sm text-slate-600">
                   {planStatus.has_subscription ? (
                     <>
-                      Si cancelas tu suscripcion, tu plan <strong className="capitalize">{planStatus.plan_type}</strong> seguira activo hasta el final del periodo contratado
+                      Si cancelas tu suscripción, tu plan <strong className="capitalize">{planStatus.plan_type}</strong> seguirá activo hasta el final del periodo contratado
                       {planStatus.current_period_end && (
                         <> (<strong>{new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" })}</strong>)</>
                       )}.
-                      Despues de esa fecha, tu cuenta pasara a modo Trial con funcionalidades limitadas.
+                      Después de esa fecha, tu cuenta pasará a modo Trial con funcionalidades limitadas.
                     </>
                   ) : (
                     <>
-                      Al dar de baja, tu plan <strong className="capitalize">{planStatus.plan_type}</strong> se desactivara y tu cuenta pasara a modo Trial con funcionalidades limitadas.
+                      Al dar de baja, tu plan <strong className="capitalize">{planStatus.plan_type}</strong> se desactivará y tu cuenta pasará a modo Trial con funcionalidades limitadas.
                     </>
                   )}
                 </p>
-                <Button 
+                <Button
                   variant="outline"
                   className="border-red-300 text-red-700 hover:bg-red-100 hover:text-red-800 font-semibold"
                   onClick={() => setShowCancelDialog(true)}
                   data-testid="dar-de-baja-btn"
                 >
                   <AlertTriangle className="h-4 w-4 mr-2" />
-                  Dar de Baja
+                  Cancelar Suscripción
                 </Button>
               </div>
             )}
