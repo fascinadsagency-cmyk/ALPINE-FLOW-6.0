@@ -186,34 +186,49 @@ export default function Billing() {
     }
   };
 
-  const handleDownloadInvoice = async (paymentId, invoiceNumber) => {
+  const handleDownloadInvoice = async (paymentId, invoiceNumber, stripeInvoiceId) => {
     setDownloading(paymentId);
     try {
       const token = localStorage.getItem("token");
-      // Use fetch with manual redirect handling to detect Stripe PDF redirect
+
+      // ── If there's a Stripe invoice ID, always fetch a FRESH URL from Stripe ──
+      if (stripeInvoiceId && stripeInvoiceId.startsWith("in_")) {
+        const res = await axios.get(
+          `${API}/billing/invoice/${paymentId}/stripe-url`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        const { url, type, message } = res.data;
+
+        if (url) {
+          // Open Stripe's own hosted invoice page in a new tab
+          window.open(url, "_blank", "noopener,noreferrer");
+          toast.success("Abriendo factura oficial de Stripe...");
+          return;
+        }
+
+        // Stripe returned no URL yet
+        toast.info(message || "Estamos recuperando su factura de la plataforma de pagos, por favor reintente en unos segundos.");
+        return;
+      }
+
+      // ── Fallback: no Stripe invoice → download local PDF ──
       const response = await fetch(
         `${API}/billing/invoice/${paymentId}/download`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      // If the backend redirected to a Stripe URL, the final URL won't be our API
-      if (response.url && !response.url.includes(new URL(API).hostname)) {
-        // Open Stripe's PDF directly in a new tab
-        window.open(response.url, "_blank");
-        toast.success("Abriendo factura de Stripe...");
-        return;
-      }
-      // Otherwise it's our locally-generated PDF blob
+      if (!response.ok) throw new Error("Error al descargar");
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.setAttribute("download", `${invoiceNumber}.pdf`);
+      link.setAttribute("download", `${invoiceNumber || "factura"}.pdf`);
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.URL.revokeObjectURL(url);
       toast.success("Factura descargada");
     } catch (error) {
-      toast.error("Error al descargar la factura");
+      toast.error("Error al obtener la factura. Por favor, reintente.");
     } finally {
       setDownloading(null);
     }
