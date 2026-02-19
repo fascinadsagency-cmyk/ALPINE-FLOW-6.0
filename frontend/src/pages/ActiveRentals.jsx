@@ -2903,7 +2903,40 @@ export default function ActiveRentals() {
 
           {!swapComplete ? (
             <div className="space-y-5 py-4">
-              {/* SCANNER INPUT - Auto-focused */}
+              {/* STEP 1 (when rental known but old item not yet chosen): Item selector */}
+              {swapRental && !swapOldItem && (
+                <div className="space-y-3">
+                  <Label className="text-base font-semibold flex items-center gap-2">
+                    <ArrowLeftRight className="h-5 w-5 text-orange-500" />
+                    Selecciona el artículo que deseas sustituir
+                  </Label>
+                  <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    {(swapRental.items || []).filter(i => !i.returned).map((item, idx) => (
+                      <button
+                        key={item.barcode || idx}
+                        type="button"
+                        onClick={() => setSwapOldItem(item)}
+                        className="w-full flex items-center gap-3 p-3 rounded-lg border-2 border-slate-200 bg-white hover:border-orange-400 hover:bg-orange-50 transition-colors text-left"
+                        data-testid={`swap-item-pick-${item.barcode}`}
+                      >
+                        <div className="h-8 w-8 rounded-full bg-orange-100 flex items-center justify-center flex-shrink-0">
+                          <span className="text-xs font-bold text-orange-700">{idx + 1}</span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-slate-800 text-sm truncate">
+                            {item.item_type || item.name || "Artículo"}
+                          </p>
+                          <p className="text-xs text-slate-500 font-mono">{item.barcode}</p>
+                        </div>
+                        <ArrowRight className="h-4 w-4 text-orange-400 flex-shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* SCANNER INPUT - only show once old item is known OR when no rental linked */}
+              {(!swapRental || swapOldItem) && (
               <div className="relative">
                 <Label className="text-base font-semibold flex items-center gap-2 mb-2">
                   <Scan className="h-5 w-5 text-orange-500" />
