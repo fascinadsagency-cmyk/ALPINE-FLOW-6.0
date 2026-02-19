@@ -2839,19 +2839,13 @@ export default function ActiveRentals() {
                 </div>
               )}
 
-              {/* Payment method */}
+              {/* Payment method - MIXED */}
               {extendPreview?.difference > 0 && (
                 <div>
-                  <Label className="text-sm font-medium">Método de pago</Label>
-                  <Select value={extendPaymentMethod} onValueChange={setExtendPaymentMethod}>
-                    <SelectTrigger className="mt-1" data-testid="extend-payment-method">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="cash">Efectivo</SelectItem>
-                      <SelectItem value="card">Tarjeta</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <MixedPaymentInput
+                    total={extendPreview.difference}
+                    onChange={(state) => setExtendMixedPayment(state)}
+                  />
                 </div>
               )}
             </div>
@@ -2863,7 +2857,7 @@ export default function ActiveRentals() {
             </Button>
             <Button
               onClick={processExtension}
-              disabled={extendLoading || !extendPreview || extendNewDays <= (extendRental?.days || 0)}
+              disabled={extendLoading || !extendPreview || extendNewDays <= (extendRental?.days || 0) || (extendPreview?.difference > 0 && !extendMixedPayment?.isValid)}
               className="bg-amber-500 hover:bg-amber-600 text-white"
               data-testid="extend-confirm-btn"
             >
