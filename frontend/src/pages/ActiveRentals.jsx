@@ -4140,50 +4140,10 @@ export default function ActiveRentals() {
                               </Button>
                             </>
                           ) : activeSwapIndex === index ? (
-                            <div className="flex gap-2 items-center">
-                              <Input
-                                ref={changeInputRef}
-                                value={changeNewBarcode}
-                                onChange={(e) => setChangeNewBarcode(e.target.value.toUpperCase())}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    if (changeNewBarcode.trim() && !changeLoading) {
-                                      searchChangeSwapItem(changeNewBarcode);
-                                    }
-                                  } else if (e.key === 'Escape') {
-                                    setActiveSwapIndex(null);
-                                  }
-                                }}
-                                placeholder="Escanear código..."
-                                className="h-8 w-40 text-sm font-mono"
-                                autoFocus
-                              />
-                              <Button
-                                variant="default"
-                                size="sm"
-                                onClick={() => {
-                                  if (changeNewBarcode.trim()) {
-                                    searchChangeSwapItem(changeNewBarcode);
-                                  }
-                                }}
-                                disabled={!changeNewBarcode.trim() || changeLoading}
-                                className="h-8 px-2 bg-blue-600 hover:bg-blue-700"
-                              >
-                                {changeLoading ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  <Check className="h-3 w-3" />
-                                )}
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setActiveSwapIndex(null)}
-                                className="h-8 w-8 p-0"
-                              >
-                                <X className="h-4 w-4" />
-                              </Button>
+                            /* Item selected — scanner is shown above, just show indicator */
+                            <div className="flex items-center gap-1 text-orange-600 text-xs font-medium">
+                              <Scan className="h-3 w-3 animate-pulse" />
+                              Esperando escaneo...
                             </div>
                           ) : (
                             <Button
@@ -4191,9 +4151,10 @@ export default function ActiveRentals() {
                               size="sm"
                               onClick={() => startItemSwap(index)}
                               className="gap-1 text-orange-600 border-orange-200 hover:bg-orange-50"
+                              data-testid={`change-item-swap-btn-${item.barcode}`}
                             >
-                              <Scan className="h-3 w-3" />
-                              Sustituir
+                              <ArrowLeftRight className="h-3 w-3" />
+                              Cambiar
                             </Button>
                           )}
                         </div>
