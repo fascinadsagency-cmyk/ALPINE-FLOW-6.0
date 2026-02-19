@@ -13,6 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { rentalApi } from "@/lib/api";
 import { printTicket } from "@/lib/ticketGenerator";
 import { PrintService } from "@/lib/printService";
+import MixedPaymentInput from "@/components/MixedPaymentInput";
 import axios from "axios";
 import { useScannerListener } from "@/hooks/useScannerListener";
 import { loadPacksAndTariffs as loadPacksAndTariffsFn, calculateTariffPrice } from "@/lib/tariffCalculator";
