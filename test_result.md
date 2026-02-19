@@ -818,7 +818,29 @@ agent_communication:
           agent: "testing"
           comment: "BUG FIX VERIFIED 100% (3/3): Edit name → pack count 7→7 ✅, Edit price → pack count 7→7 ✅, Create new → pack count 7→8 ✅. Also fixed secondary bug: getCategoryBadge/getCategoryIcon ReferenceError in delete dialog replaced with getItemLabel()."
 
-  - task: "Unified Checkout Flow & Fiscal Data Validation"
+  - task: "Extension Price Fix - pack_id preserved in ticket"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/routes/rentals.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "CRITICAL BUG FOUND AND FIXED: _calculate_price_from_ticket was called in extend-items and calculate-extension endpoints but was NEVER DEFINED (NameError would occur). Implemented the function in rentals.py: groups items by pack_instance_id, prices each pack group using the stored pack_id from the DB packs table, falls back to per-item tariff for items without pack. Also handles deleted packs gracefully. Logic verified with unit tests: pack 2-day=40, tariff 2-day=25, mixed=65."
+
+  - task: "Change Modal UX - Dedicated Scan Area"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/ActiveRentals.jsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Improved 'Cambio' modal in ActiveRentals.jsx: replaced inline scan input per item row with a dedicated scan area that appears at the top of the items section when an item is selected for change. When user clicks 'Cambiar' on an item, a prominent orange scan box appears showing which item is being replaced. The item row shows 'Esperando escaneo...' indicator. This mirrors the UX of the 'Sustitución' modal."
     implemented: true
     working: "NA"
     file: "/app/frontend/src/pages/Billing.jsx, /app/frontend/src/pages/PlanSelection.jsx, /app/backend/routes/billing.py"
