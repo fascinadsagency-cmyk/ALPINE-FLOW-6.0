@@ -440,6 +440,7 @@ class UndoReturnInput(BaseModel):
 class PaymentRequest(BaseModel):
     amount: float
     payment_method: str = "cash"
+    payment_detail: Optional[Dict] = None  # {cash: X, card: Y} for mixed payments
 
 class CentralSwapRequest(BaseModel):
     old_item_barcode: str
