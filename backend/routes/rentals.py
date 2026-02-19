@@ -1781,15 +1781,17 @@ async def calculate_extension_price(rental_id: str, data: ExtendItemsRequest, cu
     if not rental:
         raise HTTPException(status_code=404, detail="Alquiler no encontrado")
     
-    # ONLY active (non-returned) item types for tariff calculation
-    active_item_types = [i.get("item_type") for i in rental["items"] if i.get("item_type") and not i.get("returned", False)]
-    
+    # ──────────────────────────────────────────────────────────────────────────
+    # TICKET-FAITHFUL PRICING: use pack_id and unit_price stored IN the ticket.
+    # Never re-evaluate item composition against DB packs.
+    # ──────────────────────────────────────────────────────────────────────────
     store_filter = current_user.get_store_filter()
     packs = await db.packs.find(store_filter, {"_id": 0}).to_list(100)
     tariffs = await db.tariffs.find(store_filter, {"_id": 0}).to_list(100)
     
-    price_old = calculate_tariff_price_backend(active_item_types, rental["days"], packs, tariffs)
-    price_new = calculate_tariff_price_backend(active_item_types, data.new_days, packs, tariffs)
+    active_items = [i for i in rental["items"] if not i.get("returned", False)]
+    price_old = _calculate_price_from_ticket(active_items, rental["days"], packs, tariffs)
+    price_new = _calculate_price_from_ticket(active_items, data.new_days, packs, tariffs)
     
     return {
         "old_days": rental["days"],
@@ -1799,7 +1801,7 @@ async def calculate_extension_price(rental_id: str, data: ExtendItemsRequest, cu
         "difference": round(price_new - price_old, 2),
         "current_total": rental["total_amount"],
         "new_total": round(rental["total_amount"] + (price_new - price_old), 2),
-        "active_items": len(active_item_types),
+        "active_items": len(active_items),
         "total_items": len(rental["items"])
     }
 
