@@ -771,81 +771,117 @@ export default function Billing() {
         </Card>
       )}
 
-      {/* Cancel Subscription Confirmation Dialog */}
+      {/* Cancel Subscription / Trial Confirmation Dialog */}
       <Dialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
         <DialogContent className="sm:max-w-md" data-testid="cancel-dialog">
           <DialogHeader>
-            <DialogTitle className="text-red-900 flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-red-600" />
-              Cancelar Suscripción
+            <DialogTitle className={`flex items-center gap-2 ${planStatus?.is_trial ? "text-orange-900" : "text-red-900"}`}>
+              <AlertTriangle className={`h-5 w-5 ${planStatus?.is_trial ? "text-orange-600" : "text-red-600"}`} />
+              {planStatus?.is_trial ? "Cancelar Trial" : "Cancelar Suscripción"}
             </DialogTitle>
             <DialogDescription>
-              La suscripción no se cancelará inmediatamente.
+              {planStatus?.is_trial
+                ? "Esta acción es inmediata e irreversible."
+                : "La suscripción no se cancelará inmediatamente."
+              }
             </DialogDescription>
           </DialogHeader>
-          
-          <div className="space-y-4 py-4">
-            <div className="p-4 bg-slate-50 rounded-xl space-y-3">
-              <div className="flex justify-between text-sm">
-                <span className="text-slate-600">Plan actual</span>
-                <span className="font-bold capitalize">{planStatus?.plan_type}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-slate-600">Acceso hasta</span>
-                <span className="font-bold">
-                  {planStatus?.current_period_end 
-                    ? new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" })
-                    : "Fin del periodo actual"
-                  }
-                </span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-slate-600">Después de la baja</span>
-                <span className="font-bold text-amber-700">Modo Trial (limitado)</span>
-              </div>
-            </div>
 
-            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
-              <p className="text-sm text-amber-800">
-                <strong>¿Estás seguro?</strong> Tu suscripción <strong className="capitalize">{planStatus?.plan_type}</strong> permanecerá activa hasta el{" "}
-                <strong>{planStatus?.current_period_end ? new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" }) : "fin del periodo"}</strong>.
-                {" "}No se realizará ningún reembolso. Podrás reactivarla antes de esa fecha.
-              </p>
-            </div>
+          <div className="space-y-4 py-4">
+            {planStatus?.is_trial ? (
+              /* ── TRIAL dialog content ── */
+              <>
+                <div className="p-4 bg-orange-50 border border-orange-200 rounded-xl space-y-2">
+                  <p className="font-semibold text-orange-900 text-sm">¿Estás seguro? Esto NO se puede deshacer.</p>
+                  <ul className="text-sm text-orange-800 space-y-1 list-disc list-inside">
+                    <li>Perderás el acceso <strong>inmediatamente</strong></li>
+                    <li>Todos tus datos (artículos, clientes, alquileres) quedarán inaccesibles</li>
+                    <li>No se realizará ningún cobro</li>
+                    <li>No recibirás más correos de recordatorio</li>
+                  </ul>
+                </div>
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                  <p className="text-xs text-slate-500">Si cambias de opinión más adelante, contacta con soporte para recuperar tu cuenta.</p>
+                </div>
+              </>
+            ) : (
+              /* ── PAID PLAN dialog content ── */
+              <>
+                <div className="p-4 bg-slate-50 rounded-xl space-y-3">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-600">Plan actual</span>
+                    <span className="font-bold capitalize">{planStatus?.plan_type}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-600">Acceso hasta</span>
+                    <span className="font-bold">
+                      {planStatus?.current_period_end
+                        ? new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" })
+                        : "Fin del periodo actual"
+                      }
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-600">Después de la baja</span>
+                    <span className="font-bold text-amber-700">Modo Trial (limitado)</span>
+                  </div>
+                </div>
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                  <p className="text-sm text-amber-800">
+                    <strong>¿Estás seguro?</strong> Tu suscripción <strong className="capitalize">{planStatus?.plan_type}</strong> permanecerá activa hasta el{" "}
+                    <strong>{planStatus?.current_period_end ? new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" }) : "fin del periodo"}</strong>.
+                    {" "}No se realizará ningún reembolso. Podrás reactivarla antes de esa fecha.
+                  </p>
+                </div>
+              </>
+            )}
           </div>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCancelDialog(false)} data-testid="cancel-dialog-back">
               Volver
             </Button>
-            <Button 
+            <Button
               onClick={async () => {
                 setProcessingCancel(true);
                 try {
                   const token = localStorage.getItem("token");
-                  // Always try Stripe cancel first; fallback to downgrade-to-trial
-                  // (downgrade-to-trial also handles Stripe internally now)
-                  const endpoint = planStatus?.has_subscription
-                    ? `${API}/subscription/cancel`
-                    : `${API}/subscription/downgrade-to-trial`;
-                  await axios.post(endpoint, {}, {
-                    headers: { Authorization: `Bearer ${token}` }
-                  });
-                  toast.success("Suscripción cancelada. Activa hasta fin del periodo.");
-                  setShowCancelDialog(false);
-                  fetchData();
+                  if (planStatus?.is_trial) {
+                    // Trial: cancel immediately, no Stripe
+                    await axios.post(`${API}/subscription/cancel-trial`, {}, {
+                      headers: { Authorization: `Bearer ${token}` }
+                    });
+                    toast.success("Trial cancelado. Tu acceso ha sido desactivado.");
+                    setShowCancelDialog(false);
+                    // Log out since account is now inactive
+                    setTimeout(() => {
+                      localStorage.removeItem("token");
+                      window.location.href = "/login";
+                    }, 2000);
+                  } else {
+                    // Paid plan: cancel via Stripe
+                    const endpoint = planStatus?.has_subscription
+                      ? `${API}/subscription/cancel`
+                      : `${API}/subscription/downgrade-to-trial`;
+                    await axios.post(endpoint, {}, {
+                      headers: { Authorization: `Bearer ${token}` }
+                    });
+                    toast.success("Suscripción cancelada. Activa hasta fin del periodo.");
+                    setShowCancelDialog(false);
+                    fetchData();
+                  }
                 } catch (e) {
-                  toast.error(e.response?.data?.detail || "Error al cancelar la suscripción");
+                  toast.error(e.response?.data?.detail || "Error al cancelar");
                 } finally {
                   setProcessingCancel(false);
                 }
               }}
               disabled={processingCancel}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className={planStatus?.is_trial ? "bg-orange-600 hover:bg-orange-700 text-white" : "bg-red-600 hover:bg-red-700 text-white"}
               data-testid="cancel-dialog-confirm"
             >
               {processingCancel ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Sí, cancelar suscripción
+              {planStatus?.is_trial ? "Sí, cancelar trial y perder acceso" : "Sí, cancelar suscripción"}
             </Button>
           </DialogFooter>
         </DialogContent>
