@@ -4041,6 +4041,56 @@ export default function ActiveRentals() {
                   Artículos del Contrato ({changeItems.length})
                 </Label>
                 
+                {/* DEDICATED SCAN AREA — shown only when an item is selected for swap */}
+                {activeSwapIndex !== null && (
+                  <div className="p-4 rounded-xl border-2 border-orange-300 bg-orange-50 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <ArrowLeftRight className="h-5 w-5 text-orange-500" />
+                        <p className="font-semibold text-orange-900 text-sm">
+                          Cambiando: <span className="font-mono">{changeItems[activeSwapIndex]?.internal_code || changeItems[activeSwapIndex]?.barcode}</span>
+                          <span className="ml-2 text-slate-500 font-normal">{changeItems[activeSwapIndex]?.item_type}</span>
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => { setActiveSwapIndex(null); setChangeNewBarcode(""); }}
+                        className="h-7 w-7 p-0 text-slate-400 hover:text-red-500"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <p className="text-xs text-orange-700">Escanea el nuevo artículo que reemplazará al anterior</p>
+                    <div className="flex gap-2">
+                      <Input
+                        ref={changeInputRef}
+                        value={changeNewBarcode}
+                        onChange={(e) => setChangeNewBarcode(e.target.value.toUpperCase())}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (changeNewBarcode.trim() && !changeLoading) searchChangeSwapItem(changeNewBarcode);
+                          } else if (e.key === 'Escape') {
+                            setActiveSwapIndex(null);
+                            setChangeNewBarcode("");
+                          }
+                        }}
+                        placeholder="SKI-001, BOT-002..."
+                        className="h-12 text-lg font-mono flex-1 border-2 border-orange-200 focus:border-orange-400"
+                        autoFocus
+                      />
+                      <Button
+                        onClick={() => { if (changeNewBarcode.trim()) searchChangeSwapItem(changeNewBarcode); }}
+                        disabled={!changeNewBarcode.trim() || changeLoading}
+                        className="h-12 px-5 bg-orange-500 hover:bg-orange-600"
+                      >
+                        {changeLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Scan className="h-5 w-5" />}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-2 max-h-64 overflow-y-auto p-2 bg-slate-50 rounded-lg">
                   {changeItems.map((item, index) => (
                     <div 
@@ -4049,7 +4099,7 @@ export default function ActiveRentals() {
                         item.isSwapping 
                           ? 'bg-orange-50 border-orange-300' 
                           : activeSwapIndex === index
-                          ? 'bg-blue-500/10 border-blue-300'
+                          ? 'bg-orange-50 border-orange-400'
                           : 'bg-white border-slate-200 hover:border-slate-300'
                       }`}
                     >
