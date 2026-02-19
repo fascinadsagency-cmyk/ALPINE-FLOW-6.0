@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import axios from "axios";
 import { calculateTariffPrice as calculateTariffPriceFn } from "@/lib/tariffCalculator";
 import { requireCashSession } from "@/lib/cashSessionCheck";
+import MixedPaymentInput from "@/components/MixedPaymentInput";
 import { 
   ShoppingCart, 
   User, 
