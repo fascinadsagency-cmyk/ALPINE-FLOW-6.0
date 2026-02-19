@@ -18,6 +18,7 @@ import { useMultiTicketPersistence } from "@/hooks/useMultiTicketPersistence";
 import { useDebounce, useDebouncedCallback } from "@/hooks/useDebounce";
 import { useKeyboardNavigation, useGridNavigation } from "@/hooks/useKeyboardNavigation";
 import { FocusTrap } from "@/components/FocusTrap";
+import MixedPaymentInput from "@/components/MixedPaymentInput";
 import { 
   Search, 
   User, 
