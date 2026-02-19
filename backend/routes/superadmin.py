@@ -398,8 +398,14 @@ async def create_store(store: StoreCreate, current_user: CurrentUser = Depends(r
     await db.stores.insert_one(store_doc)
     
     # ============ AUTO-CREATE ADMIN USER FOR NEW STORE ============
-    # Generate username from store name (lowercase, no spaces)
-    store_name_normalized = store.name.lower().replace(" ", "_").replace("-", "_")
+    # Generate ASCII-safe username from store name (usernames must be ASCII for compatibility)
+    import unicodedata
+    def _to_ascii_slug(text: str) -> str:
+        """Convert text to ASCII slug. Only used for auto-generating usernames, never for display names."""
+        nfkd = unicodedata.normalize('NFKD', text)
+        ascii_str = nfkd.encode('ascii', 'ignore').decode('ascii')
+        return re.sub(r'[\s\-]+', '_', ascii_str).lower()
+    store_name_normalized = _to_ascii_slug(store.name)
     username = f"{store_name_normalized}_admin"
     default_password = "admin123"  # User should change this after first login
     
