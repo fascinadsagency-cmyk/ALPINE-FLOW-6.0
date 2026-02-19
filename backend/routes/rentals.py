@@ -109,7 +109,7 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
             items_data.append({
                 "item_id": item["id"],
                 "barcode": item["barcode"],
-                "internal_code": item.get("internal_code", ""),  # Include internal code
+                "internal_code": item.get("internal_code", ""),
                 "item_type": item["item_type"],
                 "brand": item.get("brand", ""),
                 "model": item.get("model", ""),
@@ -119,6 +119,8 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
                 "unit_price": item_input.unit_price or 0,
                 "item_days": item_input.item_days or None,
                 "pack_instance_id": item_input.pack_instance_id or None,
+                "pack_id": item_input.pack_id or None,       # ← DB pack ID, preserved forever
+                "pack_name": item_input.pack_name or None,   # ← Pack name as chosen, never re-evaluated
                 "person_name": item_input.person_name or "",
                 "returned": False
             })
