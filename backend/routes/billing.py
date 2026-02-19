@@ -1319,7 +1319,11 @@ async def get_payment_history(current_user: CurrentUser = Depends(require_admin)
                 "plan_name": p.get("plan_name", ""),
                 "amount": p.get("amount", 0),
                 "status": p.get("status", "pending"),
-                "invoice_number": p.get("invoice_number", "")
+                "invoice_number": p.get("invoice_number", ""),
+                "stripe_invoice_id": p.get("stripe_invoice_id"),
+                "stripe_invoice_pdf": p.get("stripe_invoice_pdf"),
+                "stripe_payment_intent": p.get("stripe_payment_intent"),
+                "type": p.get("type", "subscription"),
             }
             for p in payments
         ]
