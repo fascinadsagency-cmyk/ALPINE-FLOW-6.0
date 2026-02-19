@@ -389,7 +389,7 @@ async def reactivate_subscription(db, store_id):
     }
 
 
-
+async def get_subscription_status(db, store_id):
     """Get current subscription status from Stripe."""
     store = await db.stores.find_one({"store_id": store_id})
     if not store:
