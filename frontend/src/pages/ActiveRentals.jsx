@@ -578,6 +578,8 @@ export default function ActiveRentals() {
   const [swapNewDays, setSwapNewDays] = useState(""); // Optional new duration
   const [swapDelta, setSwapDelta] = useState(null); // Price difference for material
   const [swapPaymentMethod, setSwapPaymentMethod] = useState("cash");
+  // Mixed payment state for swap modal
+  const [swapMixedPayment, setSwapMixedPayment] = useState({ cashAmount: 0, cardAmount: 0, method: "cash", isValid: false, mode: "cash" });
   const [swapLoading, setSwapLoading] = useState(false);
   const [swapComplete, setSwapComplete] = useState(false);
   const [swapAction, setSwapAction] = useState("swap"); // "swap" or "return"
