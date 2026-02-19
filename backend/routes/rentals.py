@@ -1081,29 +1081,51 @@ async def process_payment(rental_id: str, payment: PaymentRequest, current_user:
         }}
     )
     
-    # CREATE CASH MOVEMENT - This is MANDATORY for accounting integrity
-    cash_movement_id = str(uuid.uuid4())
+    # CREATE CASH MOVEMENT - Mixed payment support
     operation_number = await get_next_operation_number(current_user.store_id)
     customer = await db.customers.find_one({**current_user.get_store_filter(), **{"id": rental.get("customer_id")}})
     customer_name = customer.get("name", rental.get("customer_name", "Cliente")) if customer else rental.get("customer_name", "Cliente")
-    
-    cash_doc = {
-        "id": cash_movement_id,
-        "store_id": current_user.store_id,
-        "operation_number": operation_number,
-        "session_id": active_session["id"],
-        "movement_type": "income",
-        "amount": payment.amount,
-        "payment_method": payment.payment_method,
-        "category": "rental_payment",
-        "concept": f"Pago adicional Alquiler #{rental_id[:8]} - {customer_name}",
-        "reference_id": f"{rental_id}_pay_{cash_movement_id[:8]}",
-        "customer_name": customer_name,
-        "notes": f"Pago de €{payment.amount:.2f} sobre deuda pendiente",
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "created_by": current_user.username
-    }
-    await db.cash_movements.insert_one(cash_doc)
+
+    payment_detail = payment.payment_detail or {}
+    cash_part = payment_detail.get("cash", 0) if payment.payment_method == "mixed" else 0
+    card_part = payment_detail.get("card", 0) if payment.payment_method == "mixed" else 0
+
+    if payment.payment_method == "mixed" and (cash_part > 0 or card_part > 0):
+        for part_amount, part_method in [(cash_part, "cash"), (card_part, "card")]:
+            if part_amount > 0:
+                await db.cash_movements.insert_one({
+                    "id": str(uuid.uuid4()),
+                    "store_id": current_user.store_id,
+                    "operation_number": operation_number,
+                    "session_id": active_session["id"],
+                    "movement_type": "income",
+                    "amount": round(part_amount, 2),
+                    "payment_method": part_method,
+                    "category": "rental_payment",
+                    "concept": f"Pago adicional #{rental_id[:8]} - {customer_name} ({part_method})",
+                    "reference_id": f"{rental_id}_pay",
+                    "customer_name": customer_name,
+                    "notes": f"Pago mixto €{payment.amount:.2f} — parte {part_method}: €{part_amount:.2f}",
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                    "created_by": current_user.username
+                })
+    else:
+        await db.cash_movements.insert_one({
+            "id": str(uuid.uuid4()),
+            "store_id": current_user.store_id,
+            "operation_number": operation_number,
+            "session_id": active_session["id"],
+            "movement_type": "income",
+            "amount": payment.amount,
+            "payment_method": payment.payment_method,
+            "category": "rental_payment",
+            "concept": f"Pago adicional Alquiler #{rental_id[:8]} - {customer_name}",
+            "reference_id": f"{rental_id}_pay",
+            "customer_name": customer_name,
+            "notes": f"Pago de €{payment.amount:.2f} sobre deuda pendiente",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_by": current_user.username
+        })
     
     return {
         "message": "Payment processed",
