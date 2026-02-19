@@ -31,6 +31,14 @@ const MixedPaymentInput = ({
 
   const absTotal = Math.abs(total);
 
+  // Auto-initialize: when the component mounts with a positive total, fill cash field immediately
+  useEffect(() => {
+    if (absTotal > 0 && cashAmount === "" && mode === "cash") {
+      setCashAmount(absTotal.toFixed(2));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [absTotal]);
+
   // Recalculate and notify parent on every change
   useEffect(() => {
     const cash = parseFloat(cashAmount) || 0;
