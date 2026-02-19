@@ -1603,7 +1603,50 @@ async def modify_rental_duration(rental_id: str, data: ModifyDurationRequest, cu
 
 
 # =================== EXTEND ITEMS (Item-Level Extension with Tariff Calculation) ====================
-# Helper: Calculate tariff price on the backend using packs + tariffs (mirrors frontend tariffCalculator.js)
+
+
+def _calculate_price_from_ticket(items: list, days: int, packs: list, tariffs: list) -> float:
+    """
+    TICKET-FAITHFUL pricing: Calculate total price for a list of rental items for `days` days.
+
+    Logic:
+    - Items that share a pack_instance_id → priced as ONE pack using their stored pack_id.
+    - Items without pack_instance_id (loose) → priced individually by item_type tariff.
+    - If the pack no longer exists in DB, falls back to individual tariff per item.
+    
+    This respects the pack choice made at sale time, not the current DB state.
+    """
+    if not items or not days or days <= 0:
+        return 0
+
+    packs_by_id = {p["id"]: p for p in (packs or []) if p.get("id")}
+
+    total = 0.0
+    processed_instance_ids = set()
+
+    for item in items:
+        instance_id = item.get("pack_instance_id")
+        pack_id = item.get("pack_id")
+
+        if instance_id and pack_id:
+            # Only process each pack instance once
+            if instance_id in processed_instance_ids:
+                continue
+            processed_instance_ids.add(instance_id)
+
+            pack = packs_by_id.get(pack_id)
+            if pack:
+                total += _get_pack_price(pack, days)
+            else:
+                # Pack deleted from DB — fall back to per-item tariff for all items in this instance
+                for i in items:
+                    if i.get("pack_instance_id") == instance_id:
+                        total += _get_tariff_price(tariffs, i.get("item_type", ""), days)
+        else:
+            # Loose item (no pack) — price by tariff
+            total += _get_tariff_price(tariffs, item.get("item_type", ""), days)
+
+    return round(total, 2)
 
 
 @router.post("/rentals/{rental_id}/extend-items")
