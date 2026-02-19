@@ -54,20 +54,27 @@ export default function PlanSelection() {
     try {
       const token = localStorage.getItem("token");
       
-      // Create Stripe subscription checkout session
+      // Usar el mismo endpoint que Facturación para garantizar flujo idéntico
+      // (recogida de datos fiscales en Stripe, misma lógica de checkout)
       const response = await axios.post(
-        `${API}/subscription/checkout`,
+        `${API}/plan/upgrade`,
         { 
-          plan_type: planId,
+          new_plan_type: planId,
           origin_url: window.location.origin
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      // Redirect to Stripe Checkout
+      // Redirect to Stripe Checkout (new subscription or hosted invoice)
       if (response.data.checkout_url) {
         toast.info("Redirigiendo a la pasarela de pago...");
         window.location.href = response.data.checkout_url;
+      } else if (response.data.hosted_invoice_url) {
+        toast.info("Redirigiendo a la pasarela de pago...");
+        window.location.href = response.data.hosted_invoice_url;
+      } else if (!response.data.requires_payment) {
+        toast.success(response.data.message || "¡Plan activado correctamente!");
+        setTimeout(() => navigate("/"), 2000);
       } else {
         throw new Error("No se recibió URL de checkout");
       }
@@ -79,8 +86,10 @@ export default function PlanSelection() {
           errors: errorData.errors,
           suggestion: errorData.suggestion
         });
+      } else if (typeof errorData === "object" && errorData.blockers) {
+        setError({ message: errorData.message, errors: errorData.blockers.map(b => b.message) });
       } else {
-        setError({ message: errorData || "Error al procesar el pago" });
+        setError({ message: typeof errorData === "string" ? errorData : "Error al procesar el pago" });
       }
       toast.error("No se pudo procesar el pago");
       setSelecting(null);
