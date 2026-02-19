@@ -1421,6 +1421,89 @@ async def create_payment_record(
         "invoice_number": invoice_number
     }
 
+@router.get("/billing/invoice/{payment_id}/stripe-url")
+async def get_stripe_invoice_url(
+    payment_id: str,
+    current_user: CurrentUser = Depends(require_admin)
+):
+    """
+    Returns a FRESH Stripe invoice URL (hosted_invoice_url) for the given payment.
+    Always calls Stripe live — never serves a stale cached URL.
+    hosted_invoice_url is the permanent Stripe-hosted page (does not expire).
+    invoice_pdf is a signed S3 URL (expires in hours) — only used as fallback.
+    """
+    # Find payment record
+    payment = await db.payments.find_one({
+        "store_id": current_user.store_id,
+        "id": payment_id
+    })
+    if not payment:
+        raise HTTPException(status_code=404, detail="Pago no encontrado")
+
+    stripe_invoice_id = payment.get("stripe_invoice_id")
+
+    # Validate: must be a real Stripe invoice ID (starts with "in_")
+    if not stripe_invoice_id or not str(stripe_invoice_id).startswith("in_"):
+        # No Stripe invoice — local PDF fallback
+        return {
+            "url": None,
+            "type": "local",
+            "message": "Esta factura no tiene un documento Stripe asociado. Usa la descarga local.",
+        }
+
+    if not stripe_billing.init_stripe():
+        return {
+            "url": None,
+            "type": "error",
+            "message": "Estamos recuperando su factura de la plataforma de pagos, por favor reintente en unos segundos.",
+        }
+
+    try:
+        import stripe as _stripe
+        inv = _stripe.Invoice.retrieve(stripe_invoice_id)
+
+        # hosted_invoice_url is PERMANENT and the official customer-facing page
+        hosted_url = getattr(inv, "hosted_invoice_url", None) or inv.get("hosted_invoice_url") if hasattr(inv, "get") else None
+        # invoice_pdf is a signed S3 URL — use only as last resort
+        pdf_url = getattr(inv, "invoice_pdf", None) or (inv.get("invoice_pdf") if hasattr(inv, "get") else None)
+
+        # Refresh invoice number in DB while we're here
+        inv_number = getattr(inv, "number", None) or (inv.get("number") if hasattr(inv, "get") else None)
+        if inv_number and inv_number != payment.get("invoice_number"):
+            await db.payments.update_one(
+                {"id": payment_id, "store_id": current_user.store_id},
+                {"$set": {"invoice_number": inv_number}}
+            )
+
+        if hosted_url:
+            return {
+                "url": hosted_url,
+                "type": "stripe_hosted",
+                "invoice_number": inv_number or payment.get("invoice_number"),
+            }
+        if pdf_url:
+            return {
+                "url": pdf_url,
+                "type": "stripe_pdf",
+                "invoice_number": inv_number or payment.get("invoice_number"),
+            }
+
+        # Invoice exists in Stripe but URL not ready yet (e.g., draft/open)
+        return {
+            "url": None,
+            "type": "not_ready",
+            "message": "Estamos recuperando su factura de la plataforma de pagos, por favor reintente en unos segundos.",
+        }
+
+    except Exception as e:
+        logger.warning(f"Stripe invoice URL fetch failed for {stripe_invoice_id}: {e}")
+        return {
+            "url": None,
+            "type": "error",
+            "message": "Estamos recuperando su factura de la plataforma de pagos, por favor reintente en unos segundos.",
+        }
+
+
 @router.get("/billing/invoice/{payment_id}/download")
 async def download_invoice(
     payment_id: str,
