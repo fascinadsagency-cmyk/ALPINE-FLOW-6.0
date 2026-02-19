@@ -1172,12 +1172,28 @@ async def cancel_subscription_endpoint(
 
 @router.post("/subscription/downgrade-to-trial")
 async def downgrade_to_trial(current_user: CurrentUser = Depends(require_admin)):
-    """Downgrade a paid plan (without Stripe subscription) to trial."""
+    """
+    Cancel a paid plan and revert to Trial.
+    - If the store has an active Stripe subscription → cancel at period end (safe)
+    - If no Stripe subscription → immediate downgrade to Trial in DB
+    """
     store = await db.stores.find_one({"store_id": current_user.store_id})
     if not store:
         raise HTTPException(status_code=404, detail="Tienda no encontrada")
+
+    # ── If there's a Stripe subscription, route through the safe cancel path ──
     if store.get("stripe_subscription_id"):
-        raise HTTPException(status_code=400, detail="Usa la cancelación de suscripción para planes con Stripe")
+        try:
+            result = await stripe_billing.cancel_subscription(db, current_user.store_id)
+            return {
+                "success": True,
+                "message": "Suscripción cancelada. Seguirá activa hasta el fin del periodo.",
+                **result,
+            }
+        except Exception as e:
+            logger.error(f"Stripe cancel during downgrade: {e}")
+            raise HTTPException(status_code=500, detail=f"Error al cancelar con Stripe: {str(e)}")
+
     if store.get("plan_type") == "trial":
         raise HTTPException(status_code=400, detail="Ya estás en modo Trial")
 
@@ -1195,7 +1211,6 @@ async def downgrade_to_trial(current_user: CurrentUser = Depends(require_admin))
         }}
     )
 
-    # Send cancellation confirmation email
     try:
         await email_service.send_email(db, "subscription_cancelled", current_user.username, {
             "shop_name": store.get("name", ""),
