@@ -472,6 +472,7 @@ class ExtendItemsRequest(BaseModel):
     new_end_date: str  # New end date for extended items
     new_days: int  # Total new days for the rental
     payment_method: str = "cash"
+    payment_detail: Optional[Dict] = None  # {cash: X, card: Y} for mixed payments
 
 class RefundRequest(BaseModel):
     days_to_refund: int
