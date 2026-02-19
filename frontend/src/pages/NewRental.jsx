@@ -1975,16 +1975,36 @@ export default function NewRental() {
         });
       });
 
-      const itemsToSend = items.map(i => ({
-        barcode: String(i.barcode || i.id || ''),
-        person_name: "",
-        is_generic: i.is_generic || false,
-        quantity: 1,  // Each cart row is an independent unit
-        unit_price: Number(i.rental_price || getItemPriceWithPack(i) || 0),
-        item_days: i.itemDays || numDays,  // Individual days per line
-        pack_instance_id: barcodeToPackId[i.barcode] || barcodeToPackId[i.id] || null,
-        custom_type_label: i.customTypeLabel || null
-      }));
+      const itemsToSend = items.map(i => {
+        // Find which pack group this item belongs to (if any)
+        const myPackInstanceId = barcodeToPackId[i.barcode] || barcodeToPackId[i.id] || null;
+        let packId = null;
+        let packName = null;
+        if (myPackInstanceId) {
+          // Find the pack definition for this instance
+          const detectedPack = detectedPacks.find(dp =>
+            dp.instanceId === myPackInstanceId ||
+            dp.items?.includes(i.barcode) ||
+            dp.items?.includes(i.id)
+          );
+          if (detectedPack?.pack) {
+            packId = detectedPack.pack._id || detectedPack.pack.id || null;
+            packName = detectedPack.pack.name || null;
+          }
+        }
+        return {
+          barcode: String(i.barcode || i.id || ''),
+          person_name: "",
+          is_generic: i.is_generic || false,
+          quantity: 1,
+          unit_price: Number(i.rental_price || getItemPriceWithPack(i) || 0),
+          item_days: i.itemDays || numDays,
+          pack_instance_id: myPackInstanceId,
+          pack_id: packId,
+          pack_name: packName,
+          custom_type_label: i.customTypeLabel || null
+        };
+      });
       
       const rentalResponse = await fetch(`${API}/api/rentals`, {
         method: 'POST',
