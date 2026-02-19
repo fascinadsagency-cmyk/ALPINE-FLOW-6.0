@@ -2013,6 +2013,7 @@ export default function NewRental() {
           end_date: endDate,
           items: itemsToSend,
           payment_method: paymentMethodSelected || 'cash',
+          payment_detail: paymentDetail,
           total_amount: cleanTotal,
           paid_amount: Number(cleanPaidAmount.toFixed(2)),
           deposit: cleanDeposit,
