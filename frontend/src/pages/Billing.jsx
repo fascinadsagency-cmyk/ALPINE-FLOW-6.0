@@ -674,16 +674,20 @@ export default function Billing() {
       </Dialog>
 
       {/* ==================== DAR DE BAJA ==================== */}
-      {planStatus?.plan_type && planStatus.plan_type !== "trial" && (
-        <Card className="border-red-200 bg-red-50/30">
+      {planStatus?.plan_type && (
+        <Card className={planStatus.is_trial ? "border-orange-200 bg-orange-50/30" : "border-red-200 bg-red-50/30"}>
           <CardHeader>
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-lg bg-red-500/20 flex items-center justify-center">
-                <AlertTriangle className="h-5 w-5 text-red-600" />
+              <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${planStatus.is_trial ? "bg-orange-500/20" : "bg-red-500/20"}`}>
+                <AlertTriangle className={`h-5 w-5 ${planStatus.is_trial ? "text-orange-600" : "text-red-600"}`} />
               </div>
               <div>
-                <CardTitle className="text-red-900">Dar de Baja</CardTitle>
-                <CardDescription className="text-red-600/80">Cancelar tu suscripcion anual</CardDescription>
+                <CardTitle className={planStatus.is_trial ? "text-orange-900" : "text-red-900"}>
+                  {planStatus.is_trial ? "Cancelar Trial" : "Dar de Baja"}
+                </CardTitle>
+                <CardDescription className={planStatus.is_trial ? "text-orange-600/80" : "text-red-600/80"}>
+                  {planStatus.is_trial ? "Desactivar tu cuenta de prueba" : "Cancelar tu suscripción anual"}
+                </CardDescription>
               </div>
             </div>
           </CardHeader>
