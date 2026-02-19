@@ -33,7 +33,7 @@ export default function Login() {
     try {
       if (isRegister) {
         await register(username, password, storeName || null);
-        toast.success("¡Cuenta creada! Bienvenido a tu período de prueba de 15 días.");
+        toast.success("¡Cuenta creada! Bienvenido a tu período de prueba de 14 días.");
       } else {
         await login(username, password);
         toast.success("Bienvenido a SkiFlow Rental");
@@ -96,7 +96,7 @@ export default function Login() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
-                  <span className="text-white/90">15 días de prueba gratis</span>
+                  <span className="text-white/90">14 días de prueba gratis</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">

@@ -39,7 +39,7 @@ export default function LandingPage() {
   const faqs = [
     {
       question: "¿Por qué el periodo de prueba es ilimitado?",
-      answer: "Queremos que pongas a prueba a SkiFlow Rental al máximo nivel. Durante los 15 días de Trial, no tendrás límites de artículos, clientes ni usuarios. Al finalizar, te asesoraremos para elegir el plan que mejor se adapte al volumen real de datos que has gestionado."
+      answer: "Queremos que pongas a prueba a SkiFlow Rental al máximo nivel. Durante los 14 días de Trial, no tendrás límites de artículos, clientes ni usuarios. Al finalizar, te asesoraremos para elegir el plan que mejor se adapte al volumen real de datos que has gestionado."
     },
     {
       question: "¿Qué ocurre si necesito subir de plan a mitad de temporada?",
