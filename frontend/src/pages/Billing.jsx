@@ -523,7 +523,7 @@ export default function Billing() {
               <TableHeader>
                 <TableRow className="bg-slate-50">
                   <TableHead>Fecha</TableHead>
-                  <TableHead>Nº Factura</TableHead>
+                  <TableHead>Nº Factura Stripe</TableHead>
                   <TableHead>Plan</TableHead>
                   <TableHead className="text-right">Importe</TableHead>
                   <TableHead className="text-center">Estado</TableHead>
@@ -534,7 +534,14 @@ export default function Billing() {
                 {payments.map((payment) => (
                   <TableRow key={payment.id}>
                     <TableCell>{formatDate(payment.date)}</TableCell>
-                    <TableCell className="font-mono text-sm">{payment.invoice_number}</TableCell>
+                    <TableCell>
+                      <div className="font-mono text-sm">{payment.invoice_number || "—"}</div>
+                      {payment.stripe_payment_intent && (
+                        <div className="text-xs text-slate-400 mt-0.5" title="Stripe Payment Intent ID">
+                          PI: {payment.stripe_payment_intent}
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell><Badge variant="outline">{payment.plan_name || payment.plan}</Badge></TableCell>
                     <TableCell className="text-right font-medium">{formatCurrency(payment.amount)}</TableCell>
                     <TableCell className="text-center">
@@ -546,7 +553,7 @@ export default function Billing() {
                     </TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="sm" onClick={() => handleDownloadInvoice(payment.id, payment.invoice_number)} disabled={downloading === payment.id}>
-                        {downloading === payment.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Download className="h-4 w-4 mr-1" />PDF</>}
+                        {downloading === payment.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Download className="h-4 w-4 mr-1" />{payment.stripe_invoice_id ? "Stripe PDF" : "PDF"}</>}
                       </Button>
                     </TableCell>
                   </TableRow>
