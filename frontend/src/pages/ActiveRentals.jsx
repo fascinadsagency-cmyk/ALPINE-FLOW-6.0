@@ -3215,28 +3215,15 @@ export default function ActiveRentals() {
                         Método de {combinedDelta > 0 ? 'cobro' : 'abono'}
                       </Label>
                       
-                      {/* If positive (cobro), allow choice. If negative (abono), lock to original */}
+                      {/* If positive (cobro), use MixedPaymentInput. If negative (abono), lock to original */}
                       {combinedDelta > 0 ? (
-                        <div className="flex gap-2">
-                          <Button
-                            variant={swapPaymentMethod === "cash" ? "default" : "outline"}
-                            onClick={() => setSwapPaymentMethod("cash")}
-                            className="flex-1"
-                            size="sm"
-                          >
-                            <Banknote className="h-4 w-4 mr-1" />
-                            Efectivo
-                          </Button>
-                          <Button
-                            variant={swapPaymentMethod === "card" ? "default" : "outline"}
-                            onClick={() => setSwapPaymentMethod("card")}
-                            className="flex-1"
-                            size="sm"
-                          >
-                            <CreditCard className="h-4 w-4 mr-1" />
-                            Tarjeta
-                          </Button>
-                        </div>
+                        <MixedPaymentInput
+                          total={combinedDelta}
+                          onChange={(state) => {
+                            setSwapPaymentMethod(state.method);
+                            setSwapMixedPayment(state);
+                          }}
+                        />
                       ) : (
                         /* LOCKED for refunds/abonos */
                         <>
