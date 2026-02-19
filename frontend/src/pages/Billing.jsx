@@ -739,10 +739,10 @@ export default function Billing() {
           <DialogHeader>
             <DialogTitle className="text-red-900 flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-red-600" />
-              Confirmar Baja
+              Cancelar Suscripción
             </DialogTitle>
             <DialogDescription>
-              Esta accion no se puede deshacer facilmente.
+              La suscripción no se cancelará inmediatamente.
             </DialogDescription>
           </DialogHeader>
           
@@ -757,23 +757,21 @@ export default function Billing() {
                 <span className="font-bold">
                   {planStatus?.current_period_end 
                     ? new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" })
-                    : "-"
+                    : "Fin del periodo actual"
                   }
                 </span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-slate-600">Despues de la baja</span>
+                <span className="text-slate-600">Después de la baja</span>
                 <span className="font-bold text-amber-700">Modo Trial (limitado)</span>
               </div>
             </div>
 
-            <div className="p-4 bg-red-50 border border-red-200 rounded-xl">
-              <p className="text-sm text-red-800">
-                {planStatus?.has_subscription ? (
-                  <><strong>Al confirmar:</strong> Tu suscripcion no se renovara. Seguiras teniendo acceso completo hasta la fecha indicada. No se realizara ningun reembolso por el periodo ya contratado.</>
-                ) : (
-                  <><strong>Al confirmar:</strong> Tu plan se desactivara y pasaras a modo Trial inmediatamente. Tus datos se conservaran pero las funcionalidades quedaran limitadas.</>
-                )}
+            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+              <p className="text-sm text-amber-800">
+                <strong>¿Estás seguro?</strong> Tu suscripción <strong className="capitalize">{planStatus?.plan_type}</strong> permanecerá activa hasta el{" "}
+                <strong>{planStatus?.current_period_end ? new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" }) : "fin del periodo"}</strong>.
+                {" "}No se realizará ningún reembolso. Podrás reactivarla antes de esa fecha.
               </p>
             </div>
           </div>
@@ -787,21 +785,19 @@ export default function Billing() {
                 setProcessingCancel(true);
                 try {
                   const token = localStorage.getItem("token");
-                  if (planStatus?.has_subscription) {
-                    await axios.post(`${API}/subscription/cancel`, {}, {
-                      headers: { Authorization: `Bearer ${token}` }
-                    });
-                    toast.success("Suscripcion cancelada. Activa hasta fin del periodo.");
-                  } else {
-                    await axios.post(`${API}/subscription/downgrade-to-trial`, {}, {
-                      headers: { Authorization: `Bearer ${token}` }
-                    });
-                    toast.success("Plan cambiado a Trial.");
-                  }
+                  // Always try Stripe cancel first; fallback to downgrade-to-trial
+                  // (downgrade-to-trial also handles Stripe internally now)
+                  const endpoint = planStatus?.has_subscription
+                    ? `${API}/subscription/cancel`
+                    : `${API}/subscription/downgrade-to-trial`;
+                  await axios.post(endpoint, {}, {
+                    headers: { Authorization: `Bearer ${token}` }
+                  });
+                  toast.success("Suscripción cancelada. Activa hasta fin del periodo.");
                   setShowCancelDialog(false);
                   fetchData();
                 } catch (e) {
-                  toast.error(e.response?.data?.detail || "Error al cancelar la suscripcion");
+                  toast.error(e.response?.data?.detail || "Error al cancelar la suscripción");
                 } finally {
                   setProcessingCancel(false);
                 }
@@ -811,7 +807,63 @@ export default function Billing() {
               data-testid="cancel-dialog-confirm"
             >
               {processingCancel ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Confirmar Baja
+              Sí, cancelar suscripción
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reactivate Subscription Confirmation Dialog */}
+      <Dialog open={showReactivateDialog} onOpenChange={setShowReactivateDialog}>
+        <DialogContent className="sm:max-w-md" data-testid="reactivate-dialog">
+          <DialogHeader>
+            <DialogTitle className="text-emerald-900 flex items-center gap-2">
+              <CheckCircle className="h-5 w-5 text-emerald-600" />
+              Reactivar Suscripción
+            </DialogTitle>
+            <DialogDescription>
+              Tu suscripción volverá a renovarse automáticamente.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
+              <p className="text-sm text-emerald-800">
+                Al reactivar, tu suscripción <strong className="capitalize">{planStatus?.plan_type}</strong> se renovará automáticamente al finalizar el periodo actual
+                {planStatus?.current_period_end && (
+                  <> el <strong>{new Date(planStatus.current_period_end).toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" })}</strong></>
+                )}. Sin interrupciones en el servicio.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowReactivateDialog(false)}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={async () => {
+                setProcessingReactivate(true);
+                try {
+                  const token = localStorage.getItem("token");
+                  await axios.post(`${API}/subscription/reactivate`, {}, {
+                    headers: { Authorization: `Bearer ${token}` }
+                  });
+                  toast.success("✅ Suscripción reactivada. Se renovará automáticamente.");
+                  setShowReactivateDialog(false);
+                  fetchData();
+                } catch (e) {
+                  toast.error(e.response?.data?.detail || "Error al reactivar la suscripción");
+                } finally {
+                  setProcessingReactivate(false);
+                }
+              }}
+              disabled={processingReactivate}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              data-testid="reactivate-confirm-btn"
+            >
+              {processingReactivate ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CheckCircle className="h-4 w-4 mr-2" />}
+              Sí, reactivar
             </Button>
           </DialogFooter>
         </DialogContent>
