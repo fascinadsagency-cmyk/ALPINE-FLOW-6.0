@@ -643,11 +643,64 @@ async def handle_webhook_event(db, payload, sig_header):
                         }
                     },
                 )
+
+                # ── RECORD RENEWAL PAYMENT with Stripe's own invoice_number ──
+                # Only record if this is a renewal (not the initial activation already handled)
+                stripe_inv_number = getattr(data, "number", None)
+                stripe_inv_id = getattr(data, "id", None)
+                stripe_inv_pdf = getattr(data, "invoice_pdf", None)
+                stripe_pi_id = getattr(data, "payment_intent", None)
+                if isinstance(stripe_pi_id, object) and hasattr(stripe_pi_id, "id"):
+                    stripe_pi_id = stripe_pi_id.id
+                amount_paid = (getattr(data, "amount_paid", 0) or 0) / 100
+
+                if stripe_inv_number and amount_paid > 0:
+                    from helpers import PLAN_LIMITS
+                    plan_type = store.get("plan_type", "")
+                    plan_info = PLAN_LIMITS.get(plan_type, {})
+                    store_id = store["store_id"]
+                    # Upsert: prevents duplicates on webhook retries
+                    await db.payments.update_one(
+                        {"store_id": store_id, "stripe_invoice_id": stripe_inv_id},
+                        {"$setOnInsert": {
+                            "id": str(uuid.uuid4()),
+                            "store_id": store_id,
+                            "date": datetime.now(timezone.utc).isoformat(),
+                            "plan": plan_type,
+                            "plan_name": plan_info.get("name", plan_type),
+                            "amount": amount_paid,
+                            "iva_rate": IVA_RATE,
+                            "iva_amount": round(amount_paid * IVA_RATE / 100, 2),
+                            "total_with_iva": round(amount_paid * (1 + IVA_RATE / 100), 2),
+                            "status": "paid",
+                            "invoice_number": stripe_inv_number,
+                            "stripe_invoice_id": stripe_inv_id,
+                            "stripe_invoice_pdf": stripe_inv_pdf,
+                            "stripe_payment_intent": stripe_pi_id,
+                            "stripe_subscription_id": sub_id,
+                            "type": "renewal",
+                            "created_at": datetime.now(timezone.utc).isoformat(),
+                        }},
+                        upsert=True
+                    )
+                else:
+                    # Update existing record if invoice_number is now available (e.g., finalized after create)
+                    if stripe_inv_id and stripe_inv_number:
+                        await db.payments.update_one(
+                            {"stripe_invoice_id": stripe_inv_id, "store_id": store["store_id"]},
+                            {"$set": {
+                                "invoice_number": stripe_inv_number,
+                                "stripe_invoice_pdf": stripe_inv_pdf,
+                                "stripe_payment_intent": stripe_pi_id,
+                                "status": "paid",
+                            }}
+                        )
+
                 # Send invoice_paid email
                 admin = await db.users.find_one({"store_id": store["store_id"], "role": "admin"})
                 if admin:
-                    invoice_url = data.hosted_invoice_url or data.invoice_pdf or ""
-                    amount = f"{(data.amount_paid or 0) / 100:,.2f} EUR".replace(",", ".")
+                    invoice_url = getattr(data, "hosted_invoice_url", None) or getattr(data, "invoice_pdf", None) or ""
+                    amount = f"{amount_paid:,.2f} EUR".replace(",", ".")
                     await email_service.send_email(db, "invoice_paid", admin["username"], {
                         "shop_name": store.get("name", ""),
                         "plan_name": store.get("plan_type", "").capitalize(),
