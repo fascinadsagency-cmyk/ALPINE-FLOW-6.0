@@ -363,7 +363,33 @@ async def cancel_subscription(db, store_id):
     }
 
 
-async def get_subscription_status(db, store_id):
+async def reactivate_subscription(db, store_id):
+    """Remove cancel_at_period_end so subscription renews normally."""
+    if not init_stripe():
+        raise ValueError("Stripe no configurado")
+
+    store = await db.stores.find_one({"store_id": store_id})
+    sub_id = store.get("stripe_subscription_id") if store else None
+
+    if not sub_id:
+        raise ValueError("No hay suscripción activa de Stripe")
+
+    updated = stripe.Subscription.modify(sub_id, cancel_at_period_end=False)
+    period_end = datetime.fromtimestamp(updated.current_period_end, tz=timezone.utc)
+
+    await db.stores.update_one(
+        {"store_id": store_id},
+        {"$set": {"subscription_cancel_at_period_end": False}},
+    )
+
+    return {
+        "subscription_id": updated.id,
+        "cancel_at_period_end": False,
+        "current_period_end": period_end.isoformat(),
+    }
+
+
+
     """Get current subscription status from Stripe."""
     store = await db.stores.find_one({"store_id": store_id})
     if not store:
