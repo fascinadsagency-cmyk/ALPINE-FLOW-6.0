@@ -1874,21 +1874,6 @@ export default function NewRental() {
       toast.error("Añade al menos un artículo");
       return;
     }
-    
-    // Sincronizar el método de pago del desplegable con el popup
-    setPaymentMethodSelected(paymentMethod);
-    
-    // Establecer el importe inicial según el método seleccionado
-    const totalToPay = calculateTotalToPay(); // INCLUYE DEPÓSITO
-    if (paymentMethod === "pending") {
-      // Para pendiente, dejar en 0 por defecto (usuario puede cambiar)
-      setPaidAmount("0");
-    } else {
-      // Para otros métodos, poner el total completo (alquiler + depósito)
-      setPaidAmount(totalToPay.toFixed(2));
-    }
-    
-    // Abrir el dialog de pago
     setShowPaymentDialog(true);
   };
 
