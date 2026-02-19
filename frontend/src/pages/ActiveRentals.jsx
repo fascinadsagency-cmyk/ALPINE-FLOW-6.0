@@ -2973,6 +2973,7 @@ export default function ActiveRentals() {
                   </Button>
                 </div>
               </div>
+              )} {/* end conditional scanner */}
 
               {/* Show identified customer when rental is set */}
               {swapRental && swapOldItem && !swapNewItem && (
