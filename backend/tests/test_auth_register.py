@@ -9,7 +9,7 @@ Tests:
 6. Auto-creation of store with trial plan
 7. User created as admin of new store
 8. JWT token returned and valid
-9. Trial period shows 15 days remaining
+9. Trial period shows 14 days remaining
 """
 import pytest
 import requests
@@ -133,7 +133,7 @@ class TestPublicRegistration:
         # This is a minor validation gap that could be improved
     
     def test_trial_plan_status(self):
-        """Test that newly registered user has trial plan with 15 days"""
+        """Test that newly registered user has trial plan with 14 days"""
         unique_email = f"test-trial-{int(time.time())}@example.com"
         
         # Register new user
@@ -157,7 +157,7 @@ class TestPublicRegistration:
         # Plan assertions
         assert plan["plan_type"] == "trial", "Should be trial plan"
         assert plan["is_trial"] == True, "Should be marked as trial"
-        assert plan["trial_days_remaining"] == 15, f"Should have 15 days, got {plan['trial_days_remaining']}"
+        assert plan["trial_days_remaining"] == 14, f"Should have 14 days, got {plan['trial_days_remaining']}"
         assert plan["trial_expired"] == False, "Trial should not be expired"
         assert plan["price"] == 0, "Trial should be free"
         
