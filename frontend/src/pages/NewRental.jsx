@@ -3784,14 +3784,13 @@ export default function NewRental() {
               showOnline={true}
             />
 
-
+          </div>
 
           <DialogFooter className="gap-2">
             <Button 
               variant="outline" 
               onClick={() => {
                 setShowPaymentDialog(false);
-                setCashGiven("");
               }}
               disabled={processingPayment}
               size="sm"
@@ -3800,7 +3799,7 @@ export default function NewRental() {
             </Button>
             <Button 
               onClick={processPaymentAndCompleteRental}
-              disabled={processingPayment}
+              disabled={processingPayment || !mixedPaymentState?.isValid}
               className="bg-emerald-600 hover:bg-emerald-700"
               size="sm"
             >
@@ -3812,7 +3811,7 @@ export default function NewRental() {
               ) : (
                 <>
                   <Check className="h-4 w-4 mr-2" />
-                  {paymentMethodSelected === "pending" ? "Guardar" : "Cobrar"}
+                  {mixedPaymentState?.mode === "pending" ? "Guardar" : "Cobrar"}
                 </>
               )}
             </Button>
