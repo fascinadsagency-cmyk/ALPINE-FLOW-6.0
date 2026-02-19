@@ -18,12 +18,12 @@ load_dotenv('.env')
 
 
 def normalize_type_name(type_name: str) -> str:
+    """Normalize type name.
+    IMPORTANT: UTF-8 safe — does NOT strip Spanish characters (ñ, á, é, etc.)
+    """
     if not type_name:
         return "general"
-    normalized = type_name.lower().strip()
-    accents = {'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ñ': 'n', 'ü': 'u'}
-    for acc, repl in accents.items():
-        normalized = normalized.replace(acc, repl)
+    normalized = type_name.strip()
     normalized = re.sub(r'[\s_]+', '_', normalized)
     normalized = normalized.strip('_')
     return normalized if normalized else "general"
