@@ -1635,18 +1635,18 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
     old_days = rental["days"]
     old_total = rental["total_amount"]
     
-    # Get ONLY active (non-returned) item types for tariff calculation
-    active_item_types = [i.get("item_type") for i in rental["items"] if i.get("item_type") and not i.get("returned", False)]
-    
-    # Load packs and tariffs for this store
+    # ──────────────────────────────────────────────────────────────────────────
+    # TICKET-FAITHFUL PRICING: use pack_id and unit_price stored IN the ticket.
+    # Never re-evaluate item composition against DB packs.
+    # This ensures manually-modified packs (e.g. ski swaps) are priced correctly.
+    # ──────────────────────────────────────────────────────────────────────────
     store_filter = current_user.get_store_filter()
     packs = await db.packs.find(store_filter, {"_id": 0}).to_list(100)
     tariffs = await db.tariffs.find(store_filter, {"_id": 0}).to_list(100)
     
-    # Calculate price for old duration (ONLY active items)
-    price_old_days = calculate_tariff_price_backend(active_item_types, old_days, packs, tariffs)
-    # Calculate price for new duration (ONLY active items)
-    price_new_days = calculate_tariff_price_backend(active_item_types, data.new_days, packs, tariffs)
+    active_items = [i for i in rental["items"] if not i.get("returned", False)]
+    price_old_days = _calculate_price_from_ticket(active_items, old_days, packs, tariffs)
+    price_new_days = _calculate_price_from_ticket(active_items, data.new_days, packs, tariffs)
     
     # Difference to charge
     difference = round(price_new_days - price_old_days, 2)
