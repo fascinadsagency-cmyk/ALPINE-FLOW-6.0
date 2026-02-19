@@ -78,7 +78,7 @@ async def get_plan_status(current_user: CurrentUser = Depends(get_current_user))
                 trial_start_dt = trial_start
             
             # Calculate exact time remaining
-            trial_end_dt = trial_start_dt + timedelta(days=15)
+            trial_end_dt = trial_start_dt + timedelta(days=14)
             trial_end_date = trial_end_dt.isoformat()
             time_remaining = trial_end_dt - datetime.now(timezone.utc)
             
@@ -95,8 +95,8 @@ async def get_plan_status(current_user: CurrentUser = Depends(get_current_user))
                 {"store_id": current_user.store_id},
                 {"$set": {"trial_start_date": datetime.now(timezone.utc).isoformat()}}
             )
-            trial_days_remaining = 15
-            trial_end_date = (datetime.now(timezone.utc) + timedelta(days=15)).isoformat()
+            trial_days_remaining = 14
+            trial_end_date = (datetime.now(timezone.utc) + timedelta(days=14)).isoformat()
     
     # Get plan limits
     plan_info = PLAN_LIMITS.get(plan_type, PLAN_LIMITS["trial"])
