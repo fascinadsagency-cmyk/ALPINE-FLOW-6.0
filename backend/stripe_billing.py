@@ -7,6 +7,7 @@ Uses native Stripe SDK with live keys (NOT emergentintegrations proxy).
 import stripe
 import os
 import logging
+import uuid
 from datetime import datetime, timezone, timedelta
 import email_service
 
