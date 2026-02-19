@@ -778,20 +778,17 @@ async def upgrade_plan(
         )
         
         if invoice_status == "paid" and stripe_amount > 0:
-            # Stripe actually charged — record the real payment
-            year = datetime.now().year
-            last_payment = await db.payments.find_one(
-                {"store_id": current_user.store_id},
-                sort=[("created_at", -1)]
-            )
-            sequence = 1
-            if last_payment and last_payment.get("invoice_number", "").startswith(f"ALF-{year}"):
-                try:
-                    sequence = int(last_payment["invoice_number"].split("-")[-1]) + 1
-                except Exception:
-                    pass
-            invoice_number = f"ALF-{year}-{current_user.store_id:04d}-{sequence:04d}"
-            
+            # Use ONLY Stripe's invoice number — never generate an internal one
+            stripe_invoice_number = getattr(invoice, "number", None) or invoice.get("number") if invoice else None
+            stripe_invoice_id = invoice.id if invoice else None
+            stripe_invoice_pdf = getattr(invoice, "invoice_pdf", None) or invoice.get("invoice_pdf") if invoice else None
+            stripe_payment_intent = getattr(invoice, "payment_intent", None) or invoice.get("payment_intent") if invoice else None
+            if isinstance(stripe_payment_intent, object) and hasattr(stripe_payment_intent, "id"):
+                stripe_payment_intent = stripe_payment_intent.id
+
+            # If Stripe has no number yet (edge case), fall back with a note
+            invoice_number = stripe_invoice_number or f"STRIPE-{stripe_invoice_id or 'PENDING'}"
+
             iva_amount = round(stripe_amount * stripe_billing.IVA_RATE / 100, 2)
             await db.payments.insert_one({
                 "id": str(uuid.uuid4()),
@@ -806,7 +803,9 @@ async def upgrade_plan(
                 "status": "paid",
                 "type": "upgrade",
                 "previous_plan": calculation["current_plan"],
-                "stripe_invoice_id": invoice.id if invoice else None,
+                "stripe_invoice_id": stripe_invoice_id,
+                "stripe_invoice_pdf": stripe_invoice_pdf,
+                "stripe_payment_intent": stripe_payment_intent,
                 "invoice_number": invoice_number,
                 "created_at": datetime.now(timezone.utc).isoformat()
             })
