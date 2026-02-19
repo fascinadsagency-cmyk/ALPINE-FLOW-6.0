@@ -471,46 +471,63 @@ export default function Billing() {
             </div>
             <div>
               <CardTitle>Datos Fiscales</CardTitle>
-              <CardDescription>{billingLocked ? "Datos verificados a traves de Stripe" : "Estos datos aparecerán en tus facturas"}</CardDescription>
+              <CardDescription>
+                {billingLocked ? "Datos verificados y bloqueados a través de Stripe" : "Se recogerán automáticamente durante el proceso de pago en Stripe"}
+              </CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          {billingLocked && (
-            <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3" data-testid="billing-locked-message">
-              <Lock className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-amber-800">
-                <strong>Por seguridad fiscal, estos datos no se pueden modificar.</strong> Fueron configurados durante el proceso de pago en Stripe. Si necesitas cambiar tu razon social o CIF, contacta con <strong>Soporte</strong>.
-              </p>
-            </div>
-          )}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <Label>Razón Social *</Label>
-              <Input value={billingData.company_name} onChange={(e) => setBillingData({ ...billingData, company_name: e.target.value })} placeholder="Nombre de la empresa" disabled={billingLocked} data-testid="billing-company-name" />
-            </div>
-            <div className="space-y-2">
-              <Label>NIF/CIF *</Label>
-              <Input value={billingData.cif_nif} onChange={(e) => setBillingData({ ...billingData, cif_nif: e.target.value })} placeholder="B12345678" disabled={billingLocked} data-testid="billing-cif-nif" />
-            </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label>Dirección Fiscal *</Label>
-              <Input value={billingData.address} onChange={(e) => setBillingData({ ...billingData, address: e.target.value })} placeholder="Calle, número, piso..." disabled={billingLocked} data-testid="billing-address" />
-            </div>
-            <div className="space-y-2">
-              <Label>Ciudad</Label>
-              <Input value={billingData.city} onChange={(e) => setBillingData({ ...billingData, city: e.target.value })} placeholder="Madrid" disabled={billingLocked} data-testid="billing-city" />
-            </div>
-            <div className="space-y-2">
-              <Label>Código Postal</Label>
-              <Input value={billingData.postal_code} onChange={(e) => setBillingData({ ...billingData, postal_code: e.target.value })} placeholder="28001" disabled={billingLocked} data-testid="billing-postal-code" />
-            </div>
-          </div>
-          {!billingLocked && (
-            <div className="mt-6 flex justify-end">
-              <Button onClick={handleSaveBillingData} disabled={saving} data-testid="save-billing-btn">
-                {saving ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Guardando...</> : <><Save className="h-4 w-4 mr-2" />Guardar</>}
-              </Button>
+          {billingLocked ? (
+            /* ── BLOQUEADO (post-pago): mostrar datos en modo lectura ── */
+            <>
+              <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3" data-testid="billing-locked-message">
+                <Lock className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-amber-800">
+                  <strong>Por seguridad fiscal, estos datos no se pueden modificar en SkiFlow.</strong> Fueron registrados y validados por Stripe durante el proceso de pago. Si necesitas actualizar tu razón social o CIF/NIF, contacta con <strong>Soporte</strong>.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-1">
+                  <Label className="text-xs text-slate-500 uppercase tracking-wide">Razón Social</Label>
+                  <p className="font-medium text-slate-800 px-3 py-2 bg-slate-50 rounded-lg border border-slate-200" data-testid="billing-company-name">{billingData.company_name || "—"}</p>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-slate-500 uppercase tracking-wide">NIF/CIF</Label>
+                  <p className="font-medium text-slate-800 px-3 py-2 bg-slate-50 rounded-lg border border-slate-200" data-testid="billing-cif-nif">{billingData.cif_nif || "—"}</p>
+                </div>
+                <div className="space-y-1 md:col-span-2">
+                  <Label className="text-xs text-slate-500 uppercase tracking-wide">Dirección Fiscal</Label>
+                  <p className="font-medium text-slate-800 px-3 py-2 bg-slate-50 rounded-lg border border-slate-200" data-testid="billing-address">{billingData.address || "—"}</p>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-slate-500 uppercase tracking-wide">Ciudad</Label>
+                  <p className="font-medium text-slate-800 px-3 py-2 bg-slate-50 rounded-lg border border-slate-200" data-testid="billing-city">{billingData.city || "—"}</p>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-slate-500 uppercase tracking-wide">Código Postal</Label>
+                  <p className="font-medium text-slate-800 px-3 py-2 bg-slate-50 rounded-lg border border-slate-200" data-testid="billing-postal-code">{billingData.postal_code || "—"}</p>
+                </div>
+              </div>
+            </>
+          ) : (
+            /* ── SIN PLAN DE PAGO: información de que Stripe los recogerá ── */
+            <div className="flex flex-col items-center justify-center py-8 text-center space-y-4" data-testid="billing-no-data-message">
+              <div className="h-16 w-16 rounded-full bg-blue-50 flex items-center justify-center">
+                <CreditCard className="h-8 w-8 text-blue-400" />
+              </div>
+              <div>
+                <p className="font-semibold text-slate-700 text-base">Los datos fiscales se registran a través de Stripe</p>
+                <p className="text-sm text-slate-500 mt-1 max-w-md">
+                  Al contratar un plan, Stripe te pedirá tu <strong>CIF/NIF</strong> y <strong>dirección fiscal</strong> antes de procesar el pago. Esto garantiza que todas tus facturas sean legalmente válidas.
+                </p>
+              </div>
+              <div className="p-3 bg-blue-50 border border-blue-100 rounded-lg w-full max-w-md">
+                <p className="text-xs text-blue-700 flex items-center gap-2">
+                  <Lock className="h-3 w-3 flex-shrink-0" />
+                  Una vez completado el pago, los datos quedarán verificados y bloqueados para garantizar la integridad de las facturas.
+                </p>
+              </div>
             </div>
           )}
         </CardContent>
