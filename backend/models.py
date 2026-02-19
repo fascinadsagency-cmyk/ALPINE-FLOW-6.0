@@ -210,6 +210,7 @@ class RentalResponse(BaseModel):
     notes: Optional[str] = ""
     created_at: str
     operation_number: Optional[str] = None  # Ticket number for printing
+    payment_detail: Optional[Dict] = None  # {cash: X, card: Y} for mixed payments
     # Fields for day discount functionality (P0 bug fix)
     pending_refund: Optional[float] = 0  # Credit pending to be applied at return
     discount_days: Optional[int] = 0  # Days discounted (non-billable)
