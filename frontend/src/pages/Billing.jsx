@@ -188,11 +188,21 @@ export default function Billing() {
     setDownloading(paymentId);
     try {
       const token = localStorage.getItem("token");
-      const response = await axios.get(
+      // Use fetch with manual redirect handling to detect Stripe PDF redirect
+      const response = await fetch(
         `${API}/billing/invoice/${paymentId}/download`,
-        { headers: { Authorization: `Bearer ${token}` }, responseType: "blob" }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      // If the backend redirected to a Stripe URL, the final URL won't be our API
+      if (response.url && !response.url.includes(new URL(API).hostname)) {
+        // Open Stripe's PDF directly in a new tab
+        window.open(response.url, "_blank");
+        toast.success("Abriendo factura de Stripe...");
+        return;
+      }
+      // Otherwise it's our locally-generated PDF blob
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
       link.setAttribute("download", `${invoiceNumber}.pdf`);
