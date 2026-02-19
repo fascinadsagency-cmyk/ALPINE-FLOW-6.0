@@ -128,21 +128,6 @@ export default function Billing() {
     }
   };
 
-  const handleSaveBillingData = async () => {
-    setSaving(true);
-    try {
-      const token = localStorage.getItem("token");
-      await axios.put(`${API}/billing/data`, billingData, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      toast.success("Datos fiscales guardados correctamente");
-    } catch (error) {
-      toast.error("Error al guardar los datos");
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const handleConfirmPlanChange = async () => {
     if (!selectedPlan) return;
     
