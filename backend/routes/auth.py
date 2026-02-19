@@ -103,7 +103,7 @@ async def register_public(request: PublicRegisterRequest):
     try:
         plan_label = (selected_plan or "trial").capitalize()
         from datetime import timedelta
-        trial_end = (datetime.now(timezone.utc) + timedelta(days=15)).strftime("%d de %B de %Y")
+        trial_end = (datetime.now(timezone.utc) + timedelta(days=14)).strftime("%d de %B de %Y")
         await email_service.send_email(db, "welcome_saas", email, {
             "shop_name": request.store_name or email,
             "plan_name": plan_label,
@@ -124,7 +124,7 @@ async def register_public(request: PublicRegisterRequest):
         "is_new_store": True,
         "requires_setup": True,
         "selected_plan": selected_plan,
-        "message": "¡Cuenta creada! Bienvenido a tu período de prueba de 15 días."
+        "message": "¡Cuenta creada! Bienvenido a tu período de prueba de 14 días."
     }
 
 
