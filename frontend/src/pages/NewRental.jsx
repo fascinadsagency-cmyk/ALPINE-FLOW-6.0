@@ -1893,43 +1893,43 @@ export default function NewRental() {
   };
 
   const processPaymentAndCompleteRental = async () => {
-    if (!paymentMethodSelected) {
+    const selectedMode = mixedPaymentState?.mode || "cash";
+
+    if (!selectedMode) {
       toast.error("Selecciona un método de pago");
       return;
     }
 
-    // ELIMINADO: Validación que bloqueaba pagos parciales
-    // Ahora SIEMPRE permitimos guardar, incluso con 0€ pagados (pendiente)
-
     setProcessingPayment(true);
     
     const API = process.env.REACT_APP_BACKEND_URL;
-    console.log('[Rental] ===== INICIANDO COBRO =====');
-    console.log('[Rental] API URL:', API);
-    console.log('[Rental] Customer:', customer?.id, customer?.name);
-    console.log('[Rental] Payment method:', paymentMethodSelected);
-    console.log('[Rental] Paid amount input:', paidAmount);
-    console.log('[Rental] Deposit input:', deposit);
     
-    // Calcular el monto a pagar para determinar si necesitamos verificar la caja
+    // Derive amounts from mixedPaymentState
     const cleanTotal = Number(total.toFixed(2));
     const cleanDeposit = Number(parseFloat(deposit) || 0);
     let cleanPaidAmount;
-    if (paidAmount !== "" && paidAmount !== null && !isNaN(paidAmount)) {
-      cleanPaidAmount = Number(parseFloat(paidAmount) || 0);
+
+    if (selectedMode === "pending") {
+      cleanPaidAmount = 0;
+    } else if (selectedMode === "online" || selectedMode === "pago_online") {
+      cleanPaidAmount = cleanTotal;
     } else {
-      // Por defecto: si es pending sin cantidad, 0€; si no, pago completo
-      cleanPaidAmount = paymentMethodSelected === 'pending' ? 0 : cleanTotal;
+      cleanPaidAmount = Number(((mixedPaymentState?.cashAmount || 0) + (mixedPaymentState?.cardAmount || 0)).toFixed(2));
+      // Cap to total (cannot overpay intentionally in the record)
+      cleanPaidAmount = Math.min(cleanPaidAmount, cleanTotal);
     }
-    
-    // === VALIDACIÓN CONTABLE: Red de seguridad para "Pendiente" ===
-    if (paymentMethodSelected === 'pending') {
-      // No permitir que paid >= total en modo pendiente
-      if (cleanPaidAmount >= cleanTotal && cleanTotal > 0) {
-        console.warn('[Rental] Corrección contable: pending con paid >= total. Forzando paid=0');
-        cleanPaidAmount = 0;
-      }
-    }
+
+    // payment_method and payment_detail
+    const finalMethod = selectedMode === "pending" ? "pending"
+      : selectedMode === "online" ? "pago_online"
+      : mixedPaymentState?.method || "cash";
+
+    const paymentDetail = finalMethod === "mixed"
+      ? { cash: mixedPaymentState?.cashAmount || 0, card: mixedPaymentState?.cardAmount || 0 }
+      : null;
+
+    // Back-compat: paymentMethodSelected for legacy references
+    const paymentMethodSelected = finalMethod;
     
     // === VERIFICACIÓN DE CAJA ===
     // SOLO verificar si hay un pago > 0 (sin importar el método)
