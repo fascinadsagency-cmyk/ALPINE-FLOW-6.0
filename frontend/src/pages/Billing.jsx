@@ -63,6 +63,8 @@ export default function Billing() {
   const [processingUpgrade, setProcessingUpgrade] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [processingCancel, setProcessingCancel] = useState(false);
+  const [showReactivateDialog, setShowReactivateDialog] = useState(false);
+  const [processingReactivate, setProcessingReactivate] = useState(false);
   const [billingData, setBillingData] = useState({
     company_name: "",
     cif_nif: "",
