@@ -1154,6 +1154,37 @@ async def upgrade_subscription(
         raise HTTPException(status_code=500, detail=f"Error al actualizar: {str(e)}")
 
 
+@router.post("/subscription/cancel-trial")
+async def cancel_trial_endpoint(current_user: CurrentUser = Depends(require_admin)):
+    """
+    Cancel a Free Trial immediately.
+    - Marks the store as inactive (no Stripe interaction needed)
+    - Sets trial_cancelled=True to stop trial reminder emails
+    - User loses access immediately upon confirmation
+    """
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    if not store:
+        raise HTTPException(status_code=404, detail="Tienda no encontrada")
+
+    plan_type = store.get("plan_type", "trial")
+    if plan_type != "trial":
+        raise HTTPException(status_code=400, detail="Este endpoint es solo para cuentas en Trial")
+
+    now = datetime.now(timezone.utc).isoformat()
+
+    await db.stores.update_one(
+        {"store_id": current_user.store_id},
+        {"$set": {
+            "status": "inactive",
+            "trial_cancelled": True,
+            "trial_cancelled_at": now,
+        }}
+    )
+
+    logger.info(f"Trial cancelled for store {current_user.store_id} by user {current_user.username}")
+    return {"success": True, "message": "Trial cancelado. Tu cuenta ha sido desactivada."}
+
+
 @router.post("/subscription/cancel")
 async def cancel_subscription_endpoint(
     current_user: CurrentUser = Depends(require_admin)
