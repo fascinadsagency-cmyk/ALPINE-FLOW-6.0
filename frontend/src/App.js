@@ -257,6 +257,7 @@ function App() {
           <OfflineProvider>
             <AppRoutes />
             <Toaster position="top-right" richColors closeButton />
+            <ExitIntentPopup />
             
             {/* Modal Global de Límites de Plan */}
             {limitModalData && (
