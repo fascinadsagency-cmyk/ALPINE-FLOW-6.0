@@ -629,6 +629,9 @@ async def upgrade_plan(
             mode="subscription",
             success_url=success_url,
             cancel_url=cancel_url,
+            billing_address_collection="required",
+            tax_id_collection={"enabled": True},
+            customer_update={"address": "auto", "name": "auto"},
             metadata={
                 "store_id": str(current_user.store_id),
                 "plan_type": new_plan_type,
