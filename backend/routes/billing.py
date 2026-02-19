@@ -996,6 +996,33 @@ async def verify_subscription_checkout(
             # Get the upgrade transaction amount
             transaction = await db.payment_transactions.find_one({"session_id": session_id})
             amount = transaction.get("amount", 0) if transaction else 0
+
+            # Fetch the real Stripe invoice for this checkout session
+            stripe_inv_number = None
+            stripe_inv_id = None
+            stripe_inv_pdf = None
+            stripe_payment_intent_id = None
+            try:
+                # The session's payment_intent links to the invoice
+                session_full = stripe.checkout.Session.retrieve(session_id, expand=["invoice", "payment_intent"])
+                inv = session_full.get("invoice") if hasattr(session_full, "get") else getattr(session_full, "invoice", None)
+                if inv and not isinstance(inv, str):
+                    stripe_inv_number = getattr(inv, "number", None) or (inv.get("number") if hasattr(inv, "get") else None)
+                    stripe_inv_id = getattr(inv, "id", None)
+                    stripe_inv_pdf = getattr(inv, "invoice_pdf", None) or (inv.get("invoice_pdf") if hasattr(inv, "get") else None)
+                elif inv and isinstance(inv, str):
+                    inv_obj = stripe.Invoice.retrieve(inv)
+                    stripe_inv_number = inv_obj.number
+                    stripe_inv_id = inv_obj.id
+                    stripe_inv_pdf = inv_obj.invoice_pdf
+                # Payment Intent ID
+                pi = session_full.get("payment_intent") if hasattr(session_full, "get") else getattr(session_full, "payment_intent", None)
+                if pi:
+                    stripe_payment_intent_id = getattr(pi, "id", pi) if not isinstance(pi, str) else pi
+            except Exception as e:
+                logger.warning(f"Could not fetch Stripe invoice for session {session_id}: {e}")
+
+            invoice_number = stripe_inv_number or f"STRIPE-{stripe_inv_id or session_id[:8].upper()}"
             
             # Record in payments collection — use upsert to prevent duplicates
             await db.payments.update_one(
@@ -1012,7 +1039,10 @@ async def verify_subscription_checkout(
                     "iva_amount": round(amount * stripe_billing.IVA_RATE / 100, 2),
                     "total_with_iva": round(amount * (1 + stripe_billing.IVA_RATE / 100), 2),
                     "status": "paid",
-                    "invoice_number": f"UPG-{datetime.now().year}-{store_id:04d}-{uuid.uuid4().hex[:4].upper()}",
+                    "invoice_number": invoice_number,
+                    "stripe_invoice_id": stripe_inv_id,
+                    "stripe_invoice_pdf": stripe_inv_pdf,
+                    "stripe_payment_intent": stripe_payment_intent_id,
                     "type": "upgrade",
                     "previous_plan": session.metadata.get("previous_plan", ""),
                     "days_remaining": int(session.metadata.get("days_remaining", 0)),
