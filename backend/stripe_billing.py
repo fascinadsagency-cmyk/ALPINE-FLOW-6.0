@@ -415,19 +415,25 @@ async def get_subscription_status(db, store_id):
 
     try:
         subscription = stripe.Subscription.retrieve(sub_id)
-        return {
+        # Handle both attribute and dict access for Stripe objects
+        period_start = getattr(subscription, 'current_period_start', None)
+        period_end = getattr(subscription, 'current_period_end', None)
+        cancel_pending = getattr(subscription, 'cancel_at_period_end', False)
+        
+        result = {
             "has_subscription": True,
             "subscription_id": subscription.id,
             "status": subscription.status,
             "plan_type": store.get("plan_type"),
-            "current_period_start": datetime.fromtimestamp(
-                subscription.current_period_start, tz=timezone.utc
-            ).isoformat(),
-            "current_period_end": datetime.fromtimestamp(
-                subscription.current_period_end, tz=timezone.utc
-            ).isoformat(),
-            "cancel_at_period_end": subscription.cancel_at_period_end,
+            "cancel_at_period_end": cancel_pending,
         }
+        
+        if period_start:
+            result["current_period_start"] = datetime.fromtimestamp(period_start, tz=timezone.utc).isoformat()
+        if period_end:
+            result["current_period_end"] = datetime.fromtimestamp(period_end, tz=timezone.utc).isoformat()
+        
+        return result
     except stripe.error.InvalidRequestError:
         # Fallback to DB values when Stripe subscription is invalid
         return {
