@@ -569,7 +569,7 @@ export default function Billing() {
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm" onClick={() => handleDownloadInvoice(payment.id, payment.invoice_number)} disabled={downloading === payment.id}>
+                      <Button variant="ghost" size="sm" onClick={() => handleDownloadInvoice(payment.id, payment.invoice_number, payment.stripe_invoice_id)} disabled={downloading === payment.id}>
                         {downloading === payment.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Download className="h-4 w-4 mr-1" />{payment.stripe_invoice_id ? "Stripe PDF" : "PDF"}</>}
                       </Button>
                     </TableCell>
