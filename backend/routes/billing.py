@@ -1384,18 +1384,17 @@ async def download_invoice(
     current_user: CurrentUser = Depends(require_admin)
 ):
     """
-    Generate and download invoice PDF - ADMIN ONLY
-    The PDF is generated on-demand and secured per store_id
+    Download invoice PDF — ADMIN ONLY.
+    Priority: redirect to Stripe hosted PDF if available, otherwise generate local PDF.
     """
     from bson import ObjectId
+    from fastapi.responses import RedirectResponse
     
-    # Find payment record - try both id field and _id (ObjectId)
+    # Find payment record
     payment = await db.payments.find_one({
         "store_id": current_user.store_id,
         "id": payment_id
     })
-    
-    # If not found by 'id', try by ObjectId
     if not payment:
         try:
             payment = await db.payments.find_one({
@@ -1408,7 +1407,33 @@ async def download_invoice(
     if not payment:
         raise HTTPException(status_code=404, detail="Pago no encontrado")
     
-    # Get store data
+    # ── PRIORITY 1: Serve Stripe's own PDF (guaranteed number match) ──────────
+    # Try cached PDF URL first, then fetch live from Stripe API
+    stripe_invoice_pdf = payment.get("stripe_invoice_pdf")
+    stripe_invoice_id = payment.get("stripe_invoice_id")
+    
+    if not stripe_invoice_pdf and stripe_invoice_id:
+        # Fetch live from Stripe to get the PDF URL
+        try:
+            if stripe_billing.init_stripe():
+                import stripe as _stripe
+                inv = _stripe.Invoice.retrieve(stripe_invoice_id)
+                stripe_invoice_pdf = inv.invoice_pdf
+                # Cache it for next time
+                if stripe_invoice_pdf:
+                    await db.payments.update_one(
+                        {"id": payment_id, "store_id": current_user.store_id},
+                        {"$set": {"stripe_invoice_pdf": stripe_invoice_pdf,
+                                  "invoice_number": inv.number or payment.get("invoice_number")}}
+                    )
+        except Exception as e:
+            logger.warning(f"Could not fetch Stripe invoice PDF for {stripe_invoice_id}: {e}")
+    
+    if stripe_invoice_pdf:
+        # Redirect directly to Stripe's PDF — number is guaranteed to match
+        return RedirectResponse(url=stripe_invoice_pdf, status_code=302)
+    
+    # ── PRIORITY 2: Generate local PDF (only for records without Stripe invoice) ─
     store = await db.stores.find_one({"store_id": current_user.store_id})
     if not store:
         raise HTTPException(status_code=404, detail="Tienda no encontrada")
