@@ -184,11 +184,12 @@ class RentalCreate(BaseModel):
     start_date: str
     end_date: str
     items: List[RentalItemInput]
-    payment_method: str  # cash, card, pending, online, other
+    payment_method: str  # cash, card, mixed, pending, online, other
     total_amount: float
     paid_amount: float = 0
     deposit: float = 0
     notes: Optional[str] = ""
+    payment_detail: Optional[Dict] = None  # {cash: X, card: Y} for mixed payments
 
 class RentalResponse(BaseModel):
     model_config = ConfigDict(extra="ignore")
