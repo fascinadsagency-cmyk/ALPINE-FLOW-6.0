@@ -207,41 +207,68 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
         
         # Register payment if > 0
         if actual_paid > 0:
-            cash_movement_id = str(uuid.uuid4())
-            cash_doc = {
-                "id": cash_movement_id,
-                "store_id": current_user.store_id,  # CRITICAL: Multi-tenant isolation
-                "operation_number": operation_number,
-                "session_id": active_session["id"],
-                "movement_type": "income",
-                "amount": actual_paid,
-                "payment_method": rental.payment_method,
-                "category": "rental",
-                "concept": f"Alquiler #{rental_id[:8]} - {customer['name']}",
-                "reference_id": rental_id,
-                "customer_name": customer["name"],
-                "notes": f"Alquiler {days} días ({rental.start_date} a {rental.end_date})",
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "created_by": current_user.username,
-                # Store rental details for ticket printing
-                "rental_items": rental_items_for_ticket,
-                "rental_days": days,
-                "rental_start_date": rental.start_date,
-                "rental_end_date": rental.end_date
-            }
-            await db.cash_movements.insert_one(cash_doc)
+            payment_detail = rental.payment_detail or {}
+            cash_part = payment_detail.get("cash", 0) if rental.payment_method == "mixed" else 0
+            card_part = payment_detail.get("card", 0) if rental.payment_method == "mixed" else 0
+
+            if rental.payment_method == "mixed" and (cash_part > 0 or card_part > 0):
+                # MIXED: create two separate movements (one cash, one card)
+                for part_amount, part_method in [(cash_part, "cash"), (card_part, "card")]:
+                    if part_amount > 0:
+                        await db.cash_movements.insert_one({
+                            "id": str(uuid.uuid4()),
+                            "store_id": current_user.store_id,
+                            "operation_number": operation_number,
+                            "session_id": active_session["id"],
+                            "movement_type": "income",
+                            "amount": round(part_amount, 2),
+                            "payment_method": part_method,
+                            "category": "rental",
+                            "concept": f"Alquiler #{rental_id[:8]} - {customer['name']} ({part_method})",
+                            "reference_id": rental_id,
+                            "customer_name": customer["name"],
+                            "notes": f"Alquiler {days} días ({rental.start_date} a {rental.end_date}) — Pago mixto",
+                            "created_at": datetime.now(timezone.utc).isoformat(),
+                            "created_by": current_user.username,
+                            "rental_items": rental_items_for_ticket,
+                            "rental_days": days,
+                            "rental_start_date": rental.start_date,
+                            "rental_end_date": rental.end_date
+                        })
+            else:
+                # Single payment method
+                await db.cash_movements.insert_one({
+                    "id": str(uuid.uuid4()),
+                    "store_id": current_user.store_id,
+                    "operation_number": operation_number,
+                    "session_id": active_session["id"],
+                    "movement_type": "income",
+                    "amount": actual_paid,
+                    "payment_method": rental.payment_method,
+                    "category": "rental",
+                    "concept": f"Alquiler #{rental_id[:8]} - {customer['name']}",
+                    "reference_id": rental_id,
+                    "customer_name": customer["name"],
+                    "notes": f"Alquiler {days} días ({rental.start_date} a {rental.end_date})",
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                    "created_by": current_user.username,
+                    "rental_items": rental_items_for_ticket,
+                    "rental_days": days,
+                    "rental_start_date": rental.start_date,
+                    "rental_end_date": rental.end_date
+                })
         
         # Register deposit separately if > 0
         if rental.deposit > 0:
-            deposit_movement_id = str(uuid.uuid4())
-            deposit_doc = {
-                "id": deposit_movement_id,
-                "store_id": current_user.store_id,  # CRITICAL: Multi-tenant isolation
-                "operation_number": operation_number,  # Same operation number
+            deposit_method = rental.payment_method if rental.payment_method != "mixed" else "cash"
+            await db.cash_movements.insert_one({
+                "id": str(uuid.uuid4()),
+                "store_id": current_user.store_id,
+                "operation_number": operation_number,
                 "session_id": active_session["id"],
                 "movement_type": "income",
                 "amount": rental.deposit,
-                "payment_method": rental.payment_method,
+                "payment_method": deposit_method,
                 "category": "deposit",
                 "concept": f"Depósito #{rental_id[:8]} - {customer['name']}",
                 "reference_id": rental_id,
@@ -249,8 +276,7 @@ async def _create_rental_impl(rental: RentalCreate, current_user: CurrentUser):
                 "notes": f"Depósito/Fianza para alquiler {days} días",
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "created_by": current_user.username
-            }
-            await db.cash_movements.insert_one(deposit_doc)
+            })
         
         # Store operation_number in rental for ticket reference
         await db.rentals.update_one({**current_user.get_store_filter(), "id": rental_id}, {"$set": {"operation_number": operation_number}})
