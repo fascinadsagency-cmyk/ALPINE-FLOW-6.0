@@ -117,6 +117,10 @@ async def check_plan_limit(current_user, limit_type: str):
 # ==================== TYPE MANAGEMENT HELPERS ====================
 
 def normalize_type_name(type_name: str) -> str:
+    """Normalize type name for consistent storage.
+    IMPORTANT: UTF-8 safe — does NOT strip or replace Spanish characters (ñ, á, é, í, ó, ú, ü).
+    Only normalizes whitespace. Preserves original casing and all Unicode characters.
+    """
     if not type_name:
         return ""
     normalized = type_name.strip()
