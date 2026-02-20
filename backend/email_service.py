@@ -24,6 +24,7 @@ TEMPLATE_VARIABLES = {
     "subscription_cancelled":    ["shop_name", "plan_name", "access_end_date"],
     "data_retention_warning_30": ["shop_name", "expiry_date", "deletion_date", "plans_url"],
     "data_retention_warning_7":  ["shop_name", "expiry_date", "deletion_date", "plans_url"],
+    "subscription_ending_soon":  ["shop_name", "plan_name", "end_date", "plans_url"],
 }
 
 DEFAULT_TEMPLATES = [
