@@ -1243,9 +1243,10 @@ async def get_admin_payments(current_user: CurrentUser = Depends(require_super_a
         ).to_list(100)
         stores_map = {s["store_id"]: s.get("name", "") for s in stores}
 
-    # Enrich payments with store_name
+    # Enrich payments with store_name (use embedded store_name if available, fall back to stores_map)
     for p in payments:
-        p["store_name"] = stores_map.get(p.get("store_id"), "Desconocida")
+        if not p.get("store_name"):
+            p["store_name"] = stores_map.get(p.get("store_id"), f"Tienda {p.get('store_id','?')}")
 
     # Monthly stats aggregation
     monthly_stats = await db.payments.aggregate([
