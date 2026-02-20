@@ -15,13 +15,15 @@ POSTMARK_FROM_EMAIL = os.environ.get("POSTMARK_FROM_EMAIL", "hola@skiflowrental.
 
 # Available variables per template
 TEMPLATE_VARIABLES = {
-    "welcome_saas":           ["shop_name", "plan_name", "trial_end_date", "login_url"],
-    "plan_purchased":         ["shop_name", "plan_name", "amount_paid", "next_billing_date", "login_url"],
-    "subscription_upgraded":  ["shop_name", "old_plan_name", "plan_name", "amount_paid", "next_billing_date"],
-    "invoice_paid":           ["shop_name", "plan_name", "amount_paid", "next_billing_date", "invoice_url"],
-    "payment_failed":         ["shop_name", "plan_name", "amount_due", "retry_date", "update_payment_url"],
-    "trial_ending_reminder":  ["shop_name", "days_remaining", "trial_end_date", "plans_url"],
-    "subscription_cancelled": ["shop_name", "plan_name", "access_end_date"],
+    "welcome_saas":              ["shop_name", "plan_name", "trial_end_date", "login_url"],
+    "plan_purchased":            ["shop_name", "plan_name", "amount_paid", "next_billing_date", "login_url"],
+    "subscription_upgraded":     ["shop_name", "old_plan_name", "plan_name", "amount_paid", "next_billing_date"],
+    "invoice_paid":              ["shop_name", "plan_name", "amount_paid", "next_billing_date", "invoice_url"],
+    "payment_failed":            ["shop_name", "plan_name", "amount_due", "retry_date", "update_payment_url"],
+    "trial_ending_reminder":     ["shop_name", "days_remaining", "trial_end_date", "plans_url"],
+    "subscription_cancelled":    ["shop_name", "plan_name", "access_end_date"],
+    "data_retention_warning_30": ["shop_name", "expiry_date", "deletion_date", "plans_url"],
+    "data_retention_warning_7":  ["shop_name", "expiry_date", "deletion_date", "plans_url"],
 }
 
 DEFAULT_TEMPLATES = [
