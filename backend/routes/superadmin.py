@@ -533,7 +533,29 @@ async def update_store(store_id: int, updates: StoreUpdate, current_user: Curren
         if unset_dict:
             mongo_op["$unset"] = unset_dict
         await db.stores.update_one({"store_id": store_id}, mongo_op)
-    
+
+    # Send welcome email when Super Admin manually activates a paid plan
+    new_plan = update_dict.get("plan_type")
+    if new_plan and new_plan != "trial":
+        try:
+            store = await db.stores.find_one({"store_id": store_id})
+            admin_user = await db.users.find_one(
+                {"store_id": store_id, "role": {"$in": ["admin", "super_admin"]}},
+                {"_id": 0, "username": 1, "email": 1}
+            )
+            if admin_user and admin_user.get("username"):
+                plan_info = PLAN_LIMITS.get(new_plan, {})
+                await email_service.send_email(db, "plan_purchased", admin_user["username"], {
+                    "shop_name": store.get("name", "") if store else "",
+                    "plan_name": plan_info.get("name", new_plan.capitalize()),
+                    "amount_paid": "—",
+                    "next_billing_date": "Según acuerdo",
+                    "login_url": os.environ.get("FRONTEND_URL", "https://skiflowrental.com"),
+                })
+                logger.info(f"plan_purchased email sent to {admin_user['username']} for store {store_id} (manual activation)")
+        except Exception as email_err:
+            logger.warning(f"Could not send plan_purchased email (manual): {email_err}")
+
     return {"message": "Store updated successfully"}
 
 @router.delete("/stores/{store_id}")
