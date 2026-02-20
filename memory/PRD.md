@@ -46,6 +46,15 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 - Super Admin: soporte@skiflowrental.com / admin123
 - Regular Admin: admin@test.com / admin123
 
+### Sistema de Tickets de Soporte (COMPLETADO - Feb 2026)
+- Frontend: Formulario integrado en /soporte (sin mailto:)
+- Campos: Tipo de incidencia (select), Descripción (textarea)
+- Datos automáticos: Nombre tienda, email usuario, rol, plan
+- Backend: POST /api/support/ticket
+- Email automático a soporte@skiflowrental.com via Postmark
+- Tickets guardados en MongoDB (collection: support_tickets)
+- Feedback visual con mensaje de éxito
+
 ## Tareas Pendientes
 - [ ] Sidebar colapsable (P1)
 - [ ] Actualizar número de WhatsApp en Support.jsx (placeholder: 34600000000)
