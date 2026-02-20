@@ -184,7 +184,7 @@ async def send_support_message(
             session_id=session_id,
             system_message=system_prompt,
             initial_messages=initial_messages if initial_messages else None,
-        ).with_model("openai", "gpt-4o-mini").with_params(temperature=0.1)
+        ).with_model("openai", "gpt-4o-mini").with_params(temperature=0.0)
 
         # Send the current user message
         reply = await chat.send_message(UserMessage(text=request.message.strip()))
