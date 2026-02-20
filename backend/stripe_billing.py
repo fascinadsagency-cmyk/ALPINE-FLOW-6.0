@@ -646,34 +646,49 @@ async def handle_webhook_event(db, payload, sig_header):
                         })
 
     elif event_type == "customer.subscription.updated":
+        sub_id = data.id  # Always use the real subscription ID from the event
         store_id_str = data.metadata.get("store_id")
         plan_type = data.metadata.get("plan_type")
 
-        if store_id_str and plan_type:
-            store_id = int(store_id_str)
-            # Only update plan info, NOT create a new payment record
+        # Always try to find the store — either by metadata or by current subscription_id
+        if store_id_str:
+            store = await db.stores.find_one({"store_id": int(store_id_str)})
+        else:
+            store = await db.stores.find_one({"stripe_subscription_id": sub_id})
+
+        if store and plan_type:
             from helpers import PLAN_LIMITS
             plan_info = PLAN_LIMITS.get(plan_type, {})
             period_end_ts = getattr(data, 'current_period_end', None)
-            if period_end_ts:
-                period_end = datetime.fromtimestamp(period_end_ts, tz=timezone.utc).isoformat()
-            else:
-                period_end = None
-            
+            period_end = datetime.fromtimestamp(period_end_ts, tz=timezone.utc).isoformat() if period_end_ts else None
+
             update_fields = {
                 "plan_type": plan_type,
                 "status": "active",
+                "stripe_subscription_id": sub_id,  # Always sync the subscription ID
                 "settings.max_items": plan_info.get("max_items", 3000),
                 "settings.max_customers": plan_info.get("max_customers", 10000),
                 "settings.max_users": plan_info.get("max_users", 10),
             }
             if period_end:
                 update_fields["plan_expires_at"] = period_end
-            
+
             await db.stores.update_one(
-                {"store_id": store_id},
+                {"store_id": store["store_id"]},
                 {"$set": update_fields}
             )
+        elif store and not plan_type:
+            # Subscription updated without plan metadata — just sync ID and period
+            period_end_ts = getattr(data, 'current_period_end', None)
+            period_end = datetime.fromtimestamp(period_end_ts, tz=timezone.utc).isoformat() if period_end_ts else None
+            sync_fields = {"stripe_subscription_id": sub_id}
+            if period_end:
+                sync_fields["plan_expires_at"] = period_end
+            # Also sync cancel_at_period_end from Stripe
+            cancel_at = getattr(data, 'cancel_at_period_end', None)
+            if cancel_at is not None:
+                sync_fields["subscription_cancel_at_period_end"] = cancel_at
+            await db.stores.update_one({"store_id": store["store_id"]}, {"$set": sync_fields})
 
     elif event_type == "customer.subscription.deleted":
         store_id_str = data.metadata.get("store_id")
