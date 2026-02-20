@@ -135,7 +135,11 @@ async def send_support_message(
     if not request.message.strip():
         raise HTTPException(status_code=400, detail="El mensaje no puede estar vacío")
 
-    store = await db.stores.find_one({"store_id": current_user.store_id}, {"_id": 0, "name": 1, "plan_type": 1, "plan": 1})
+    # Get store info for context
+    store = await db.stores.find_one(
+        {"store_id": current_user.store_id}, 
+        {"_id": 0, "name": 1, "plan_type": 1, "plan": 1}
+    )
     store_name = store.get("name", f"Tienda {current_user.store_id}") if store else f"Tienda {current_user.store_id}"
     plan_key = (store.get("plan_type") or store.get("plan") or "trial") if store else "trial"
     plan_info = PLAN_LIMITS.get(plan_key, {})
@@ -148,8 +152,8 @@ async def send_support_message(
     )
     db_messages = chat_doc.get("messages", []) if chat_doc else []
 
-    # Keep last 6 messages for context (3 exchanges) to stay within token budget
-    history_for_llm = db_messages[-6:]
+    # Keep last N messages for context to stay within token budget
+    history_for_llm = db_messages[-MAX_CONTEXT_MESSAGES:]
 
     try:
         from emergentintegrations.llm.chat import LlmChat, UserMessage
@@ -163,10 +167,12 @@ async def send_support_message(
             plan_name=plan_name,
         )
 
-        # Persistent session per store — library manages in-memory history.
-        # Pass last 6 messages as initial_messages only when session is fresh (after restart).
-        session_id = f"skiflow_support_{current_user.store_id}"
+        # Use a unique session per request to avoid state issues with the library
+        # The library's session management can cause duplicate context when reusing session_id
+        import uuid
+        session_id = f"skiflow_chat_{uuid.uuid4().hex[:8]}"
 
+        # Build initial messages from recent history (without the current message)
         initial_messages = []
         for msg in history_for_llm:
             role = msg.get("role", "user")
@@ -180,6 +186,7 @@ async def send_support_message(
             initial_messages=initial_messages if initial_messages else None,
         ).with_model("openai", "gpt-4o-mini").with_params(temperature=0.1)
 
+        # Send the current user message
         reply = await chat.send_message(UserMessage(text=request.message.strip()))
 
     except HTTPException:
@@ -193,7 +200,7 @@ async def send_support_message(
     new_user_msg = {"role": "user", "content": request.message.strip(), "timestamp": now}
     new_ai_msg = {"role": "assistant", "content": reply, "timestamp": now}
 
-    # Persist to DB
+    # Persist to DB (full history for UI, but only last N sent to LLM)
     await db.support_chats.update_one(
         {"store_id": current_user.store_id},
         {
@@ -203,6 +210,7 @@ async def send_support_message(
         upsert=True
     )
 
+    # Return full history for UI display
     updated_doc = await db.support_chats.find_one(
         {"store_id": current_user.store_id},
         {"_id": 0, "messages": 1}
