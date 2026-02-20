@@ -303,7 +303,8 @@ export default function LandingPage() {
               <FloatingMockup 
                 src="/mockup-inventario.png" 
                 alt="SkiFlow Rental - Gestión de Inventario"
-                className="transform rotate-2 hover:rotate-0 transition-transform duration-500"
+                className="transform rotate-1 hover:rotate-0 transition-transform duration-700"
+                floatClass="animate-float"
               />
             </AnimatedSection>
           </div>
