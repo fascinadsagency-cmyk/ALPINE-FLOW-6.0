@@ -237,10 +237,11 @@ export default function LandingPage() {
             {/* Left: Text Content */}
             <div>
               <AnimatedSection>
-                <p className="text-sm font-black text-white/80 uppercase tracking-widest mb-5 flex items-center gap-2">
-                  <span className="inline-block w-2 h-2 rounded-full bg-white/60"></span>
-                  El Nº1 en SOFTWARE EN ALQUILER EQUIPOS NIEVE PARA TIENDAS FÍSICAS.
-                </p>
+                <div className="inline-flex items-center mb-5">
+                  <span className="text-xs font-black text-white uppercase tracking-widest px-5 py-2 rounded-full" style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,255,255,0.25)' }}>
+                    El Nº1 en SOFTWARE EN ALQUILER EQUIPOS NIEVE PARA TIENDAS FÍSICAS
+                  </span>
+                </div>
                 <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-white mb-8 leading-[0.95] tracking-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
                   Despacha a tus clientes en <span className="italic bg-clip-text text-transparent bg-gradient-to-r from-white via-pink-200 to-white">segundos</span>, no en minutos.
                 </h1>
