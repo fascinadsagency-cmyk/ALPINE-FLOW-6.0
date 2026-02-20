@@ -527,6 +527,83 @@ async def check_and_send_trial_reminders(db, reminder_days=3):
     return {"sent": sent_count, "stores_checked": len(trial_stores)}
 
 
+
+# ======================== SUBSCRIPTION ENDING SOON ========================
+
+async def check_and_send_ending_soon_reminders(db) -> dict:
+    """
+    Daily cron helper: find stores with cancel_at_period_end=True
+    whose subscription ends in exactly 7 days and send a reactivation nudge.
+    """
+    from datetime import timedelta
+    now = datetime.now(timezone.utc)
+    window_start = now + timedelta(days=6, hours=23)   # between 6d23h and 7d1h remaining
+    window_end   = now + timedelta(days=7, hours=1)
+    frontend_url = os.environ.get("FRONTEND_URL", "https://skiflowrental.com")
+
+    sent_count = 0
+    stores_checked = 0
+
+    async for store in db.stores.find(
+        {"subscription_cancel_at_period_end": True, "status": "active"},
+        {"_id": 0}
+    ):
+        stores_checked += 1
+        store_id  = store.get("store_id")
+        shop_name = store.get("name", f"Tienda {store_id}")
+        plan_name = (store.get("plan_type") or "").capitalize()
+        ends_str  = store.get("subscription_ends_at")
+
+        if not ends_str:
+            continue
+
+        try:
+            ends_dt = datetime.fromisoformat(ends_str.replace("Z", "+00:00"))
+            if ends_dt.tzinfo is None:
+                ends_dt = ends_dt.replace(tzinfo=timezone.utc)
+        except Exception:
+            continue
+
+        # Only notify if ending in the 7-day window
+        if not (window_start <= ends_dt <= window_end):
+            continue
+
+        # Find admin user
+        admin = await db.users.find_one(
+            {"store_id": store_id, "role": {"$in": ["admin", "superadmin"]}},
+            {"_id": 0, "username": 1}
+        )
+        if not admin:
+            continue
+
+        # Don't send twice for the same store
+        already_sent = await db.email_logs.find_one({
+            "template_alias": "subscription_ending_soon",
+            "store_id": store_id,
+            "status": "sent",
+        })
+        if already_sent:
+            continue
+
+        result = await send_email(
+            db,
+            "subscription_ending_soon",
+            admin["username"],
+            {
+                "shop_name": shop_name,
+                "plan_name": plan_name,
+                "end_date": ends_dt.strftime("%d/%m/%Y"),
+                "plans_url": f"{frontend_url}/facturacion",
+            },
+            extra_log_fields={"store_id": store_id},
+        )
+        if result.get("success"):
+            sent_count += 1
+            logger.info(f"Ending-soon email sent to store {store_id} ({shop_name}), plan ends {ends_dt.date()}")
+
+    return {"sent": sent_count, "stores_checked": stores_checked}
+
+
 # ======================== DATA RETENTION POLICY ========================
 # Warnings sent at day 30 (30 days left) and day 53 (7 days left).
 
