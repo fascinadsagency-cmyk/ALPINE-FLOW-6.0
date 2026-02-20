@@ -69,20 +69,20 @@ function AnimatedSection({ children, className = "", delay = 0 }) {
 }
 
 // Floating mockup component
-function FloatingMockup({ src, alt, className = "" }) {
+function FloatingMockup({ src, alt, className = "", floatClass = "animate-float" }) {
   return (
     <div className={`relative ${className}`}>
       {/* Device frame */}
-      <div className="relative rounded-2xl overflow-hidden shadow-2xl animate-float">
+      <div className={`relative rounded-2xl overflow-hidden shadow-2xl ${floatClass}`} style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.1)' }}>
         {/* Browser chrome */}
-        <div className="bg-slate-800 px-4 py-3 flex items-center gap-2">
+        <div className="bg-slate-900 px-4 py-3 flex items-center gap-2 border-b border-slate-700/50">
           <div className="flex gap-1.5">
-            <div className="w-3 h-3 rounded-full bg-red-500"></div>
-            <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-            <div className="w-3 h-3 rounded-full bg-green-500"></div>
+            <div className="w-3 h-3 rounded-full bg-red-500/80"></div>
+            <div className="w-3 h-3 rounded-full bg-yellow-500/80"></div>
+            <div className="w-3 h-3 rounded-full bg-green-500/80"></div>
           </div>
           <div className="flex-1 mx-4">
-            <div className="bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 text-center">
+            <div className="bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 text-center tracking-wide">
               skiflowrental.com
             </div>
           </div>
@@ -91,12 +91,12 @@ function FloatingMockup({ src, alt, className = "" }) {
         <img
           src={src}
           alt={alt}
-          className="w-full h-auto"
+          className="w-full h-auto block"
           loading="lazy"
         />
       </div>
-      {/* Glow effect */}
-      <div className="absolute -inset-4 bg-gradient-to-r from-blue-600/20 via-purple-600/20 to-pink-600/20 rounded-3xl blur-2xl -z-10"></div>
+      {/* Ambient glow */}
+      <div className="absolute -inset-6 bg-gradient-to-br from-blue-600/15 via-purple-600/10 to-pink-600/15 rounded-3xl blur-3xl -z-10"></div>
     </div>
   );
 }
