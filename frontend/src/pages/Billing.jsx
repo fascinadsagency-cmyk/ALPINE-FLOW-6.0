@@ -875,6 +875,15 @@ export default function Billing() {
                     const friendlyMsg = res.data?.message || "Suscripción cancelada. Activa hasta fin del periodo.";
                     toast.success(friendlyMsg);
                     setShowCancelDialog(false);
+                    // Immediate optimistic UI update with the real period_end from backend
+                    const periodEnd = res.data?.current_period_end || planStatus?.current_period_end || "";
+                    setPlanStatus(prev => prev ? {
+                      ...prev,
+                      cancel_at_period_end: true,
+                      current_period_end: periodEnd,
+                      subscription_ends_at: periodEnd,
+                    } : prev);
+                    // Background refresh for full sync
                     fetchData();
                   }
                 } catch (e) {
