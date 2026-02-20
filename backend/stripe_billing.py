@@ -437,32 +437,43 @@ async def get_subscription_status(db, store_id):
 
     try:
         subscription = stripe.Subscription.retrieve(sub_id)
-        # Handle both attribute and dict access for Stripe objects
-        period_start = getattr(subscription, 'current_period_start', None)
-        period_end = getattr(subscription, 'current_period_end', None)
         cancel_pending = getattr(subscription, 'cancel_at_period_end', False)
+        sub_status = getattr(subscription, 'status', 'unknown')
+
+        # Stripe SDK v7+: 'current_period_end' no longer exists on subscription objects.
+        # Use 'cancel_at' (the scheduled cancellation timestamp) when cancel_at_period_end=True,
+        # otherwise use 'billing_cycle_anchor' as next renewal reference, or fall back to DB.
+        period_end_ts = None
+        cancel_at_ts = getattr(subscription, 'cancel_at', None)
+        billing_anchor_ts = getattr(subscription, 'billing_cycle_anchor', None)
+        plan_expires_db = store.get('subscription_ends_at') or store.get('plan_expires_at')
+
+        if cancel_pending and cancel_at_ts:
+            period_end_ts = cancel_at_ts          # end = scheduled cancellation date
+        elif billing_anchor_ts:
+            period_end_ts = billing_anchor_ts     # end = next renewal anchor
         
+        period_end_iso = (
+            datetime.fromtimestamp(period_end_ts, tz=timezone.utc).isoformat()
+            if period_end_ts else plan_expires_db or ""
+        )
+
         result = {
             "has_subscription": True,
             "subscription_id": subscription.id,
-            "status": subscription.status,
+            "status": sub_status,
             "plan_type": store.get("plan_type"),
             "cancel_at_period_end": cancel_pending,
+            "current_period_end": period_end_iso,
         }
-        
-        if period_start:
-            result["current_period_start"] = datetime.fromtimestamp(period_start, tz=timezone.utc).isoformat()
-        if period_end:
-            result["current_period_end"] = datetime.fromtimestamp(period_end, tz=timezone.utc).isoformat()
-        
         return result
     except stripe.error.InvalidRequestError:
-        # Fallback to DB values when Stripe subscription is invalid
         return {
             "has_subscription": False,
             "plan_type": store.get("plan_type", "trial"),
             "status": "expired",
             "cancel_at_period_end": store.get("subscription_cancel_at_period_end", False),
+            "current_period_end": store.get("subscription_ends_at") or store.get("plan_expires_at", ""),
         }
 
 
