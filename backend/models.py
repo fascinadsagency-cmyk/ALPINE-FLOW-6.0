@@ -662,7 +662,7 @@ class PlanStatusResponse(BaseModel):
     plan_name: str
     is_trial: bool
     trial_days_remaining: int
-    trial_hours_remaining: int = 0  # NEW: Horas restantes si menos de 24h
+    trial_hours_remaining: int = 0
     trial_expired: bool
     current_items: int
     current_customers: int
@@ -671,7 +671,12 @@ class PlanStatusResponse(BaseModel):
     max_customers: int
     max_users: int
     price: int
-    trial_end_date: str = ""  # NEW: Fecha exacta de fin de trial
+    trial_end_date: str = ""
+    # Subscription fields
+    has_subscription: bool = False
+    cancel_at_period_end: bool = False
+    current_period_end: str = ""      # ISO string — when plan renews or ends
+    subscription_ends_at: str = ""    # Alias kept for compatibility
 
 class PlanSelectionRequest(BaseModel):
     plan_type: str  # 'basic', 'pro', 'enterprise'
