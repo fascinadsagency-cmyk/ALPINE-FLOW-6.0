@@ -13,6 +13,7 @@ from emergentintegrations.payments.stripe.checkout import (
     StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, CheckoutSessionRequest
 )
 import stripe_billing
+from stripe_billing import init_stripe
 import email_service
 import uuid
 import os
