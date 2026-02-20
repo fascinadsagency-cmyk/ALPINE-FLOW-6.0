@@ -112,10 +112,6 @@ export default function Support() {
     }
   };
 
-  const handleWhatsAppClick = () => {
-    window.open(`https://wa.me/34600000000`, "_blank");
-  };
-
   const handleEmailClick = () => {
     window.location.href = "mailto:soporte@skiflowrental.com";
   };
