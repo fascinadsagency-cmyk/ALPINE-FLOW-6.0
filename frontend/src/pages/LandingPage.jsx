@@ -166,28 +166,12 @@ export default function LandingPage() {
           animation: float 6s ease-in-out infinite;
         }
         .animate-float-delayed {
-          animation: float 6s ease-in-out infinite;
-          animation-delay: 2s;
+          animation: float 7s ease-in-out infinite;
+          animation-delay: 1.5s;
         }
         .animate-float-slow {
           animation: float 8s ease-in-out infinite;
           animation-delay: 1s;
-        }
-        @keyframes gradient-shift {
-          0%, 100% { background-position: 0% 50%; }
-          50% { background-position: 100% 50%; }
-        }
-        .animate-gradient {
-          background-size: 200% 200%;
-          animation: gradient-shift 8s ease infinite;
-        }
-        .animate-float-delayed {
-          animation: float 7s ease-in-out infinite;
-          animation-delay: 1.5s;
-        }
-        @keyframes shimmer {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
         }
         .glass-card {
           background: rgba(255,255,255,0.07);
