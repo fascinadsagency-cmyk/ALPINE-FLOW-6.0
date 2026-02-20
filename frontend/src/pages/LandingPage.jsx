@@ -508,12 +508,11 @@ export default function LandingPage() {
             </AnimatedSection>
 
             <AnimatedSection delay={200} className="order-1 lg:order-2">
-              <div className="animate-float-slow mockup-shadow">
-                <FloatingMockup 
-                  src="/mockup-dashboard.png" 
-                  alt="SkiFlow Rental - Panel de Control"
-                />
-              </div>
+              <FloatingMockup 
+                src="/mockup-dashboard.png" 
+                alt="SkiFlow Rental - Panel de Control"
+                floatClass="animate-float-slow"
+              />
             </AnimatedSection>
           </div>
         </div>
