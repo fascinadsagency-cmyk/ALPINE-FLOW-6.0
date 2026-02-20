@@ -268,6 +268,34 @@ DEFAULT_TEMPLATES = [
 </div>""",
         "active": True,
     },
+    {
+        "alias": "subscription_ending_soon",
+        "name": "Suscripción cancelada — quedan 7 días",
+        "subject": "SkiFlow: Tu plan {{plan_name}} expira en 7 días",
+        "body": """<div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+  <div style="text-align: center; margin-bottom: 32px;">
+    <h1 style="color: #1e3a8a; font-size: 28px; margin: 0;">SkiFlow Rental</h1>
+  </div>
+  <h2 style="color: #b45309; font-size: 22px;">Hola, {{shop_name}} — tu plan expira pronto</h2>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Cancelaste tu suscripción <strong>{{plan_name}}</strong> y el acceso completo terminará el <strong>{{end_date}}</strong>. Solo te quedan <strong>7 días</strong>.
+  </p>
+  <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 24px; margin: 24px 0;">
+    <p style="color: #92400e; font-size: 16px; font-weight: bold; margin: 0 0 8px 0;">¿Has cambiado de opinión?</p>
+    <p style="color: #78350f; font-size: 15px; margin: 0;">Puedes reactivar tu suscripción ahora mismo y no perderás ni un solo dato. Tu cuenta y toda tu configuración seguirán intactas.</p>
+  </div>
+  <div style="text-align: center; margin: 32px 0;">
+    <a href="{{plans_url}}" style="background-color: #1e3a8a; color: white; padding: 16px 36px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px; display: inline-block;">Reactivar mi suscripción</a>
+  </div>
+  <p style="color: #374151; font-size: 15px; line-height: 1.6;">
+    Si decides no reactivar, a partir del <strong>{{end_date}}</strong> tu cuenta pasará a <em>modo lectura</em>. Tus datos estarán seguros durante 60 días antes de ser eliminados definitivamente.
+  </p>
+  <p style="color: #6b7280; font-size: 14px;">¿Tienes dudas? Responde a este email y te ayudamos.</p>
+  <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
+  <p style="color: #9ca3af; font-size: 12px; text-align: center;">SkiFlow Rental - Software de gestión de alquileres</p>
+</div>""",
+        "active": True,
+    },
 ]
 
 
