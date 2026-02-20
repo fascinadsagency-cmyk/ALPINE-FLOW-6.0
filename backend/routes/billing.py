@@ -1349,16 +1349,27 @@ async def downgrade_to_trial(current_user: CurrentUser = Depends(require_admin))
 async def reactivate_subscription(current_user: CurrentUser = Depends(require_admin)):
     """
     Reactivate a subscription that was marked for cancellation.
-    Sets cancel_at_period_end=False so the subscription renews normally.
+    Works for both Stripe and manual subscriptions.
     """
     store = await db.stores.find_one({"store_id": current_user.store_id})
     if not store:
         raise HTTPException(status_code=404, detail="Tienda no encontrada")
-    if not store.get("stripe_subscription_id"):
-        raise HTTPException(status_code=400, detail="No hay suscripción activa de Stripe")
     if not store.get("subscription_cancel_at_period_end"):
         raise HTTPException(status_code=400, detail="La suscripción no está pendiente de cancelación")
 
+    origin = store.get("subscription_origin", "stripe")
+
+    # ── Manual subscription: just unset flag in DB ──
+    if origin == "manual":
+        await db.stores.update_one(
+            {"store_id": current_user.store_id},
+            {"$set": {"subscription_cancel_at_period_end": False}}
+        )
+        return {"success": True, "message": "Suscripción reactivada. Se renovará automáticamente.", "cancel_at_period_end": False}
+
+    # ── Stripe subscription ──
+    if not store.get("stripe_subscription_id"):
+        raise HTTPException(status_code=400, detail="No hay suscripción activa de Stripe")
     try:
         result = await stripe_billing.reactivate_subscription(db, current_user.store_id)
         return {"success": True, "message": "Suscripción reactivada. Se renovará automáticamente.", **result}
