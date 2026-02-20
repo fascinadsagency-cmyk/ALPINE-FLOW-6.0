@@ -58,3 +58,14 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 ## Tareas Pendientes
 - [ ] Sidebar colapsable (P1)
 - [ ] Actualizar número de WhatsApp en Support.jsx (placeholder: 34600000000)
+
+## Completado Recientemente
+### Rediseño Premium Landing Page (COMPLETADO - Feb 2026)
+- Capturas reales de la app: mockup-inventario.png, mockup-alquiler.png, mockup-dashboard.png
+- Mockups en frames de navegador (chrome oscuro, traffic lights, URL bar)
+- Sección Features con glassmorphism en fondo navy oscuro (#0f172a)
+- 3 mockups flotantes con animaciones CSS (animate-float / delayed / slow)
+- Scroll reveal (IntersectionObserver fade-in-up) en todos los bloques
+- Stats section con backdrop-blur-xl sobre gradiente
+- Texto y paleta de colores intactos (cero cambios)
+- Testing: 100% pass (iteration_91.json)
