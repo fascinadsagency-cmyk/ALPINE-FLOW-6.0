@@ -526,11 +526,13 @@ async def update_store(store_id: int, updates: StoreUpdate, current_user: Curren
         
         update_dict["settings"] = settings
     
-    if update_dict:
-        await db.stores.update_one(
-            {"store_id": store_id},
-            {"$set": update_dict}
-        )
+    if update_dict or unset_dict:
+        mongo_op = {}
+        if update_dict:
+            mongo_op["$set"] = update_dict
+        if unset_dict:
+            mongo_op["$unset"] = unset_dict
+        await db.stores.update_one({"store_id": store_id}, mongo_op)
     
     return {"message": "Store updated successfully"}
 
