@@ -30,8 +30,18 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 - Frontend: TrialBanner usa doble condición (is_trial Y plan_type === "trial")
 - Migración de datos: 4 stores con plan_type desincronizado corregidos
 
+### Chatbot de Soporte IA (COMPLETADO - Feb 2026)
+- Endpoint: POST /api/support-chat
+- Usa OpenAI GPT-4o-mini via emergentintegrations
+- System prompt estricto con base de conocimiento de SkiFlow
+- NO usa initial_messages (bug en librería) - contexto via mensaje
+- Historial persistente en MongoDB (collection: support_chats)
+- Límite de 6 mensajes de contexto para control de tokens
+- Temperature 0.0 para respuestas determinísticas
+- UI en /soporte con chat integrado
+
 ## Credenciales de Test
-- Super Admin: admin_master / admin123
+- Super Admin: soporte@skiflowrental.com / admin123
 - Regular Admin: admin@test.com / admin123
 
 ## Tareas Pendientes
