@@ -299,6 +299,23 @@ async def send_trial_reminders(current_user: CurrentUser = Depends(require_super
     return result
 
 
+@router.post("/admin/trigger-retention-cron")
+async def trigger_retention_cron(current_user: CurrentUser = Depends(require_super_admin)):
+    """Manually trigger the 60-day data-retention cron (super admin only)."""
+    try:
+        result = await email_service.run_data_retention_cron(db)
+        return {"success": True, "result": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/admin/retention-audit-log")
+async def get_retention_audit_log(current_user: CurrentUser = Depends(require_super_admin)):
+    """Return deletion audit log entries (super admin only)."""
+    logs = await db.deletion_audit_log.find({}, {"_id": 0}).sort("deleted_at", -1).to_list(500)
+    return {"logs": logs}
+
+
 @router.post("/admin/email-templates/{alias}/upload-logo")
 async def upload_template_logo(
     alias: str,
