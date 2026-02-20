@@ -181,6 +181,29 @@ export default function LandingPage() {
           background-size: 200% 200%;
           animation: gradient-shift 8s ease infinite;
         }
+        .animate-float-delayed {
+          animation: float 7s ease-in-out infinite;
+          animation-delay: 1.5s;
+        }
+        @keyframes shimmer {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+        .glass-card {
+          background: rgba(255,255,255,0.07);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          border: 1px solid rgba(255,255,255,0.15);
+          transition: background 0.3s, border-color 0.3s, transform 0.3s;
+        }
+        .glass-card:hover {
+          background: rgba(255,255,255,0.12);
+          border-color: rgba(255,255,255,0.3);
+          transform: translateY(-4px);
+        }
+        .mockup-shadow {
+          filter: drop-shadow(0 40px 80px rgba(0,0,0,0.5));
+        }
       `}</style>
 
       {/* Sticky Navbar - Con Degradado y Glassmorphism */}
