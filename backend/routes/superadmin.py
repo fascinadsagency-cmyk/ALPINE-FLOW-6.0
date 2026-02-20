@@ -469,12 +469,29 @@ async def update_store(store_id: int, updates: StoreUpdate, current_user: Curren
     update_dict = {}
     
     # Basic fields
+    unset_dict = {}
     if updates.name is not None:
         update_dict["name"] = updates.name
     if updates.status is not None:
         update_dict["status"] = updates.status
     if updates.plan is not None:
-        update_dict["plan"] = updates.plan
+        plan_key = updates.plan
+        update_dict["plan"] = plan_key
+        # Always keep plan_type in sync — this is what /api/plan/status reads
+        update_dict["plan_type"] = plan_key
+        # If moving to a paid plan, clean up all trial state
+        if plan_key != "trial":
+            update_dict["status"] = "active"
+            update_dict["subscription_cancel_at_period_end"] = False
+            unset_dict["trial_start_date"] = ""
+            unset_dict["trial_cancelled"] = ""
+            unset_dict["trial_cancelled_at"] = ""
+            # Apply plan limits automatically
+            plan_info = PLAN_LIMITS.get(plan_key, {})
+            if plan_info:
+                update_dict["settings.max_items"] = plan_info.get("max_items", 999999)
+                update_dict["settings.max_customers"] = plan_info.get("max_customers", 999999)
+                update_dict["settings.max_users"] = plan_info.get("max_users", 5)
     if updates.company_logo is not None:
         update_dict["company_logo"] = updates.company_logo
     if updates.ticket_footer is not None:
