@@ -498,6 +498,29 @@ async def update_store(store_id: int, updates: StoreUpdate, current_user: Curren
                 update_dict["settings.max_items"] = plan_info.get("max_items", 999999)
                 update_dict["settings.max_customers"] = plan_info.get("max_customers", 999999)
                 update_dict["settings.max_users"] = plan_info.get("max_users", 5)
+            # Record manual payment in income panel
+            import uuid as _uuid
+            store_doc = await db.stores.find_one({"store_id": store_id}, {"name": 1, "_id": 0})
+            store_name = store_doc.get("name", f"Tienda {store_id}") if store_doc else f"Tienda {store_id}"
+            plan_price = plan_info.get("price", 0) if plan_info else 0
+            iva_amount = round(plan_price * 21 / 100, 2)
+            await db.payments.insert_one({
+                "id": str(_uuid.uuid4()),
+                "store_id": store_id,
+                "store_name": store_name,
+                "date": now_utc.isoformat(),
+                "created_at": now_utc.isoformat(),
+                "plan": plan_key,
+                "plan_name": plan_info.get("name", plan_key.capitalize()) if plan_info else plan_key.capitalize(),
+                "amount": plan_price,
+                "iva_rate": 21,
+                "iva_amount": iva_amount,
+                "total_with_iva": round(plan_price + iva_amount, 2),
+                "status": "paid",
+                "type": "manual",
+                "invoice_number": f"MANUAL-{now_utc.year}-{store_id:04d}",
+                "subscription_ends_at": period_end,
+            })
         else:
             # Reverting to trial
             update_dict["subscription_origin"] = ""
