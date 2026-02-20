@@ -188,6 +188,8 @@ async def _data_retention_cron():
             logger.info("Running data retention cron...")
             result = await email_service.run_data_retention_cron(db)
             logger.info(f"Data retention cron result: {result}")
+            result2 = await email_service.check_and_send_ending_soon_reminders(db)
+            logger.info(f"Ending-soon reminders result: {result2}")
         except Exception as e:
             logger.error(f"Data retention cron error: {e}")
         await asyncio.sleep(86400)  # 24h
