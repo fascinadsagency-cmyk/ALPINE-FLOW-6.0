@@ -123,6 +123,7 @@ async def validate_multitenant_isolation():
         logger.error(f"Error validating multi-tenant isolation: {e}")
 
     asyncio.create_task(_daily_trial_reminder_cron())
+    asyncio.create_task(_data_retention_cron())
 
     try:
         closed = await auto_close_stale_sessions()
