@@ -1463,56 +1463,80 @@ async def import_items_csv(file: UploadFile = File(...), current_user: CurrentUs
 @router.post("/items/import")
 async def import_items(request: ItemImportRequest, current_user: CurrentUser = Depends(get_current_user)):
     """Import items with field mapping support, automatic type creation and tariff assignment"""
-    await check_plan_limit(current_user, 'items')
+    store_filter = current_user.get_store_filter()
+
+    # ── Pre-check plan limit BEFORE inserting (account for batch size) ──
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    plan_info = get_plan_limits(store)
+    max_items = plan_info["max_items"]
+    plan_type = store.get("plan") or store.get("plan_type", "trial")
+
+    if max_items < 999999:
+        current_count = await db.items.count_documents(store_filter)
+        items_to_import = len(request.items)
+        if current_count + items_to_import > max_items:
+            remaining = max(0, max_items - current_count)
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "error": "PLAN_LIMIT_EXCEEDED",
+                    "limit_type": "items",
+                    "current_count": current_count,
+                    "max_allowed": max_items,
+                    "plan_name": plan_info["name"],
+                    "plan_type": plan_type,
+                    "message": f"No puedes importar {items_to_import} artículos. Tu plan permite {max_items} en total, ya tienes {current_count} y solo puedes añadir {remaining} más."
+                }
+            )
+
     imported = 0
     duplicates = 0
     errors = 0
     duplicate_codes = []
     types_created = []
-    
+
+    # Pre-fetch existing codes in one query to avoid per-item DB calls
+    existing_codes = set()
+    existing_barcodes = set()
+    async for doc in db.items.find(store_filter, {"internal_code": 1, "barcode": 1, "_id": 0}):
+        if doc.get("internal_code"):
+            existing_codes.add(doc["internal_code"].upper())
+        if doc.get("barcode"):
+            existing_barcodes.add(doc["barcode"])
+
+    docs_to_insert = []
+
     for item in request.items:
         try:
             internal_code = item.internal_code.strip().upper()
             if not internal_code or not item.item_type or not item.brand or not item.size:
                 errors += 1
                 continue
-            
-            # Check for duplicate by internal_code
-            existing = await db.items.find_one({**current_user.get_store_filter(), **{"internal_code": internal_code}})
-            if existing:
+
+            # Check for duplicate by internal_code (in-memory)
+            if internal_code in existing_codes:
                 duplicates += 1
                 duplicate_codes.append(internal_code)
                 continue
-            
-            # Check for duplicate barcode if provided
-            if item.barcode and item.barcode.strip():
-                existing_barcode = await db.items.find_one({**current_user.get_store_filter(), **{"barcode": item.barcode.strip()}})
-                if existing_barcode:
-                    duplicates += 1
-                    duplicate_codes.append(f"{internal_code} (barcode)")
-                    continue
-            
+
+            # Check for duplicate barcode if provided (in-memory)
+            barcode = item.barcode.strip() if item.barcode and item.barcode.strip() else internal_code
+            if barcode in existing_barcodes:
+                duplicates += 1
+                duplicate_codes.append(f"{internal_code} (barcode)")
+                continue
+
             # ============ AUTO-CREATE TYPE AND TARIFF (OBLIGATORIO) ============
             raw_item_type = item.item_type.strip() if item.item_type else "general"
-            
-            # Esta función GARANTIZA que tipo Y tarifa existen
             type_tariff_data = await ensure_type_and_tariff_exist(current_user.store_id, raw_item_type)
             normalized_type = type_tariff_data["normalized_type"]
             tariff_id = type_tariff_data["tariff_id"]
             daily_rate = type_tariff_data["daily_rate"]
-            
+
             if normalized_type not in types_created:
-                type_check = await db.item_types.find_one({
-                    "store_id": current_user.store_id, 
-                    "value": normalized_type
-                })
-                if type_check and type_check.get("created_at", "").startswith(datetime.now(timezone.utc).strftime("%Y-%m-%d")):
-                    types_created.append(normalized_type)
+                types_created.append(normalized_type)
             # ===================================================================
-            
-            # Generate barcode if not provided
-            barcode = item.barcode.strip() if item.barcode else internal_code
-            
+
             item_id = str(uuid.uuid4())
             doc = {
                 "id": item_id,
@@ -1534,18 +1558,22 @@ async def import_items(request: ItemImportRequest, current_user: CurrentUser = D
                 "days_used": 0,
                 "amortization": 0,
                 "created_at": datetime.now(timezone.utc).isoformat(),
-                # ============ ASIGNACIÓN OBLIGATORIA DE TARIFA ============
-                "tariff_id": tariff_id,  # SIEMPRE asignado
-                "rental_price": daily_rate  # SIEMPRE asignado
-                # ==========================================================
+                "tariff_id": tariff_id,
+                "rental_price": daily_rate
             }
-            
-            await db.items.insert_one(doc)
+
+            docs_to_insert.append(doc)
+            existing_codes.add(internal_code)
+            existing_barcodes.add(barcode)
             imported += 1
-            
+
         except Exception as e:
             errors += 1
-            print(f"Error importing item {item.internal_code}: {str(e)}")
+            logger.error(f"Error importing item {getattr(item, 'internal_code', '?')}: {str(e)}")
+
+    # Batch insert all valid docs at once
+    if docs_to_insert:
+        await db.items.insert_many(docs_to_insert, ordered=False)
     
     # 🔄 SELF-HEALING: Sincronizar tipos después de la importación
     try:
