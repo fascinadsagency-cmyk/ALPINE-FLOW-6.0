@@ -12,6 +12,7 @@ import {
   ChevronDown,
   User,
   Loader2,
+  MessageCircle,
 } from "lucide-react";
 import axios from "axios";
 
