@@ -90,14 +90,21 @@ async def create_support_ticket(
     }
     plan_name = plan_display_names.get(plan_key, plan_key.capitalize())
     
-    # Get user info
+    # Get user info - try multiple field names for compatibility
     user = await db.users.find_one(
-        {"user_id": current_user.user_id},
+        {"store_id": current_user.store_id, "id": current_user.user_id},
         {"_id": 0, "email": 1, "username": 1, "role": 1, "name": 1}
     )
     
-    user_email = user.get("email") or user.get("username") or "No disponible"
-    user_role = user.get("role", "employee")
+    # Fallback to username search if not found by id
+    if not user:
+        user = await db.users.find_one(
+            {"store_id": current_user.store_id},
+            {"_id": 0, "email": 1, "username": 1, "role": 1, "name": 1}
+        )
+    
+    user_email = (user.get("email") if user else None) or (user.get("username") if user else None) or "No disponible"
+    user_role = (user.get("role") if user else None) or "employee"
     role_display = "Administrador" if user_role == "admin" else "Empleado"
     user_name = user.get("name", user_email)
     
