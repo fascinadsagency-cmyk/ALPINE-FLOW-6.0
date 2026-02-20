@@ -863,10 +863,11 @@ export default function Billing() {
                     const endpoint = planStatus?.has_subscription
                       ? `${API}/subscription/cancel`
                       : `${API}/subscription/downgrade-to-trial`;
-                    await axios.post(endpoint, {}, {
+                    const res = await axios.post(endpoint, {}, {
                       headers: { Authorization: `Bearer ${token}` }
                     });
-                    toast.success("Suscripción cancelada. Activa hasta fin del periodo.");
+                    const friendlyMsg = res.data?.message || "Suscripción cancelada. Activa hasta fin del periodo.";
+                    toast.success(friendlyMsg);
                     setShowCancelDialog(false);
                     fetchData();
                   }
