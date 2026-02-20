@@ -13,6 +13,7 @@ from uuid import uuid4
 from database import db
 from multitenant import get_current_user, CurrentUser
 from helpers import PLAN_LIMITS
+import email_service
 
 router = APIRouter(prefix="/api/support")
 logger = logging.getLogger(__name__)
@@ -36,16 +37,6 @@ class TicketResponse(BaseModel):
     success: bool
     message: str
     ticket_id: str = None
-
-
-def _postmark_client():
-    """Get a configured Postmark client."""
-    token = os.environ.get("POSTMARK_SERVER_TOKEN")
-    if not token:
-        logger.warning("POSTMARK_SERVER_TOKEN not configured")
-        return None
-    from postmarker.core import PostmarkClient
-    return PostmarkClient(server_token=token)
 
 
 @router.post("/ticket", response_model=TicketResponse)
@@ -147,8 +138,6 @@ async def create_support_ticket(
         "description": request.description.strip(),
     }
     
-    # Import email_service and send using template
-    import email_service
     result = await email_service.send_email(
         db,
         template_alias="support_ticket",
@@ -160,63 +149,6 @@ async def create_support_ticket(
     if not result.get("success"):
         logger.error(f"Failed to send ticket email: {result.get('error')}")
         # Still return success since ticket was saved
-    </a>
-  </div>
-
-  <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
-  <p style="color: #9ca3af; font-size: 12px; text-align: center;">
-    Este email fue generado automáticamente por el sistema de tickets de SkiFlow Rental
-  </p>
-</div>
-"""
-    
-    # Send email via Postmark
-    client = _postmark_client()
-    email_sent = False
-    
-    if client:
-        try:
-            response = client.emails.send(
-                From=f"SkiFlow Soporte <{from_email}>",
-                To=support_email,
-                ReplyTo=user_email,
-                Subject=email_subject,
-                HtmlBody=email_body,
-                Tag="support_ticket",
-                TrackOpens=True,
-            )
-            logger.info(f"Support ticket email sent: {ticket_id}, msg_id={response.get('MessageID')}")
-            email_sent = True
-            
-            # Log the email
-            await db.email_logs.insert_one({
-                "log_id": str(uuid4()),
-                "template_alias": "support_ticket",
-                "recipient": support_email,
-                "subject": email_subject,
-                "message_id": response.get("MessageID"),
-                "status": "sent",
-                "sent_at": now.isoformat(),
-                "ticket_id": ticket_id,
-                "store_id": current_user.store_id,
-            })
-            
-        except Exception as e:
-            logger.error(f"Failed to send support ticket email: {e}")
-            # Still return success since the ticket was saved
-            await db.email_logs.insert_one({
-                "log_id": str(uuid4()),
-                "template_alias": "support_ticket",
-                "recipient": support_email,
-                "subject": email_subject,
-                "status": "failed",
-                "error": str(e),
-                "sent_at": now.isoformat(),
-                "ticket_id": ticket_id,
-                "store_id": current_user.store_id,
-            })
-    else:
-        logger.warning(f"Postmark not configured, ticket {ticket_id} saved but email not sent")
     
     return {
         "success": True,
