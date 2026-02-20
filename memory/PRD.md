@@ -36,3 +36,4 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 
 ## Tareas Pendientes
 - [ ] Sidebar colapsable (P1)
+- [ ] Actualizar número de WhatsApp en Support.jsx (placeholder: 34600000000)
