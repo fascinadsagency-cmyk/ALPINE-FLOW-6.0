@@ -2,8 +2,15 @@ import { useState, useEffect, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
-  Mail,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Headphones,
   CheckCircle2,
   Bot,
@@ -13,16 +20,28 @@ import {
   User,
   Loader2,
   MessageCircle,
+  TicketIcon,
+  AlertCircle,
 } from "lucide-react";
 import axios from "axios";
 
 const API = process.env.REACT_APP_BACKEND_URL;
+
+// Ticket types - must match backend
+const TICKET_TYPES = [
+  "Duda de uso",
+  "Problema técnico / Error",
+  "Facturación",
+  "Sugerencia de mejora",
+  "Otros"
+];
 
 function getToken() {
   return localStorage.getItem("token") || sessionStorage.getItem("token") || "";
 }
 
 export default function Support() {
+  // Chat state
   const [chatOpen, setChatOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -30,6 +49,14 @@ export default function Support() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+
+  // Ticket form state
+  const [ticketFormOpen, setTicketFormOpen] = useState(false);
+  const [ticketType, setTicketType] = useState("");
+  const [ticketDescription, setTicketDescription] = useState("");
+  const [ticketLoading, setTicketLoading] = useState(false);
+  const [ticketSuccess, setTicketSuccess] = useState(false);
+  const [ticketError, setTicketError] = useState("");
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -61,14 +88,14 @@ export default function Support() {
 
   const handleOpenChat = () => {
     setChatOpen(true);
-    setTimeout(() => inputRef.current?.focus(), 100);
+    setTicketFormOpen(false);
+    setTimeout(() => inputRef.current?.focus(), 200);
   };
 
-  const handleSend = async () => {
-    const text = input.trim();
-    if (!text || loading) return;
+  const handleSendMessage = async () => {
+    if (!input.trim() || loading) return;
 
-    const userMsg = { role: "user", content: text, timestamp: new Date().toISOString() };
+    const userMsg = { role: "user", content: input.trim(), timestamp: new Date().toISOString() };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setLoading(true);
@@ -76,26 +103,17 @@ export default function Support() {
     try {
       const res = await axios.post(
         `${API}/api/support-chat`,
-        { message: text },
+        { message: userMsg.content },
         { headers: { Authorization: `Bearer ${getToken()}` } }
       );
-      setMessages(res.data.history || []);
+      const aiMsg = { role: "assistant", content: res.data.reply, timestamp: new Date().toISOString() };
+      setMessages((prev) => [...prev, aiMsg]);
     } catch (e) {
-      const errMsg = e.response?.data?.detail || "Error al conectar con el asistente. Inténtalo de nuevo.";
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: errMsg, timestamp: new Date().toISOString(), isError: true },
-      ]);
+      const errMsg = { role: "assistant", content: "Error al conectar con el asistente. Inténtalo de nuevo.", timestamp: new Date().toISOString() };
+      setMessages((prev) => [...prev, errMsg]);
     } finally {
       setLoading(false);
       setTimeout(() => inputRef.current?.focus(), 100);
-    }
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
     }
   };
 
@@ -111,8 +129,48 @@ export default function Support() {
     }
   };
 
-  const handleEmailClick = () => {
-    window.location.href = "mailto:soporte@skiflowrental.com";
+  const handleOpenTicketForm = () => {
+    setTicketFormOpen(true);
+    setChatOpen(false);
+    setTicketSuccess(false);
+    setTicketError("");
+  };
+
+  const handleSubmitTicket = async (e) => {
+    e.preventDefault();
+    
+    if (!ticketType) {
+      setTicketError("Selecciona un tipo de incidencia");
+      return;
+    }
+    
+    if (!ticketDescription.trim() || ticketDescription.trim().length < 10) {
+      setTicketError("La descripción debe tener al menos 10 caracteres");
+      return;
+    }
+
+    setTicketLoading(true);
+    setTicketError("");
+
+    try {
+      await axios.post(
+        `${API}/api/support/ticket`,
+        {
+          ticket_type: ticketType,
+          description: ticketDescription.trim()
+        },
+        { headers: { Authorization: `Bearer ${getToken()}` } }
+      );
+      
+      setTicketSuccess(true);
+      setTicketType("");
+      setTicketDescription("");
+    } catch (e) {
+      console.error("Error submitting ticket", e);
+      setTicketError(e.response?.data?.detail || "Error al enviar el ticket. Inténtalo de nuevo.");
+    } finally {
+      setTicketLoading(false);
+    }
   };
 
   return (
@@ -140,10 +198,10 @@ export default function Support() {
                 <div className="p-5 bg-indigo-100 rounded-2xl group-hover:bg-indigo-200 transition-colors flex-shrink-0">
                   <Bot className="h-12 w-12 text-indigo-600" />
                 </div>
-                <div className="text-center sm:text-left flex-1">
-                  <div className="flex items-center gap-2 justify-center sm:justify-start mb-1">
-                    <span className="text-xs font-semibold bg-indigo-600 text-white px-2 py-0.5 rounded-full uppercase tracking-wide">Nuevo</span>
-                    <span className="text-xs text-slate-500">Respuesta inmediata</span>
+                <div className="flex-1 text-center sm:text-left">
+                  <div className="flex items-center justify-center sm:justify-start gap-2 mb-2">
+                    <span className="px-2.5 py-0.5 bg-indigo-600 text-white text-xs font-semibold rounded-full">NUEVO</span>
+                    <span className="text-sm text-slate-500">Respuesta inmediata</span>
                   </div>
                   <h2 className="text-2xl font-bold text-slate-900 mb-2">Asistente Virtual SkiFlow</h2>
                   <p className="text-slate-600 leading-relaxed">
@@ -174,114 +232,91 @@ export default function Support() {
                 <div>
                   <p className="font-semibold text-white text-sm">Asistente Virtual SkiFlow</p>
                   <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
                     <span className="text-xs text-indigo-100">En línea</span>
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={handleClearHistory}
-                  className="p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
-                  title="Borrar conversación"
-                  data-testid="clear-chat-btn"
-                >
+                <Button variant="ghost" size="icon" onClick={handleClearHistory} className="text-white/70 hover:text-white hover:bg-white/10">
                   <Trash2 className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => setChatOpen(false)}
-                  className="p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
-                  title="Cerrar chat"
-                  data-testid="close-chat-btn"
-                >
+                </Button>
+                <Button variant="ghost" size="icon" onClick={() => setChatOpen(false)} className="text-white/70 hover:text-white hover:bg-white/10">
                   <ChevronDown className="h-5 w-5" />
-                </button>
+                </Button>
               </div>
             </div>
 
-            {/* Messages area */}
-            <div className="h-[420px] overflow-y-auto p-5 space-y-4 bg-slate-50" data-testid="chat-messages">
+            {/* Messages */}
+            <div className="h-[400px] overflow-y-auto p-5 space-y-4 bg-slate-50/50" data-testid="chat-messages">
               {historyLoading ? (
                 <div className="flex justify-center items-center h-full">
-                  <Loader2 className="h-6 w-6 animate-spin text-indigo-400" />
+                  <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
                 </div>
               ) : messages.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-center space-y-3">
-                  <div className="p-4 bg-indigo-100 rounded-full">
-                    <Bot className="h-10 w-10 text-indigo-500" />
-                  </div>
-                  <p className="text-slate-700 font-medium">¡Hola! Soy el asistente de SkiFlow.</p>
-                  <p className="text-slate-500 text-sm max-w-xs">Pregúntame cualquier duda sobre el software: alquileres, inventario, facturación, configuración...</p>
-                  <div className="flex flex-wrap gap-2 mt-2 justify-center">
-                    {["¿Cómo creo un alquiler?", "¿Cómo importo artículos?", "¿Cómo genero una factura?"].map((q) => (
-                      <button
-                        key={q}
-                        onClick={() => { setInput(q); setTimeout(() => inputRef.current?.focus(), 50); }}
-                        className="text-xs bg-white border border-indigo-200 text-indigo-700 px-3 py-1.5 rounded-full hover:bg-indigo-50 transition-colors"
-                        data-testid="quick-question-btn"
-                      >
-                        {q}
-                      </button>
-                    ))}
-                  </div>
+                <div className="flex flex-col items-center justify-center h-full text-slate-500 text-center">
+                  <Bot className="h-12 w-12 text-indigo-300 mb-3" />
+                  <p>¡Hola! Soy tu asistente virtual de SkiFlow.</p>
+                  <p className="text-sm">Pregúntame cualquier duda sobre el software.</p>
                 </div>
               ) : (
                 messages.map((msg, idx) => (
-                  <div key={idx} className={`flex gap-3 ${msg.role === "user" ? "flex-row-reverse" : "flex-row"}`}>
-                    <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${msg.role === "user" ? "bg-indigo-600" : "bg-white border border-indigo-200"}`}>
-                      {msg.role === "user"
-                        ? <User className="h-4 w-4 text-white" />
-                        : <Bot className="h-4 w-4 text-indigo-600" />}
-                    </div>
-                    <div className={`max-w-[78%] px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
-                      msg.role === "user"
-                        ? "bg-indigo-600 text-white rounded-tr-sm"
-                        : msg.isError
-                          ? "bg-red-50 border border-red-200 text-red-700 rounded-tl-sm"
-                          : "bg-white border border-slate-200 text-slate-800 rounded-tl-sm shadow-sm"
-                    }`}>
-                      {msg.content}
+                  <div key={idx} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                    <div className={`flex items-start gap-2.5 max-w-[85%] ${msg.role === "user" ? "flex-row-reverse" : ""}`}>
+                      <div className={`p-2 rounded-full flex-shrink-0 ${msg.role === "user" ? "bg-blue-600" : "bg-indigo-100"}`}>
+                        {msg.role === "user" ? (
+                          <User className="h-4 w-4 text-white" />
+                        ) : (
+                          <Bot className="h-4 w-4 text-indigo-600" />
+                        )}
+                      </div>
+                      <div
+                        className={`px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
+                          msg.role === "user"
+                            ? "bg-blue-600 text-white rounded-br-md"
+                            : "bg-white border border-slate-200 text-slate-800 rounded-bl-md shadow-sm"
+                        }`}
+                      >
+                        {msg.content}
+                      </div>
                     </div>
                   </div>
                 ))
               )}
-
-              {/* Typing indicator */}
               {loading && (
-                <div className="flex gap-3 flex-row">
-                  <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-white border border-indigo-200">
-                    <Bot className="h-4 w-4 text-indigo-600" />
-                  </div>
-                  <div className="bg-white border border-slate-200 shadow-sm px-4 py-3 rounded-2xl rounded-tl-sm flex items-center gap-1.5" data-testid="typing-indicator">
-                    <span className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-                    <span className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-                    <span className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+                <div className="flex justify-start">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-2 rounded-full bg-indigo-100">
+                      <Bot className="h-4 w-4 text-indigo-600" />
+                    </div>
+                    <div className="px-4 py-3 bg-white border border-slate-200 rounded-2xl rounded-bl-md shadow-sm">
+                      <div className="flex gap-1">
+                        <span className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
+                        <span className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
+                        <span className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Input area */}
+            {/* Input */}
             <div className="p-4 border-t bg-white rounded-b-xl">
               <div className="flex gap-2">
                 <Input
                   ref={inputRef}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={handleKeyDown}
+                  onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
                   placeholder="Escribe tu pregunta..."
                   disabled={loading}
-                  className="flex-1 rounded-xl border-slate-200 focus:border-indigo-400"
+                  className="flex-1"
                   data-testid="chat-input"
                 />
-                <Button
-                  onClick={handleSend}
-                  disabled={loading || !input.trim()}
-                  className="bg-indigo-600 hover:bg-indigo-700 rounded-xl px-4"
-                  data-testid="chat-send-btn"
-                >
-                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                <Button onClick={handleSendMessage} disabled={loading || !input.trim()} className="bg-indigo-600 hover:bg-indigo-700" data-testid="chat-send-btn">
+                  <Send className="h-4 w-4" />
                 </Button>
               </div>
               <p className="text-xs text-slate-400 mt-2 text-center">Pulsa Enter para enviar · El asistente puede cometer errores</p>
@@ -289,28 +324,140 @@ export default function Support() {
           </Card>
         )}
 
-        {/* Contact Card - Email Only */}
-        <Card className="hover:shadow-xl transition-all duration-300 border-2 border-blue-200 hover:border-blue-400 group max-w-xl mx-auto">
-          <CardContent className="p-8 text-center">
-            <div className="mb-5 flex justify-center">
-              <div className="p-5 bg-blue-500/20 rounded-full group-hover:bg-blue-200 transition-colors">
-                <Mail className="h-10 w-10 text-blue-600" />
+        {/* Ticket Form Card */}
+        {!ticketFormOpen ? (
+          <Card 
+            className="hover:shadow-xl transition-all duration-300 border-2 border-blue-200 hover:border-blue-400 group max-w-xl mx-auto cursor-pointer"
+            onClick={handleOpenTicketForm}
+            data-testid="open-ticket-card"
+          >
+            <CardContent className="p-8 text-center">
+              <div className="mb-5 flex justify-center">
+                <div className="p-5 bg-blue-500/20 rounded-full group-hover:bg-blue-200 transition-colors">
+                  <TicketIcon className="h-10 w-10 text-blue-600" />
+                </div>
               </div>
+              <h2 className="text-xl font-bold text-slate-900 mb-2">Abrir Ticket de Soporte</h2>
+              <p className="text-slate-600 mb-5 text-sm leading-relaxed">
+                Envíanos los detalles de tu consulta o incidencia y nuestro equipo técnico te responderá.
+              </p>
+              <Button
+                className="w-full bg-blue-600 hover:bg-blue-700 group-hover:scale-105 transition-transform"
+                data-testid="open-ticket-btn"
+                onClick={handleOpenTicketForm}
+              >
+                <TicketIcon className="h-4 w-4 mr-2" />
+                Abrir Ticket
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          /* ── TICKET FORM ── */
+          <Card className="border-2 border-blue-300 shadow-xl max-w-xl mx-auto" data-testid="ticket-form-container">
+            <div className="flex items-center justify-between px-5 py-4 border-b bg-gradient-to-r from-blue-600 to-indigo-600 rounded-t-xl">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white/20 rounded-lg">
+                  <TicketIcon className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <p className="font-semibold text-white text-sm">Nuevo Ticket de Soporte</p>
+                  <span className="text-xs text-blue-100">Te responderemos lo antes posible</span>
+                </div>
+              </div>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => { setTicketFormOpen(false); setTicketSuccess(false); setTicketError(""); }}
+                className="text-white/70 hover:text-white hover:bg-white/10"
+              >
+                <ChevronDown className="h-5 w-5" />
+              </Button>
             </div>
-            <h2 className="text-xl font-bold text-slate-900 mb-2">Abrir Ticket de Soporte</h2>
-            <p className="text-slate-600 mb-5 text-sm leading-relaxed">
-              Envíanos los detalles de tu consulta o incidencia y nuestro equipo técnico te responderá.
-            </p>
-            <Button
-              onClick={handleEmailClick}
-              className="w-full bg-blue-600 hover:bg-blue-700 group-hover:scale-105 transition-transform"
-              data-testid="email-btn"
-            >
-              <Mail className="h-4 w-4 mr-2" />
-              Enviar Ticket
-            </Button>
-          </CardContent>
-        </Card>
+
+            <CardContent className="p-6">
+              {ticketSuccess ? (
+                <div className="text-center py-8" data-testid="ticket-success">
+                  <div className="mb-4 flex justify-center">
+                    <div className="p-4 bg-green-100 rounded-full">
+                      <CheckCircle2 className="h-12 w-12 text-green-600" />
+                    </div>
+                  </div>
+                  <h3 className="text-xl font-bold text-slate-900 mb-2">¡Ticket enviado correctamente!</h3>
+                  <p className="text-slate-600 mb-6">
+                    El equipo de soporte lo revisará y te contactará pronto.
+                  </p>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => { setTicketSuccess(false); setTicketFormOpen(false); }}
+                  >
+                    Cerrar
+                  </Button>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmitTicket} className="space-y-5">
+                  {ticketError && (
+                    <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" data-testid="ticket-error">
+                      <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                      <span>{ticketError}</span>
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-700">
+                      Tipo de Incidencia <span className="text-red-500">*</span>
+                    </label>
+                    <Select value={ticketType} onValueChange={setTicketType} data-testid="ticket-type-select">
+                      <SelectTrigger className="w-full" data-testid="ticket-type-trigger">
+                        <SelectValue placeholder="Selecciona el tipo de incidencia" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TICKET_TYPES.map((type) => (
+                          <SelectItem key={type} value={type} data-testid={`ticket-type-${type}`}>
+                            {type}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-700">
+                      Descripción <span className="text-red-500">*</span>
+                    </label>
+                    <Textarea
+                      value={ticketDescription}
+                      onChange={(e) => setTicketDescription(e.target.value)}
+                      placeholder="Describe tu problema o consulta con el mayor detalle posible..."
+                      rows={5}
+                      className="resize-none"
+                      data-testid="ticket-description"
+                    />
+                    <p className="text-xs text-slate-400">Mínimo 10 caracteres</p>
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full bg-blue-600 hover:bg-blue-700"
+                    disabled={ticketLoading}
+                    data-testid="submit-ticket-btn"
+                  >
+                    {ticketLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Enviando...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-4 w-4 mr-2" />
+                        Enviar Ticket
+                      </>
+                    )}
+                  </Button>
+                </form>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* What's included */}
         <Card className="bg-white/80 backdrop-blur">
