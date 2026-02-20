@@ -13,7 +13,7 @@ from datetime import datetime, timezone, timedelta
 from routes import (
     auth, customers, inventory, rentals,
     maintenance, reports, dashboard, sources,
-    cash, settings, billing, superadmin, support_chat
+    cash, settings, billing, superadmin, support_chat, support_tickets
 )
 
 app = FastAPI(title="AlpineFlow API")
