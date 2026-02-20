@@ -1,170 +1,159 @@
 <analysis>Here is a detailed handover summary for the next agent.
 
 **original_problem_statement:**
-A lo largo de la sesión, el usuario ha solicitado la corrección de múltiples bugs y la implementación de nuevas funcionalidades críticas para la operatividad y cumplimiento de su aplicación de gestión de alquileres y suscripciones (SkiFlow). Las principales solicitudes fueron:
+A lo largo de la sesión, el usuario ha solicitado una serie de mejoras y correcciones críticas en su aplicación de gestión de alquileres SkiFlow. Las principales peticiones incluyen:
 
-1.  **Bug en la Ampliación Selectiva:** Corregir la funcionalidad de ampliación selectiva de artículos en un alquiler activo, que seleccionaba todos los artículos a la vez y agrupaba incorrectamente los packs.
-2.  **Feature: Pagos Mixtos:** Implementar un sistema de pago mixto (efectivo y tarjeta) en todos los flujos de cobro: nuevos alquileres, ampliaciones y liquidación de devoluciones, registrando el desglose en la base de datos.
-3.  **Bug de Facturación con Stripe:** Sincronizar los números de factura generados por la aplicación con los de Stripe, asegurando que el ID de la factura de Stripe sea la fuente de verdad.
-4.  **Bug en Descarga de Facturas:** Arreglar la descarga de facturas de Stripe, que fallaba debido a que las URLs generadas caducaban.
-5.  **Feature: Flujo de Cancelación de Suscripción:** Reemplazar un texto estático por un flujo de cancelación real que interactúe con la API de Stripe para programar la cancelación al final del periodo de facturación ().
-6.  **Feature: Instalación de Meta Pixel:** Añadir el script del pixel de Meta a todo el sitio.
-7.  **Bug en Precios de Ampliación:** Asegurar que el cálculo del precio al ampliar un alquiler respete la información del pack (nombre y precio) tal y como se guardó en el ticket original, en lugar de recalcularlo basado en las definiciones actuales de la base de datos.
-
-**PRODUCT REQUIREMENTS:**
-1.  **Integridad Financiera:** Garantizar que todos los cálculos de precios, pagos (simples y mixtos) y facturas sean precisos y consistentes entre el sistema y Stripe.
-2.  **Flexibilidad Operativa:** Permitir a los empleados gestionar pagos y modificaciones de alquileres complejos (pagos mixtos, ampliaciones de packs modificados) sin errores.
-3.  **Autonomía del Usuario:** Proporcionar a los clientes un flujo de autoservicio completo para la gestión de sus suscripciones, incluyendo la cancelación y la descarga de facturas oficiales.
-4.  **Cumplimiento y Trazabilidad:** Asegurar que todos los documentos fiscales (facturas) se correspondan 1 a 1 con los registros de Stripe y que las transacciones sean fácilmente auditables.
+1.  **Unificar Flujo de Checkout:** Forzar que el proceso de contratación de un plan desde cualquier parte de la aplicación requiera la introducción de datos fiscales a través de Stripe, eliminando cualquier puerta trasera.
+2.  **Verificación de Fix Anterior:** Validar una corrección pendiente de la sesión anterior sobre el cálculo de precios en la ampliación de alquileres.
+3.  **Mejora de UI en Cambio:** Replicar la lógica de selección de artículos del modal Sustituir en el modal Cambio para mejorar la usabilidad.
+4.  **Eliminación de Elementos de UI:** Quitar un pop-up de intención de salida y el badge Made with Emergent.
+5.  **Corrección de Contenido:** Cambiar todas las menciones de 15 días de prueba a 14 días.
+6.  **Bug de Codificación:** Solucionar un problema de codificación que transformaba la letra ñ y otros caracteres especiales en sus equivalentes ASCII.
+7.  **Migración de Base de Datos:** Migrar la base de datos de una instancia local de MongoDB a un clúster de MongoDB Atlas proporcionado por el usuario.
+8.  **Lógica de Cancelación (Trial):** Implementar un flujo de cancelación específico para usuarios en el período de prueba, que desactive la cuenta inmediatamente.
+9.  **Bug de Emails (Postmark):** Arreglar el reenvío de emails, que fallaba por un token de API inválido.
+10. **Refactor de Cancelación (Suscripción):** Asegurar que la cancelación de una suscripción de pago se programe en Stripe () en lugar de ser inmediata, y que la UI refleje correctamente la fecha de fin del servicio.
+11. **Política de Retención de Datos:** Crear un cron job diario para gestionar la retención de datos de cuentas expiradas, enviando emails de aviso y eliminando los datos después de 60 días.
+12. **Bug de UI en Fecha de Cancelación:** Corregir un bug visual donde la fecha de fin de una suscripción programada para cancelar no se mostraba correctamente, apareciendo como un -.
 
 **User's preferred language**: Spanish
 
 **what currently exists?**
-La aplicación es un SaaS de gestión de alquileres y suscripciones con backend en FastAPI y frontend en React. Durante esta sesión, el agente ha completado una cantidad significativa de trabajo, resolviendo bugs críticos e implementando varias funcionalidades solicitadas por el usuario. Se ha implementado un sistema robusto de pagos mixtos, se han sincronizado las facturas con Stripe, se ha creado un flujo de cancelación de suscripciones funcional, se ha instalado el Meta Pixel, y se ha añadido más granularidad a las modificaciones de alquileres activos.
-
-La última tarea abordada fue un bug crítico en el cálculo de precios para la ampliación de alquileres, donde el sistema no respetaba el pack original del ticket. El agente ha implementado una solución completa para este problema, pero está pendiente de una verificación final.
+La aplicación es un SaaS de gestión de alquileres (SkiFlow) con un backend en FastAPI y un frontend en React. Durante esta sesión, se han realizado avances significativos: se unificó el flujo de pago, se migraron los datos a MongoDB Atlas, se implementó una política de retención de datos con tareas programadas (cron) y se refactorizó en profundidad la lógica de cancelación de suscripciones y pruebas. El sistema ahora se conecta a un clúster de MongoDB Atlas externo para su persistencia de datos. El agente estaba a punto de solucionar un bug visual persistente en la página de facturación.
 
 **Last working item**:
-- **Last item agent was working:** Corregir el bug de cálculo de precios en la ampliación de alquileres. El objetivo era asegurar que el sistema use el  y  guardados en el ticket del alquiler original para calcular el precio del día extra, en lugar de re-evaluar los artículos contra la base de datos y obtener un precio incorrecto.
-    - El agente modificó el frontend () para enviar esta información, el backend () para almacenarla y las rutas () para usarla en los cálculos de ampliación ( y ).
-- **Status:** IN PROGRESS (La implementación está completa, pero pendiente de verificación E2E).
-- **Agent Testing Done:** N (Solo se verificó que no había errores de lint y que los servicios se reiniciaban correctamente).
-- **Which testing method agent to use?** Frontend testing agent. Es crucial para validar el flujo completo.
-- **User Testing Done:** N
+-   **Last item agent was working:** Corregir el bug que muestra un guion (-) en lugar de la fecha de fin de la suscripción en el banner de Baja programada en la página de facturación.
+-   **Status:** IN PROGRESS
+-   **Agent Testing Done:** N
+-   **Which testing method agent to use?** Frontend testing agent. Es crucial para validar el flujo completo: cancelar una suscripción, navegar a la página de facturación y verificar que la fecha correcta (ej. 19/02/2027) se muestra en el banner y en la sección de estado, en lugar de -.
+-   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
-- **Issue 1: Verificar el fix del cálculo de precios en ampliaciones (P0)**
-    - **Attempted fixes:** El agente implementó una solución que parece sólida:
-        1.  Se modificó  para incluir  y  en el payload de creación de alquiler.
-        2.  Se actualizaron los modelos Pydantic en  para aceptar y almacenar estos campos en la base de datos.
-        3.  Se refactorizaron los endpoints  y  en , creando una nueva función  que utiliza el  almacenado para obtener el precio correcto, evitando la lógica de re-evaluación errónea.
-    - **Next debug checklist:**
-        1.  Crear un test E2E con el .
-        2.  El escenario de prueba debe ser:
-            a. Crear un nuevo alquiler que contenga un pack.
-            b. Ir a Alquileres Activos y seleccionar la opción de ampliar dicho alquiler.
-            c. **Verificar** que el precio del día extra que muestra el modal de ampliación se basa en la tarifa del pack original (tal como se vendió) y no en un nuevo cálculo.
-        3.  Si el test falla, revisar el payload enviado desde  y la lógica de  en .
-    - **Why fix this issue and what will be achieved with the fix?** Es un bug crítico que causa pérdidas económicas y errores de facturación. Su solución garantiza la integridad financiera de las ampliaciones.
-    - **Status:** IN PROGRESS
-    - **Is recurring issue?** Y (Es una manifestación de problemas recurrentes con la lógica de precios y la integridad de los datos del ticket).
-    - **Should Test frontend/backend/both after fix?** Both (a través del frontend testing agent).
-    - **Blocked on other issue:** No.
+-   **Issue 1: El banner de Baja programada muestra - en lugar de la fecha de fin de suscripción (P0)**
+    -   **Attempted fixes:**
+        1.  El agente primero diagnosticó que el endpoint  no devolvía los datos necesarios. Se modificó el backend, pero el problema persistió.
+        2.  Luego se encontró un bug en el frontend () donde el estado se fusionaba incorrectamente, sobrescribiendo la fecha correcta con un valor vacío. Se corrigió el merge, pero el problema persistió.
+        3.  El diagnóstico final y correcto fue que el código estaba intentando leer el campo  del objeto de suscripción de Stripe, pero en la versión de la API de Stripe utilizada, para una cancelación programada, la fecha de fin está en el campo .
+    -   **Next debug checklist:**
+        1.  Finalizar la modificación en  (en la función  y el endpoint ) para que, cuando una suscripción de Stripe tenga , se lea la fecha del campo  (es un timestamp Unix, necesita conversión a ISO 8601) y se devuelva en la respuesta de la API (por ejemplo, en el campo ).
+        2.  Revisar  para asegurar que todas las interacciones con Stripe que manejan fechas de fin de ciclo usen  cuando sea apropiado.
+        3.  Verificar que el frontend () esté consumiendo el campo correcto devuelto por la API y lo formatee correctamente para su visualización.
+    -   **Why fix this issue and what will be achieved with the fix?** Es un bug visual crítico que genera confusión y desconfianza en el usuario, haciéndole creer que su cancelación no se ha procesado o que la fecha es desconocida.
+    -   **Status:** IN PROGRESS
+    -   **Is recurring issue?** Y
+    -   **Should Test frontend/backend/both after fix?** Both. Se debe validar la respuesta de la API con  y luego verificar el resultado visual en la UI con el .
+    -   **Blocked on other issue:** No.
 
 **In progress Task List**:
 None.
 
 **Upcoming and Future Tasks**
-- **Upcoming Tasks:**
-    - **Aplicar Lógica Selectiva a Cambio (P1):** El checklist para seleccionar artículos específicos se implementó para Sustituir pero no para Cambiar. Es necesario replicar esta funcionalidad en el modal de Cambio en .
-    - **Reimplementar Sidebar Colapsable (P1):** Tarea de usabilidad pendiente de una sesión anterior.
+-   **Future Tasks:**
+    -   **Reimplementar Sidebar Colapsable (P1):** Tarea de mejora de usabilidad pendiente de una sesión anterior. Consiste en hacer que el menú de navegación lateral sea colapsable.
 
 **Completed work in this session**
-- **Fix: Bug en Ampliación Selectiva ():** Se corrigieron dos errores que impedían el funcionamiento del modal de selección de artículos para ampliar.
-- **Feature: Sistema de Pagos Mixtos:** Se implementó en toda la aplicación (, , ) la capacidad de cobrar con efectivo y tarjeta en una sola transacción, creando un componente reutilizable  y actualizando el backend ().
-- **Fix: Sincronización de Facturas con Stripe:** Se corrigió la lógica en  y  para usar el  de Stripe como ID de factura y se actualizó el frontend () para mostrarlo.
-- **Feature: Flujo de Cancelación/Reactivación de Suscripción:** Se reemplazó un texto informativo por un flujo funcional en  que interactúa con la API de Stripe para gestionar .
-- **Feature: Instalación de Meta Pixel:** Se añadió el script de seguimiento en .
-- **Fix: Descarga de Facturas de Stripe:** Se solucionó el problema de las URLs de factura caducadas creando un nuevo endpoint en  que obtiene una URL fresca bajo demanda y actualizando .
-- **Fix: Bugs en :** Se corrigió un problema de inicialización y se limpió código muerto en .
-- **Feature: Selector de Artículo para Sustitución:** Se añadió una checklist en el modal de Sustituir () para seleccionar qué artículo se va a reemplazar.
-- **Feature: Pop-up de Intento de Salida:** Se creó y registró el componente .
-- **Fix (en curso de verificación): Precios de Ampliación:** Se refactorizó la lógica del backend para que los precios de ampliación respeten el pack guardado en el ticket.
+-   **Migración a MongoDB Atlas:** Se migraron con éxito las 28 colecciones de la base de datos local al clúster de MongoDB Atlas del usuario y se actualizó la aplicación para apuntar al nuevo entorno.
+-   **Política de Retención de Datos:** Se implementó un cron job diario que envía emails de aviso (a los 30 y 53 días) y elimina los datos de cuentas expiradas a los 60 días.
+-   **Notificación de Fin de Suscripción:** Se añadió una notificación por email que se envía 7 días antes de que finalice un plan que ha sido cancelado.
+-   **Refactorización de Cancelaciones:** Se corrigió la lógica de cancelación de suscripciones para que use  de Stripe, evitando cancelaciones inmediatas y guardando la fecha de fin en la base de datos.
+-   **Corrección de Bug de Email (Postmark):** Se solucionó un error 520 que impedía reenviar emails actualizando un token de API de Postmark inválido en el .
+-   **Lógica de Cancelación de Trial:** Se implementó un flujo para que los usuarios en período de prueba puedan cancelar, lo que desactiva su cuenta de forma inmediata.
+-   **Unificación del Flujo de Checkout:** Se modificó el frontend y backend para asegurar que la recolección de datos fiscales de Stripe sea obligatoria en todos los flujos de contratación.
+-   **Corrección de Codificación (UTF-8):** Se eliminaron funciones de normalización de texto que eliminaban la ñ y otros caracteres, solucionando un bug de codificación en toda la aplicación.
+-   **Actualización de Textos (14 días):** Se reemplazaron todas las instancias de 15 días de trial por 14 días en toda la base de código.
+-   **Verificación de Fix de Precios:** Se confirmó mediante tests E2E que el fix para el cálculo de precios en ampliaciones (realizado en una sesión anterior) funciona correctamente.
+-   **Eliminación de Elementos de UI:** Se eliminó un popup de intención de salida y el badge Made with Emergent.
 
 **Earlier issues found/mentioned but not fixed**
-None.
+None in this session.
 
 **Known issue recurrence from previous fork**
-La fragilidad de la gestión del estado en componentes grandes de React (, ) sigue siendo una fuente de bugs. El problema de los precios de ampliación es un ejemplo de esto, donde el sistema no confía en los datos de una transacción pasada y intenta recalcularlos, causando inconsistencias.
+- La complejidad en componentes grandes de React como  sigue siendo una fuente de bugs. El problema actual con la visualización de la fecha es un ejemplo directo de esto, donde el estado complejo derivado de múltiples llamadas a la API y la lógica condicional dificulta el debugging.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Data Integrity (Ticket of Record):** El principio clave de la última solución. El sistema ahora almacena (, ) en el momento de la venta y confía en esos datos para operaciones futuras (ampliaciones), en lugar de re-evaluar la composición de los artículos.
-- **On-Demand API Calls for Fresh Data:** La solución para las facturas de Stripe que caducan. En lugar de almacenar la URL, se obtiene una nueva del API de Stripe justo cuando el usuario hace clic en Descargar.
-- **Stripe Subscription Management:** Uso de  para gestionar cancelaciones de forma no destructiva, permitiendo al usuario usar el servicio hasta el final del ciclo pagado y reactivarlo si cambia de opinión.
-- **Component-Based Refactoring:** La creación del componente reutilizable  es un paso positivo para reducir la complejidad en los componentes monolíticos (, ).
+-   **Database Migration:** Se utilizó  y  para migrar la base de datos de una instancia local a un clúster de MongoDB Atlas.
+-   **Scheduled Tasks (Cron Job):** Se implementó  dentro de FastAPI () para ejecutar tareas diarias de mantenimiento y notificación (revisión de retención de datos).
+-   **Stripe API ():** Se identificó y se está corrigiendo el uso del campo  (en lugar de ) para obtener la fecha de finalización de una suscripción con cancelación programada en versiones recientes de la API de Stripe.
+-   **State Management in React:** El bug actual resalta la importancia de una gestión de estado robusta y predecible en el frontend, especialmente al combinar datos de múltiples fuentes asíncronas.
 
 **key DB schema**
-- **rentals.items:** Se añadieron los campos  para preservar la información del pack en el momento de la venta.
-- **rentals:** Se añadió el campo  para registrar los pagos mixtos.
-- **billing_payments:** Se añadieron los campos  para una mejor trazabilidad con Stripe.
+-   **stores:**
+    -   
+    -   
+    -   
+    -   
+    -   
+    -   
+    -   
 
 **changes in tech stack**
-None.
+-   **Base de Datos:** Se migró de una instancia local de MongoDB a **MongoDB Atlas** (base de datos en la nube).
 
 **All files of reference**
-- **Para el problema actual (Verificación):**
-    - 
-    - 
-    - 
-    - 
-- **Otros archivos importantes modificados en esta sesión:**
-    - 
-    - 
-    - 
-    - 
-    - 
+-   **Para el problema actual (Verificación):**
+    -   
+    -   
+    -   
+-   **Otros archivos importantes modificados en esta sesión:**
+    -   
+    -   
+    -    (actualizado con  de Atlas y )
 
 **Areas that need refactoring**:
-La deuda técnica en  y  sigue siendo **Alta**. Aunque se han añadido funcionalidades, la complejidad de estos archivos monolíticos continúa creciendo, lo que aumenta el riesgo de futuras regresiones. Sería beneficioso extraer más lógica a custom hooks o componentes más pequeños.
+-   **:** Este componente ha aumentado su complejidad. Gestiona el estado de trial, suscripción activa, suscripción cancelada, renovación, y ahora también la lógica de visualización de fechas. Refactorizarlo en componentes más pequeños o usar custom hooks para la lógica de datos mejoraría mantenibilidad.
 
 **key api endpoints**
-- **NUEVOS:**
-    - 
-    - 
-- **MODIFICADOS:**
-    -  (acepta , , )
-    -  (usa  para precio)
-    -  (usa  para precio)
-    -  (inicia cancelación en Stripe)
-    -  (usa invoice ID de Stripe)
-    -  (expone campos de Stripe)
-    -  (acepta )
-    -  (acepta )
+-   **NUEVOS:**
+    -   
+    -   
+-   **MODIFICADOS:**
+    -   : Se está modificando para devolver el estado completo de la suscripción, incluyendo .
+    -   : Se mejoró el manejo del evento .
+    -   : Se aseguró la persistencia del .
 
 **Critical Info for New Agent**
-- **PRIORIDAD MÁXIMA:** La tarea más urgente es **verificar el fix del cálculo de precios en ampliaciones**. No asumas que funciona solo porque el código está implementado. Utiliza el  para un test E2E riguroso.
-- El usuario es muy detallista. Presta atención a las especificaciones exactas de sus solicitudes, ya que a menudo contienen la clave para la solución correcta (ej. respetar la realidad del ticket, no la DB).
-- Dada la fragilidad del frontend, cualquier cambio, por pequeño que sea, debe ser probado para evitar regresiones.
+-   **Prioridad Máxima:** La tarea más urgente es solucionar el bug visual de la fecha de cancelación. La causa raíz está identificada (uso de  en lugar de  de Stripe). Concéntrate en aplicar este cambio en el backend () y asegurar que el frontend () lo consuma correctamente.
+-   **La base de datos ahora es MongoDB Atlas.** La cadena de conexión está en . Cualquier operación de base de datos ahora afecta al clúster en la nube del cliente.
+-   **Existe un cron job diario.** Se ejecuta a las 03:00 UTC y gestiona la política de retención de datos. La lógica principal está en .
 
 **documents and test reports created in this job**
--  ha sido actualizado consistentemente.
-- Múltiples informes de  fueron generados durante la sesión.
+-    fue actualizado para las pruebas de los flujos de Cambio y checkout.
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Pide corregir el cálculo de precios en ampliaciones para que respete el pack del ticket original. (PENDIENTE DE VERIFICACIÓN)
-2.  **User:** Confirma y pide continuar con las próximas tareas. (Resuelto)
-3.  **User:** Pide corregir la descarga de facturas de Stripe porque las URLs caducan. (Resuelto)
-4.  **User:** Proporciona el código del Meta Pixel para su instalación. (Resuelto)
-5.  **User:** Pide implementar un flujo de cancelación de suscripción real en lugar de un texto estático. (Resuelto)
-6.  **User:** Reporta que los números de factura del sistema no coinciden con los de Stripe. (Resuelto)
-7.  **User:** Pide implementar un sistema de pagos mixtos (efectivo/tarjeta). (Resuelto)
-8.  **User:** Da feedback positivo sobre el fix de la ampliación selectiva. (Contexto)
-9.  **User:** Pide proceder con las tareas inmediatas del plan. (Contexto)
-10. **Agent:** Propone un plan para arreglar el bug de ampliación selectiva. (Contexto)
+1.  **User:** Reporta que la fecha de fin sigue saliendo como -. (PENDIENTE)
+2.  **Agent:** Confirma que el fix en el frontend funciona y el problema está en los datos que vienen de la API. (Resuelto, pero llevó a otro diagnóstico)
+3.  **User:** Pregunta por qué sigue saliendo el -. (PENDIENTE)
+4.  **Agent:** Diagnostica que el problema está en un merge incorrecto de datos en el frontend. (Diagnóstico parcial)
+5.  **User:** Pide arreglar la fecha que no se renderiza. (PENDIENTE)
+6.  **User:** Pide añadir un aviso de renovación para los que no cancelan. (Resuelto, implementado en )
+7.  **User:** Pide implementar un email para los que se han dado de baja y les falta una semana. (Resuelto)
+8.  **Agent:** Confirma que el cron de retención funciona. (Contexto)
+9.  **User:** Pide implementar la política de retención de datos. (Resuelto)
+10. **Agent:** Confirma que el fix del error de cancelación está listo. (Contexto)
 
 **Project Health Check:**
-- **Broken:** Ninguna funcionalidad principal está rota, pero la última corrección de precios está pendiente de una verificación crucial.
-- **Mocked:** N/A
-- **Technical Debt:** **Alta.** La complejidad de los componentes de React sigue siendo el principal riesgo técnico del proyecto.
+-   **Broken:** La visualización de la fecha de fin de suscripción en  está rota.
+-   **Mocked:** N/A.
+-   **Technical Debt:** **Alta.** La complejidad de los componentes  y  sigue siendo el principal riesgo técnico.
 
 **3rd Party Integrations**
-- Stripe (Billing, Subscriptions, Invoices)
-- Meta (Facebook Pixel)
-- Postmark
-- Google Analytics
+-   Stripe (Billing, Subscriptions, Invoices)
+-   Postmark (Transactional Emails)
+-   Google Analytics
+-   Meta (Facebook Pixel)
 
 **Testing status**
-- **Testing agent used after significant changes:** YES. Fue utilizado con éxito para corregir y validar múltiples funcionalidades, incluyendo el flujo de cancelación.
-- **Troubleshoot agent used after agent stuck in loop:** NO
-- **Test files created:** No.
-- **Known regressions:** Ninguna conocida, pero la alta complejidad del código crea un riesgo constante.
+-   **Testing agent used after significant changes:** YES. Se usó para validar el flujo de checkout y las mejoras en la UI.
+-   **Troubleshoot agent used after agent stuck in loop:** NO.
+-   **Test files created:** No.
+-   **Known regressions:** Ninguna, pero el bug de la fecha de cancelación es persistente.
 
 **Credentials to test flow:**
-- **Super Admin:**  (password: )
-- **Regular Admin:**  (password: )
+-   **Super Admin:**  (password: )
+-   **Regular Admin:**  (password: )
 
 **What agent forgot to execute**
-El plan incluía aplicar la lógica de selección de artículos a Sustitución y Cambio. El agente lo implementó para Sustitución pero no para Cambio. Esta es una tarea pendiente para el próximo agente.</analysis>
+-   La tarea Reimplementar Sidebar Colapsable que fue mencionada en el handover inicial no fue abordada en esta sesión.</analysis>

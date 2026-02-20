@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"stripe_invoice_id":{"$numberInt":"1"}},"name":"unique_stripe_invoice","unique":true,"sparse":true}],"uuid":"5d4f93d74f78410a973f638731c86b29","collectionName":"payments","type":"collection"}

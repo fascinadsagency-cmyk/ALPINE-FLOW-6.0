@@ -223,7 +223,7 @@ class TestSubscriptionCheckoutBugFix:
             f"{BASE_URL}/api/subscription/checkout",
             json={
                 "plan_type": "basic",
-                "origin_url": "https://skiflow-subscrip.preview.emergentagent.com"
+                "origin_url": "https://billing-status-api.preview.emergentagent.com"
             },
             headers={"Authorization": f"Bearer {token}"}
         )

@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"}],"uuid":"0f8e2560a72c4eada1b147fcac3e7f27","collectionName":"rental_audit_log","type":"collection"}

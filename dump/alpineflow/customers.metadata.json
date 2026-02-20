@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"store_id":{"$numberInt":"1"},"dni":{"$numberInt":"1"}},"name":"idx_store_dni","background":true}],"uuid":"aeb1e01eb10d48198f7ce1a0f74160e5","collectionName":"customers","type":"collection"}

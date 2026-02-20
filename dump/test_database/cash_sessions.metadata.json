@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"store_id":{"$numberInt":"1"},"status":{"$numberInt":"1"}},"name":"store_id_1_status_1"}],"uuid":"3a9308b1fac044c89a05a0d4c6be47d9","collectionName":"cash_sessions","type":"collection"}

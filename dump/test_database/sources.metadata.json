@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"store_id":{"$numberInt":"1"},"name":{"$numberInt":"1"}},"name":"store_id_1_name_1"}],"uuid":"1ae7f351f9234cdab6f455a74cd6b91a","collectionName":"sources","type":"collection"}

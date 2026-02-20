@@ -75,7 +75,7 @@
   "main_agent_can_self_test": false,
   "context_for_next_testing_agent": "Dashboard-Maintenance consistency bug fix verified. The fix adds $gt maintenance_interval > 0 to dashboard query. Test file at /app/backend/tests/test_dashboard_maintenance_consistency.py can be reused for regression testing.",
   "test_environment": {
-    "api_url": "https://skiflow-subscrip.preview.emergentagent.com",
+    "api_url": "https://billing-status-api.preview.emergentagent.com",
     "test_date": "2026-02-16"
   }
 }
