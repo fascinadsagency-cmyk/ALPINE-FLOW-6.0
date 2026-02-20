@@ -133,51 +133,33 @@ async def create_support_ticket(
     await db.support_tickets.insert_one(ticket_doc)
     logger.info(f"Support ticket created: {ticket_id} for store {store_name}")
     
-    # Build and send email to support team
+    # Send email using the email_service with template (allows resend)
     support_email = os.environ.get("SUPPORT_EMAIL", "soporte@skiflowrental.com")
-    from_email = os.environ.get("POSTMARK_FROM_EMAIL", "hola@skiflowrental.com")
     
-    email_subject = f"[TICKET - {request.ticket_type}] Nueva solicitud de {store_name}"
+    # Data model for the email template
+    email_data = {
+        "ticket_id": ticket_id,
+        "store_name": store_name,
+        "user_email": user_email,
+        "role_display": role_display,
+        "plan_name": plan_name,
+        "ticket_type": request.ticket_type,
+        "description": request.description.strip(),
+    }
     
-    email_body = f"""
-<div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 700px; margin: 0 auto; padding: 40px 20px;">
-  <div style="text-align: center; margin-bottom: 32px;">
-    <h1 style="color: #1e3a8a; font-size: 28px; margin: 0;">SkiFlow Rental - Soporte</h1>
-  </div>
-  
-  <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
-    <h2 style="color: #1e3a8a; font-size: 20px; margin: 0 0 16px 0;">Nuevo Ticket de Soporte</h2>
-    <p style="color: #334155; font-size: 16px; margin: 0;"><strong>ID:</strong> {ticket_id}</p>
-  </div>
-
-  <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
-    <tr style="background-color: #f1f5f9;">
-      <td style="padding: 12px 16px; border: 1px solid #e2e8f0; font-weight: bold; color: #475569; width: 40%;">Tienda</td>
-      <td style="padding: 12px 16px; border: 1px solid #e2e8f0; color: #1e293b;">{store_name}</td>
-    </tr>
-    <tr>
-      <td style="padding: 12px 16px; border: 1px solid #e2e8f0; font-weight: bold; color: #475569;">Usuario</td>
-      <td style="padding: 12px 16px; border: 1px solid #e2e8f0; color: #1e293b;">{user_email} ({role_display})</td>
-    </tr>
-    <tr style="background-color: #f1f5f9;">
-      <td style="padding: 12px 16px; border: 1px solid #e2e8f0; font-weight: bold; color: #475569;">Plan Actual</td>
-      <td style="padding: 12px 16px; border: 1px solid #e2e8f0; color: #1e293b;">{plan_name}</td>
-    </tr>
-    <tr>
-      <td style="padding: 12px 16px; border: 1px solid #e2e8f0; font-weight: bold; color: #475569;">Tipo de Incidencia</td>
-      <td style="padding: 12px 16px; border: 1px solid #e2e8f0; color: #1e293b;">{request.ticket_type}</td>
-    </tr>
-  </table>
-
-  <div style="background-color: #fff; border: 2px solid #1e3a8a; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
-    <h3 style="color: #1e3a8a; font-size: 16px; margin: 0 0 12px 0;">Descripción del problema</h3>
-    <p style="color: #374151; font-size: 15px; line-height: 1.7; margin: 0; white-space: pre-wrap;">{request.description.strip()}</p>
-  </div>
-
-  <div style="text-align: center; margin-top: 32px;">
-    <a href="mailto:{user_email}?subject=Re: {ticket_id} - {request.ticket_type}" 
-       style="background-color: #1e3a8a; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">
-      Responder al Usuario
+    # Import email_service and send using template
+    import email_service
+    result = await email_service.send_email(
+        db,
+        template_alias="support_ticket",
+        recipient_email=support_email,
+        data_model=email_data,
+        extra_log_fields={"ticket_id": ticket_id, "store_id": current_user.store_id}
+    )
+    
+    if not result.get("success"):
+        logger.error(f"Failed to send ticket email: {result.get('error')}")
+        # Still return success since ticket was saved
     </a>
   </div>
 
