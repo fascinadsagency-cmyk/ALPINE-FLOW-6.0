@@ -439,12 +439,11 @@ export default function LandingPage() {
           {/* Row 1: Nuevo Alquiler + Steps */}
           <div className="grid lg:grid-cols-2 gap-16 items-center mb-28">
             <AnimatedSection>
-              <div className="animate-float-delayed mockup-shadow">
-                <FloatingMockup 
-                  src="/mockup-alquiler.png" 
-                  alt="SkiFlow Rental - Nuevo Alquiler"
-                />
-              </div>
+              <FloatingMockup 
+                src="/mockup-alquiler.png" 
+                alt="SkiFlow Rental - Nuevo Alquiler"
+                floatClass="animate-float-delayed"
+              />
             </AnimatedSection>
             
             <AnimatedSection delay={200}>
