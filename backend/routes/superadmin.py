@@ -467,9 +467,9 @@ async def get_store(store_id: int, current_user: CurrentUser = Depends(require_s
 async def update_store(store_id: int, updates: StoreUpdate, current_user: CurrentUser = Depends(require_super_admin)):
     """Update store - SUPER_ADMIN only"""
     update_dict = {}
+    unset_dict = {}
     
     # Basic fields
-    unset_dict = {}
     if updates.name is not None:
         update_dict["name"] = updates.name
     if updates.status is not None:
