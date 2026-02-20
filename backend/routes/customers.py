@@ -617,41 +617,75 @@ async def bulk_delete_customers(request: BulkCustomerIdsRequest, current_user: C
 # Import customers endpoint
 @router.post("/customers/import")
 async def import_customers(request: CustomerImportRequest, current_user: CurrentUser = Depends(get_current_user)):
+    store_filter = current_user.get_store_filter()
+
+    # ── Pre-check plan limit BEFORE inserting (account for batch size) ──
+    from helpers import get_plan_limits
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    plan_info = get_plan_limits(store)
+    max_customers = plan_info["max_customers"]
+    plan_type = store.get("plan") or store.get("plan_type", "trial")
+
+    if max_customers < 999999:
+        current_count = await db.customers.count_documents(store_filter)
+        customers_to_import = len(request.customers)
+        if current_count + customers_to_import > max_customers:
+            remaining = max(0, max_customers - current_count)
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "error": "PLAN_LIMIT_EXCEEDED",
+                    "limit_type": "customers",
+                    "current_count": current_count,
+                    "max_allowed": max_customers,
+                    "plan_name": plan_info["name"],
+                    "plan_type": plan_type,
+                    "message": f"No puedes importar {customers_to_import} clientes. Tu plan permite {max_customers} en total, ya tienes {current_count} y solo puedes añadir {remaining} más."
+                }
+            )
+
     imported = 0
     duplicates = 0
     errors = 0
     duplicate_dnis = []
-    
+
+    # Pre-fetch existing DNIs and emails in one query
+    existing_dnis = set()
+    existing_emails = set()
+    async for doc in db.customers.find(store_filter, {"dni": 1, "email": 1, "_id": 0}):
+        if doc.get("dni"):
+            existing_dnis.add(doc["dni"].upper())
+        if doc.get("email"):
+            existing_emails.add(doc["email"].lower())
+
+    docs_to_insert = []
+
     for customer in request.customers:
         try:
             dni_upper = customer.dni.strip().upper()
             if not dni_upper or not customer.name.strip():
                 errors += 1
                 continue
-            
-            # Check for existing customer by DNI
-            existing = await db.customers.find_one({**current_user.get_store_filter(), **{"dni": dni_upper}})
-            if existing:
+
+            if dni_upper in existing_dnis:
                 duplicates += 1
                 duplicate_dnis.append(dni_upper)
                 continue
-            
-            # Check for existing by email if provided
-            if customer.email and customer.email.strip():
-                existing_email = await db.customers.find_one({**current_user.get_store_filter(), **{"email": customer.email.strip().lower()}})
-                if existing_email:
-                    duplicates += 1
-                    duplicate_dnis.append(f"{dni_upper} (email)")
-                    continue
-            
+
+            email = customer.email.strip().lower() if customer.email and customer.email.strip() else ""
+            if email and email in existing_emails:
+                duplicates += 1
+                duplicate_dnis.append(f"{dni_upper} (email)")
+                continue
+
             customer_id = str(uuid.uuid4())
             doc = {
                 "id": customer_id,
-                "store_id": current_user.store_id,  # CRITICAL: Add store_id for multi-tenant isolation
+                "store_id": current_user.store_id,
                 "dni": dni_upper,
                 "name": customer.name.strip(),
                 "phone": customer.phone.strip() if customer.phone else "",
-                "email": customer.email.strip().lower() if customer.email else "",
+                "email": email,
                 "address": customer.address.strip() if customer.address else "",
                 "city": customer.city.strip() if customer.city else "",
                 "source": customer.source.strip() if customer.source else "",
@@ -659,19 +693,25 @@ async def import_customers(request: CustomerImportRequest, current_user: Current
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "total_rentals": 0
             }
-            
-            await db.customers.insert_one(doc)
+
+            docs_to_insert.append(doc)
+            existing_dnis.add(dni_upper)
+            if email:
+                existing_emails.add(email)
             imported += 1
-            
+
         except Exception as e:
             errors += 1
             print(f"Error importing customer {customer.dni}: {str(e)}")
-    
+
+    if docs_to_insert:
+        await db.customers.insert_many(docs_to_insert, ordered=False)
+
     return {
         "imported": imported,
         "duplicates": duplicates,
         "errors": errors,
-        "duplicate_dnis": duplicate_dnis[:50]  # Limit to 50 for response size
+        "duplicate_dnis": duplicate_dnis[:50]
     }
 
 @router.get("/customers/export/all")
