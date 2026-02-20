@@ -236,7 +236,7 @@ class TestSubscriptionCheckout:
         """Test that POST /api/subscription/checkout returns checkout_url for trial user"""
         resp = self.session.post(f"{BASE_URL}/api/subscription/checkout", json={
             "plan_type": "basic",
-            "origin_url": "https://skiflow-chat-perf.preview.emergentagent.com"
+            "origin_url": "https://mockup-showcase-2.preview.emergentagent.com"
         })
         
         # Could be 200 success or 400/500 if Stripe not fully configured
@@ -357,7 +357,7 @@ class TestPlanUpgradeEndpoint:
         """Test that POST /api/plan/upgrade for trial user creates subscription mode checkout"""
         resp = self.session.post(f"{BASE_URL}/api/plan/upgrade", json={
             "new_plan_type": "basic",
-            "origin_url": "https://skiflow-chat-perf.preview.emergentagent.com"
+            "origin_url": "https://mockup-showcase-2.preview.emergentagent.com"
         })
         
         if resp.status_code == 200:

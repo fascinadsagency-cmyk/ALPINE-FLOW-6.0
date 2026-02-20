@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 import uuid
 import time
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://skiflow-chat-perf.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://mockup-showcase-2.preview.emergentagent.com')
 
 # Test credentials
 ADMIN_CREDENTIALS = {"username": "admin@test.com", "password": "admin123"}
