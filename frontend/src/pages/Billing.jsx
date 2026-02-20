@@ -872,7 +872,11 @@ export default function Billing() {
                     fetchData();
                   }
                 } catch (e) {
-                  toast.error(e.response?.data?.detail || "Error al cancelar");
+                  const errDetail = e.response?.data?.detail;
+                  const errMsg = typeof errDetail === "string"
+                    ? errDetail
+                    : "Error al cancelar la suscripción. Por favor contacta con soporte.";
+                  toast.error(errMsg, { duration: 8000 });
                 } finally {
                   setProcessingCancel(false);
                 }
