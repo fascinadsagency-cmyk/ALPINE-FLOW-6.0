@@ -767,10 +767,12 @@ async def upgrade_plan(
         
         update_fields = {
             "plan_type": new_plan_type,
+            "stripe_subscription_id": updated_sub.id,  # Always sync — ID stays same after modify
             "settings.max_items": plan_info["max_items"],
             "settings.max_customers": plan_info["max_customers"],
             "settings.max_users": plan_info["max_users"],
             "status": "active",
+            "subscription_cancel_at_period_end": False,  # Upgrade resets any pending cancellation
         }
         if period_end:
             update_fields["plan_expires_at"] = period_end
