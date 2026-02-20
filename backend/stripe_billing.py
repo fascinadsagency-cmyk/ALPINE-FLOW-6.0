@@ -752,12 +752,14 @@ async def handle_webhook_event(db, payload, sig_header):
                     plan_type = store.get("plan_type", "")
                     plan_info = PLAN_LIMITS.get(plan_type, {})
                     store_id = store["store_id"]
+                    store_name = store.get("name", f"Tienda {store_id}")
                     # Upsert: prevents duplicates on webhook retries
                     await db.payments.update_one(
                         {"store_id": store_id, "stripe_invoice_id": stripe_inv_id},
                         {"$setOnInsert": {
                             "id": str(uuid.uuid4()),
                             "store_id": store_id,
+                            "store_name": store_name,
                             "date": datetime.now(timezone.utc).isoformat(),
                             "plan": plan_type,
                             "plan_name": plan_info.get("name", plan_type),
