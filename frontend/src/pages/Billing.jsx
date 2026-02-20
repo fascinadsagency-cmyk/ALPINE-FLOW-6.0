@@ -290,22 +290,28 @@ export default function Billing() {
             
             {/* Subscription info */}
             {planStatus?.has_subscription && (
-              <div className="mt-4 pt-4 border-t border-white/20 flex items-center justify-between">
-                <div className="text-sm text-white/80">
+              <div className="mt-4 pt-4 border-t border-white/20 flex items-center justify-between gap-4">
+                <div className="text-sm text-white/80 flex items-center gap-2 flex-wrap">
                   <span className="font-medium">Suscripción anual</span>
-                  {planStatus.current_period_end && (
-                    <span className="ml-2 text-white/60">
-                      · Próxima renovación: {new Date(planStatus.current_period_end).toLocaleDateString('es-ES')}
-                    </span>
-                  )}
-                  {planStatus.cancel_at_period_end && (
-                    <Badge className="ml-2 bg-amber-500/20 text-amber-200 border-amber-400/30">Se cancela al renovar</Badge>
+                  {planStatus.cancel_at_period_end ? (
+                    <>
+                      <Badge className="bg-amber-500/20 text-amber-200 border border-amber-400/30">Baja programada</Badge>
+                      {planStatus.current_period_end && (
+                        <span className="text-amber-200 font-semibold">
+                          · Acceso hasta el {new Date(planStatus.current_period_end).toLocaleDateString('es-ES', {day:'2-digit', month:'2-digit', year:'numeric'})}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    planStatus.current_period_end && (
+                      <span className="text-white/60">
+                        · Próxima renovación: <span className="text-white/90 font-medium">{new Date(planStatus.current_period_end).toLocaleDateString('es-ES', {day:'2-digit', month:'2-digit', year:'numeric'})}</span>
+                      </span>
+                    )
                   )}
                 </div>
-                {planStatus.has_subscription && !planStatus.cancel_at_period_end && (
-                  <span className="text-xs text-white/50">
-                    Puedes gestionar la baja de tu suscripcion mas abajo
-                  </span>
+                {!planStatus.cancel_at_period_end && (
+                  <span className="text-xs text-white/50 flex-shrink-0">Puedes gestionar la baja más abajo</span>
                 )}
               </div>
             )}
