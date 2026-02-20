@@ -186,6 +186,10 @@ async def _data_retention_cron():
     while True:
         try:
             logger.info("Running data retention cron...")
+            # 1. Expire manual subscriptions that have passed their end date
+            result0 = await email_service.expire_manual_subscriptions(db)
+            logger.info(f"Manual subscription expiry result: {result0}")
+            # 2. Data retention policy (warnings + deletion for expired stores)
             result = await email_service.run_data_retention_cron(db)
             logger.info(f"Data retention cron result: {result}")
             result2 = await email_service.check_and_send_ending_soon_reminders(db)
