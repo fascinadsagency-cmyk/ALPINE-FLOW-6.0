@@ -1236,13 +1236,47 @@ async def cancel_trial_endpoint(current_user: CurrentUser = Depends(require_admi
 async def cancel_subscription_endpoint(
     current_user: CurrentUser = Depends(require_admin)
 ):
-    """Cancel subscription at end of billing period. Never cuts access immediately."""
+    """Cancel subscription at end of billing period. Handles both Stripe and manual subscriptions."""
+    store = await db.stores.find_one({"store_id": current_user.store_id})
+    if not store:
+        raise HTTPException(status_code=404, detail="Tienda no encontrada")
+
+    origin = store.get("subscription_origin", "stripe")
+
+    # ── Manual subscription: just flag in DB, no Stripe call ──
+    if origin == "manual":
+        ends_at = store.get("subscription_ends_at") or store.get("plan_expires_at", "")
+        await db.stores.update_one(
+            {"store_id": current_user.store_id},
+            {"$set": {"subscription_cancel_at_period_end": True}}
+        )
+        try:
+            friendly_date = datetime.fromisoformat(ends_at.replace("Z", "+00:00")).strftime("%d/%m/%Y") if ends_at else ""
+        except Exception:
+            friendly_date = ends_at
+        try:
+            plan_info = PLAN_LIMITS.get(store.get("plan_type", ""), {})
+            await email_service.send_email(db, "subscription_cancelled", current_user.username, {
+                "shop_name": store.get("name", ""),
+                "plan_name": plan_info.get("name", store.get("plan_type", "").capitalize()),
+                "access_end_date": friendly_date,
+            })
+        except Exception as email_err:
+            logger.warning(f"Cancel email failed (manual): {email_err}")
+        return {
+            "success": True,
+            "cancel_at_period_end": True,
+            "current_period_end": ends_at,
+            "subscription_ends_at": ends_at,
+            "message": f"Baja programada para el {friendly_date}. Seguirás con acceso completo hasta esa fecha." if friendly_date else "Baja programada. Seguirás con acceso completo hasta el fin del periodo.",
+        }
+
+    # ── Stripe subscription ──
     try:
         result = await stripe_billing.cancel_subscription(db, current_user.store_id)
         period_end_str = result.get("current_period_end", "")
         try:
-            from datetime import datetime as dt
-            friendly_date = dt.fromisoformat(period_end_str).strftime("%d/%m/%Y") if period_end_str else ""
+            friendly_date = datetime.fromisoformat(period_end_str).strftime("%d/%m/%Y") if period_end_str else ""
         except Exception:
             friendly_date = period_end_str
         return {
@@ -1251,7 +1285,6 @@ async def cancel_subscription_endpoint(
             **result,
         }
     except ValueError as e:
-        # ValueError contains our descriptive messages — expose them directly
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.error(f"Cancel subscription error: {e}")
