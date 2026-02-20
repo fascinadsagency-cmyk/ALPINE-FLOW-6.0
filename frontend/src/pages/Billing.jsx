@@ -879,11 +879,8 @@ export default function Billing() {
                       window.location.href = "/login";
                     }, 2000);
                   } else {
-                    // Paid plan: cancel via Stripe
-                    const endpoint = planStatus?.has_subscription
-                      ? `${API}/subscription/cancel`
-                      : `${API}/subscription/downgrade-to-trial`;
-                    const res = await axios.post(endpoint, {}, {
+                    // Paid plan: always use /subscription/cancel (handles both Stripe and manual)
+                    const res = await axios.post(`${API}/subscription/cancel`, {}, {
                       headers: { Authorization: `Bearer ${token}` }
                     });
                     const friendlyMsg = res.data?.message || "Suscripción cancelada. Activa hasta fin del periodo.";
