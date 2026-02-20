@@ -156,7 +156,7 @@ export default function Support() {
                   data-testid="open-ai-chat-btn"
                   onClick={handleOpenChat}
                 >
-                  <MessageSquare className="h-5 w-5 mr-2" />
+                  <MessageCircle className="h-5 w-5 mr-2" />
                   Iniciar Chat
                 </Button>
               </div>
