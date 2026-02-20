@@ -620,6 +620,42 @@ STORE_COLLECTIONS_CASCADE = [
     "counters", "inventory",
 ]
 
+async def expire_manual_subscriptions(db) -> dict:
+    """
+    Daily cron helper: find manual subscriptions where subscription_ends_at has passed
+    and mark them as 'expired' so the data-retention cron picks them up.
+    """
+    now = datetime.now(timezone.utc)
+    expired_count = 0
+
+    async for store in db.stores.find(
+        {"subscription_origin": "manual", "status": "active"},
+        {"_id": 0}
+    ):
+        ends_str = store.get("subscription_ends_at") or store.get("plan_expires_at")
+        if not ends_str:
+            continue
+        try:
+            ends_dt = datetime.fromisoformat(ends_str.replace("Z", "+00:00"))
+            if ends_dt.tzinfo is None:
+                ends_dt = ends_dt.replace(tzinfo=timezone.utc)
+        except Exception:
+            continue
+
+        if ends_dt <= now:
+            await db.stores.update_one(
+                {"store_id": store["store_id"]},
+                {"$set": {
+                    "status": "expired",
+                    "expired_at": now.isoformat(),
+                }}
+            )
+            logger.info(f"Manual subscription expired for store {store['store_id']} ({store.get('name','')})")
+            expired_count += 1
+
+    return {"expired": expired_count}
+
+
 async def run_data_retention_cron(db) -> dict:
     """
     Daily cron: enforce data-retention policy for expired stores.
