@@ -13,7 +13,7 @@ import sys
 import uuid
 
 # Configuration
-BACKEND_URL = "https://billing-status-api.preview.emergentagent.com/api"
+BACKEND_URL = "https://skiflow-chat-perf.preview.emergentagent.com/api"
 TEST_USER = "testcaja"
 TEST_PASSWORD = "test1234"
 

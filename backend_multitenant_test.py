@@ -14,7 +14,7 @@ from datetime import datetime
 import sys
 
 # Configuration
-BACKEND_URL = "https://billing-status-api.preview.emergentagent.com/api"
+BACKEND_URL = "https://skiflow-chat-perf.preview.emergentagent.com/api"
 
 class MultiTenantTester:
     def __init__(self):

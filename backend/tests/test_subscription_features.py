@@ -10,7 +10,7 @@ import os
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 if not BASE_URL:
-    BASE_URL = "https://billing-status-api.preview.emergentagent.com"
+    BASE_URL = "https://skiflow-chat-perf.preview.emergentagent.com"
 
 
 class TestSubscriptionDowngradeToTrial:
@@ -140,7 +140,7 @@ class TestSubscriptionCheckoutWithTrialDays:
             headers=headers,
             json={
                 "plan_type": "pro",
-                "origin_url": "https://billing-status-api.preview.emergentagent.com",
+                "origin_url": "https://skiflow-chat-perf.preview.emergentagent.com",
                 "trial_days": 14
             }
         )
@@ -181,7 +181,7 @@ class TestSubscriptionCheckoutWithTrialDays:
             headers=headers,
             json={
                 "plan_type": "invalid_plan",
-                "origin_url": "https://billing-status-api.preview.emergentagent.com",
+                "origin_url": "https://skiflow-chat-perf.preview.emergentagent.com",
                 "trial_days": 14
             }
         )

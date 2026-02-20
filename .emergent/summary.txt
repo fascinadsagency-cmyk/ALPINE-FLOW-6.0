@@ -1,159 +1,161 @@
 <analysis>Here is a detailed handover summary for the next agent.
 
 **original_problem_statement:**
-A lo largo de la sesión, el usuario ha solicitado una serie de mejoras y correcciones críticas en su aplicación de gestión de alquileres SkiFlow. Las principales peticiones incluyen:
+The user requested a series of critical features and bug fixes for their SkiFlow rental management SaaS application. The main goals achieved during the session were: migrating the Stripe integration from a test environment to a live production environment, fixing numerous bugs related to plan management and user interface, and implementing a new in-app support chatbot powered by OpenAI.
 
-1.  **Unificar Flujo de Checkout:** Forzar que el proceso de contratación de un plan desde cualquier parte de la aplicación requiera la introducción de datos fiscales a través de Stripe, eliminando cualquier puerta trasera.
-2.  **Verificación de Fix Anterior:** Validar una corrección pendiente de la sesión anterior sobre el cálculo de precios en la ampliación de alquileres.
-3.  **Mejora de UI en Cambio:** Replicar la lógica de selección de artículos del modal Sustituir en el modal Cambio para mejorar la usabilidad.
-4.  **Eliminación de Elementos de UI:** Quitar un pop-up de intención de salida y el badge Made with Emergent.
-5.  **Corrección de Contenido:** Cambiar todas las menciones de 15 días de prueba a 14 días.
-6.  **Bug de Codificación:** Solucionar un problema de codificación que transformaba la letra ñ y otros caracteres especiales en sus equivalentes ASCII.
-7.  **Migración de Base de Datos:** Migrar la base de datos de una instancia local de MongoDB a un clúster de MongoDB Atlas proporcionado por el usuario.
-8.  **Lógica de Cancelación (Trial):** Implementar un flujo de cancelación específico para usuarios en el período de prueba, que desactive la cuenta inmediatamente.
-9.  **Bug de Emails (Postmark):** Arreglar el reenvío de emails, que fallaba por un token de API inválido.
-10. **Refactor de Cancelación (Suscripción):** Asegurar que la cancelación de una suscripción de pago se programe en Stripe () en lugar de ser inmediata, y que la UI refleje correctamente la fecha de fin del servicio.
-11. **Política de Retención de Datos:** Crear un cron job diario para gestionar la retención de datos de cuentas expiradas, enviando emails de aviso y eliminando los datos después de 60 días.
-12. **Bug de UI en Fecha de Cancelación:** Corregir un bug visual donde la fecha de fin de una suscripción programada para cancelar no se mostraba correctamente, apareciendo como un -.
+Key requests included:
+1.  **Stripe Live Migration:** Transition the entire payment system (keys, products, webhooks) to Stripe's live mode.
+2.  **Plan Logic Bugs:**
+    *   Fix a visual bug where the trial banner would persist even after a super admin manually upgraded a user to a paid plan.
+    *   Ensure plan limits (articles, customers, users) are correctly enforced during bulk import operations, preventing users from exceeding their plan's capacity.
+    *   Implement a proper annual billing cycle for manually activated plans, ensuring they behave like Stripe subscriptions regarding cancellation (i.e., service continues until the end of the paid period).
+3.  **Email & Admin Bugs:**
+    *   Send a plan purchased welcome email when a super admin manually activates a plan.
+    *   Update and fix the Postmark API token.
+    *   Change the super admin's login credentials and the default email sender address.
+4.  **Payment History Bug:** Fix an issue where the store name appeared as Desconocida (Unknown) in the super admin's payment history panel.
+5.  **New Feature: Support Chatbot:**
+    *   Build a full-stack support chatbot integrated into the Support tab of the application.
+    *   The chatbot should use OpenAI, maintain conversation history per store in MongoDB, and be context-aware (know the user's store name and plan).
+    *   Restrict the chatbot's creativity () and ground it with a detailed system prompt to prevent it from hallucinating or providing incorrect information about the SkiFlow application.
 
 **User's preferred language**: Spanish
 
 **what currently exists?**
-La aplicación es un SaaS de gestión de alquileres (SkiFlow) con un backend en FastAPI y un frontend en React. Durante esta sesión, se han realizado avances significativos: se unificó el flujo de pago, se migraron los datos a MongoDB Atlas, se implementó una política de retención de datos con tareas programadas (cron) y se refactorizó en profundidad la lógica de cancelación de suscripciones y pruebas. El sistema ahora se conecta a un clúster de MongoDB Atlas externo para su persistencia de datos. El agente estaba a punto de solucionar un bug visual persistente en la página de facturación.
+The application is a full-stack rental management SaaS (SkiFlow) with a FastAPI backend, a React frontend, and a MongoDB Atlas database. The payment system is now fully operational in Stripe's LIVE mode. The application correctly enforces plan limits for both individual additions and bulk imports. Manually activated subscriptions now have a proper annual lifecycle, mirroring Stripe subscriptions. An in-app support chatbot has been implemented in the Support tab, using OpenAI to answer user queries based on a predefined knowledge base.
 
 **Last working item**:
--   **Last item agent was working:** Corregir el bug que muestra un guion (-) en lugar de la fecha de fin de la suscripción en el banner de Baja programada en la página de facturación.
+-   **Last item agent was working:** The agent was fixing a critical issue with the support chatbot where sending the entire conversation history on every request was exceeding the budget and was inefficient. The agent started refactoring the logic to use a persistent conversation session per store and limit the context to the last 6 messages to manage costs and stay within token limits.
 -   **Status:** IN PROGRESS
 -   **Agent Testing Done:** N
--   **Which testing method agent to use?** Frontend testing agent. Es crucial para validar el flujo completo: cancelar una suscripción, navegar a la página de facturación y verificar que la fecha correcta (ej. 19/02/2027) se muestra en el banner y en la sección de estado, en lugar de -.
+-   **Which testing method agent to use?** Backend testing. Use  to test the  endpoint. Send a series of more than 6 messages to verify that the conversation remains coherent while only passing the last 6 messages as context to the OpenAI API, thus fixing the budget issue.
 -   **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   **Issue 1: El banner de Baja programada muestra - en lugar de la fecha de fin de suscripción (P0)**
-    -   **Attempted fixes:**
-        1.  El agente primero diagnosticó que el endpoint  no devolvía los datos necesarios. Se modificó el backend, pero el problema persistió.
-        2.  Luego se encontró un bug en el frontend () donde el estado se fusionaba incorrectamente, sobrescribiendo la fecha correcta con un valor vacío. Se corrigió el merge, pero el problema persistió.
-        3.  El diagnóstico final y correcto fue que el código estaba intentando leer el campo  del objeto de suscripción de Stripe, pero en la versión de la API de Stripe utilizada, para una cancelación programada, la fecha de fin está en el campo .
+-   **Issue 1: Chatbot is inefficient and exceeds budget with long conversations (P0)**
+    -   **Attempted fixes:** The agent identified that the initial implementation, which sent the full chat history with every request, was not scalable. The agent began refactoring to use a persistent session object and limit the number of messages sent as context.
     -   **Next debug checklist:**
-        1.  Finalizar la modificación en  (en la función  y el endpoint ) para que, cuando una suscripción de Stripe tenga , se lea la fecha del campo  (es un timestamp Unix, necesita conversión a ISO 8601) y se devuelva en la respuesta de la API (por ejemplo, en el campo ).
-        2.  Revisar  para asegurar que todas las interacciones con Stripe que manejan fechas de fin de ciclo usen  cuando sea apropiado.
-        3.  Verificar que el frontend () esté consumiendo el campo correcto devuelto por la API y lo formatee correctamente para su visualización.
-    -   **Why fix this issue and what will be achieved with the fix?** Es un bug visual crítico que genera confusión y desconfianza en el usuario, haciéndole creer que su cancelación no se ha procesado o que la fecha es desconocida.
+        1.  Finalize the refactoring in . The logic should correctly instantiate or retrieve a persistent conversation object for the .
+        2.  Before calling the OpenAI API, ensure the conversation history is correctly pruned to include the system prompt and only the last 6 user/assistant messages.
+        3.  Test the endpoint with a long conversation history to confirm that the API calls are successful and that the chatbot's responses remain contextually relevant.
+    -   **Why fix this issue and what will be achieved with the fix?** This fix is critical to make the chatbot feature viable and cost-effective. Without it, the feature is unusable for any conversation longer than a few exchanges.
     -   **Status:** IN PROGRESS
-    -   **Is recurring issue?** Y
-    -   **Should Test frontend/backend/both after fix?** Both. Se debe validar la respuesta de la API con  y luego verificar el resultado visual en la UI con el .
-    -   **Blocked on other issue:** No.
+    -   **Is recurring issue?** N
+    -   **Should Test frontend/backend/both after fix?** Backend
+    -   **Blocked on other issue:** None.
 
 **In progress Task List**:
 None.
 
 **Upcoming and Future Tasks**
 -   **Future Tasks:**
-    -   **Reimplementar Sidebar Colapsable (P1):** Tarea de mejora de usabilidad pendiente de una sesión anterior. Consiste en hacer que el menú de navegación lateral sea colapsable.
+    -   **Reimplement Collapsible Sidebar (P1):** A usability improvement task noted in a previous session to make the main navigation sidebar collapsible.
 
 **Completed work in this session**
--   **Migración a MongoDB Atlas:** Se migraron con éxito las 28 colecciones de la base de datos local al clúster de MongoDB Atlas del usuario y se actualizó la aplicación para apuntar al nuevo entorno.
--   **Política de Retención de Datos:** Se implementó un cron job diario que envía emails de aviso (a los 30 y 53 días) y elimina los datos de cuentas expiradas a los 60 días.
--   **Notificación de Fin de Suscripción:** Se añadió una notificación por email que se envía 7 días antes de que finalice un plan que ha sido cancelado.
--   **Refactorización de Cancelaciones:** Se corrigió la lógica de cancelación de suscripciones para que use  de Stripe, evitando cancelaciones inmediatas y guardando la fecha de fin en la base de datos.
--   **Corrección de Bug de Email (Postmark):** Se solucionó un error 520 que impedía reenviar emails actualizando un token de API de Postmark inválido en el .
--   **Lógica de Cancelación de Trial:** Se implementó un flujo para que los usuarios en período de prueba puedan cancelar, lo que desactiva su cuenta de forma inmediata.
--   **Unificación del Flujo de Checkout:** Se modificó el frontend y backend para asegurar que la recolección de datos fiscales de Stripe sea obligatoria en todos los flujos de contratación.
--   **Corrección de Codificación (UTF-8):** Se eliminaron funciones de normalización de texto que eliminaban la ñ y otros caracteres, solucionando un bug de codificación en toda la aplicación.
--   **Actualización de Textos (14 días):** Se reemplazaron todas las instancias de 15 días de trial por 14 días en toda la base de código.
--   **Verificación de Fix de Precios:** Se confirmó mediante tests E2E que el fix para el cálculo de precios en ampliaciones (realizado en una sesión anterior) funciona correctamente.
--   **Eliminación de Elementos de UI:** Se eliminó un popup de intención de salida y el badge Made with Emergent.
+-   **Stripe Live Migration:** Successfully migrated all Stripe components (API keys, webhook secrets, products, prices) to the live environment.
+-   **Plan Limit Enforcement:** Fixed bugs in the bulk import process for items and customers, ensuring plan limits are validated *before* insertion, preventing data overages and server timeouts.
+-   **Manual Subscription Logic:** Reworked the manual plan activation flow. It now creates a one-year subscription cycle, allows for cancellation at the end of the period (instead of immediate downgrade), and is handled by the daily cron job upon expiration.
+-   **Chatbot Implementation:**
+    -   Built a full-stack support chatbot feature within the Support tab, including UI, backend endpoint, and MongoDB history storage.
+    -   Grounded the chatbot with a strict system prompt and low temperature to prevent hallucinations and ensure accurate responses.
+-   **Bug Fixes:**
+    -   Fixed the Unknown store name in the payment history by embedding the  directly into the payment document.
+    -   Resolved a bug that prevented super admins from changing user plans manually.
+    -   Fixed the trial banner, ensuring it disappears when a user is moved to a paid plan.
+    -   Corrected the Postmark token and sender email configuration.
+-   **Data Cleanup:** Cleared all test payment transactions from the database to provide a clean slate for live operations.
 
 **Earlier issues found/mentioned but not fixed**
-None in this session.
+-   **Reimplement Collapsible Sidebar:** This UI/UX improvement task has been carried over and not yet addressed.
 
 **Known issue recurrence from previous fork**
-- La complejidad en componentes grandes de React como  sigue siendo una fuente de bugs. El problema actual con la visualización de la fecha es un ejemplo directo de esto, donde el estado complejo derivado de múltiples llamadas a la API y la lógica condicional dificulta el debugging.
+-   The initial chatbot implementation was naive and led to the current budget/efficiency issue. This highlights the need to consider scalability when implementing features that rely on external metered APIs.
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Database Migration:** Se utilizó  y  para migrar la base de datos de una instancia local a un clúster de MongoDB Atlas.
--   **Scheduled Tasks (Cron Job):** Se implementó  dentro de FastAPI () para ejecutar tareas diarias de mantenimiento y notificación (revisión de retención de datos).
--   **Stripe API ():** Se identificó y se está corrigiendo el uso del campo  (en lugar de ) para obtener la fecha de finalización de una suscripción con cancelación programada en versiones recientes de la API de Stripe.
--   **State Management in React:** El bug actual resalta la importancia de una gestión de estado robusta y predecible en el frontend, especialmente al combinar datos de múltiples fuentes asíncronas.
+-   **Stripe Live Migration:** Managing the switch from test to live keys, webhooks, and product/price IDs.
+-   **OpenAI API Integration:** Using  to connect to the OpenAI API for a chat feature.
+-   **Prompt Engineering:** Crafting a detailed system prompt to constrain an LLM's behavior and ground it in a specific knowledge base.
+-   **Chat History Management:** Storing and retrieving conversation history from MongoDB to provide conversational memory.
+-   **Bulk Operation Optimization:** Refactoring database operations from many individual inserts () to a single bulk insert () to improve performance and avoid timeouts.
+-   **Stateful System Design:** Differentiating between subscription origins ( vs. ) to apply the correct business logic for cancellation and lifecycle management.
 
 **key DB schema**
 -   **stores:**
-    -   
-    -   
-    -   
-    -   
-    -   
-    -   
-    -   
+    -    (of message objects: )
+    -    ('stripe' or 'manual')
+    -    (used for both Stripe and manual subscriptions)
+-   **payments:**
+    -    (embedded at time of payment creation)
 
 **changes in tech stack**
--   **Base de Datos:** Se migró de una instancia local de MongoDB a **MongoDB Atlas** (base de datos en la nube).
+-   **OpenAI:** Integrated for the support chatbot feature.
 
 **All files of reference**
--   **Para el problema actual (Verificación):**
+-   **For the current issue (Chatbot):**
+    -   
+    -   
+-   **Other key files from this session:**
     -   
     -   
     -   
--   **Otros archivos importantes modificados en esta sesión:**
     -   
-    -   
-    -    (actualizado con  de Atlas y )
+    -    (updated with LIVE Stripe keys and OpenAI key)
 
 **Areas that need refactoring**:
--   **:** Este componente ha aumentado su complejidad. Gestiona el estado de trial, suscripción activa, suscripción cancelada, renovación, y ahora también la lógica de visualización de fechas. Refactorizarlo en componentes más pequeños o usar custom hooks para la lógica de datos mejoraría mantenibilidad.
+-   **:** Currently undergoing refactoring to implement efficient, persistent chat sessions and fix the budget/token limit issue.
 
 **key api endpoints**
--   **NUEVOS:**
-    -   
-    -   
--   **MODIFICADOS:**
-    -   : Se está modificando para devolver el estado completo de la suscripción, incluyendo .
-    -   : Se mejoró el manejo del evento .
-    -   : Se aseguró la persistencia del .
+-   : New endpoint for the support chatbot.
+-   : Modified to create a full 1-year manual subscription.
+-   : Modified to handle both Stripe and manual subscriptions correctly.
+-   : Modified to validate plan limits before processing.
+-   : Modified to validate plan limits before processing.
 
 **Critical Info for New Agent**
--   **Prioridad Máxima:** La tarea más urgente es solucionar el bug visual de la fecha de cancelación. La causa raíz está identificada (uso de  en lugar de  de Stripe). Concéntrate en aplicar este cambio en el backend () y asegurar que el frontend () lo consuma correctamente.
--   **La base de datos ahora es MongoDB Atlas.** La cadena de conexión está en . Cualquier operación de base de datos ahora afecta al clúster en la nube del cliente.
--   **Existe un cron job diario.** Se ejecuta a las 03:00 UTC y gestiona la política de retención de datos. La lógica principal está en .
+-   **Top Priority:** Your immediate task is to fix the chatbot's inefficiency in . The goal is to limit the context sent to OpenAI to the last ~6 messages while maintaining a persistent conversation history for the user.
+-   **Stripe is LIVE:** The application is connected to the user's real Stripe account. All payment-related actions are live and will charge real money.
+-   **Two Subscription Types:** Be aware that subscriptions can now have an  of  or . The cancellation and expiration logic differs between them, though it has been unified under the same endpoints.
+-   **OpenAI Key:** The app uses an  from the  file.
 
 **documents and test reports created in this job**
--    fue actualizado para las pruebas de los flujos de Cambio y checkout.
+-    was updated.
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User:** Reporta que la fecha de fin sigue saliendo como -. (PENDIENTE)
-2.  **Agent:** Confirma que el fix en el frontend funciona y el problema está en los datos que vienen de la API. (Resuelto, pero llevó a otro diagnóstico)
-3.  **User:** Pregunta por qué sigue saliendo el -. (PENDIENTE)
-4.  **Agent:** Diagnostica que el problema está en un merge incorrecto de datos en el frontend. (Diagnóstico parcial)
-5.  **User:** Pide arreglar la fecha que no se renderiza. (PENDIENTE)
-6.  **User:** Pide añadir un aviso de renovación para los que no cancelan. (Resuelto, implementado en )
-7.  **User:** Pide implementar un email para los que se han dado de baja y les falta una semana. (Resuelto)
-8.  **Agent:** Confirma que el cron de retención funciona. (Contexto)
-9.  **User:** Pide implementar la política de retención de datos. (Resuelto)
-10. **Agent:** Confirma que el fix del error de cancelación está listo. (Contexto)
+1.  **User:** Reports the chatbot is hallucinating and making things up. (PENDING)
+2.  **Agent:** Proposes a fix by lowering the temperature and implementing a strict system prompt. (IN PROGRESS)
+3.  **User:** Asks if the import limit validation also applies to the PRO plan. (RESOLVED)
+4.  **Agent:** Confirms the logic is generic for all plans. (RESOLVED)
+5.  **User:** Reports a critical bug with bulk importing items on the Basic plan. (RESOLVED)
+6.  **Agent:** Identifies two bugs (no pre-validation and a server timeout) and implements a fix. (RESOLVED)
+7.  **User:** Asks how the system would behave if a trial user with 3000 articles tries to subscribe to the Basic plan (1000 limit). (RESOLVED)
+8.  **Agent:** Confirms the system correctly blocks the user from selecting a plan that doesn't fit their data. (RESOLVED)
+9.  **User:** Asks for confirmation that plan limits are working correctly. (RESOLVED)
+10. **Agent:** Confirms all plan limits and modals are correctly implemented. (RESOLVED)
 
 **Project Health Check:**
--   **Broken:** La visualización de la fecha de fin de suscripción en  está rota.
+-   **Broken:** The support chatbot feature is currently not scalable due to an inefficient implementation that exceeds API budget limits with long conversations.
 -   **Mocked:** N/A.
--   **Technical Debt:** **Alta.** La complejidad de los componentes  y  sigue siendo el principal riesgo técnico.
+-   **Technical Debt:** The initial naive implementation of the chatbot is being addressed now.
 
 **3rd Party Integrations**
--   Stripe (Billing, Subscriptions, Invoices)
--   Postmark (Transactional Emails)
--   Google Analytics
--   Meta (Facebook Pixel)
+-   **Stripe (Payments):** Fully integrated in LIVE mode. Requires User API Key.
+-   **Postmark (Transactional Emails):** Integrated. Requires User API Key.
+-   **OpenAI (Support Chatbot):** Integrated. Requires User API Key ().
+-   **Google Analytics:** Present.
+-   **Meta (Facebook Pixel):** Present.
 
 **Testing status**
--   **Testing agent used after significant changes:** YES. Se usó para validar el flujo de checkout y las mejoras en la UI.
+-   **Testing agent used after significant changes:** NO (for the recent chatbot changes).
 -   **Troubleshoot agent used after agent stuck in loop:** NO.
 -   **Test files created:** No.
--   **Known regressions:** Ninguna, pero el bug de la fecha de cancelación es persistente.
+-   **Known regressions:** None.
 
 **Credentials to test flow:**
 -   **Super Admin:**  (password: )
 -   **Regular Admin:**  (password: )
 
 **What agent forgot to execute**
--   La tarea Reimplementar Sidebar Colapsable que fue mencionada en el handover inicial no fue abordada en esta sesión.</analysis>
+-   The task to implement a Reimplementar Sidebar Colapsable (collapsible sidebar) from a previous session remains unaddressed.</analysis>
