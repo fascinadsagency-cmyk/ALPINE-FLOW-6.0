@@ -707,18 +707,20 @@ export default function Customers() {
       }
     } catch (error) {
       console.error("Import error:", error);
-      // Extract error message properly
+      const detail = error.response?.data?.detail;
+      if (error.response?.status === 403 && typeof detail === 'object' && detail?.error === 'PLAN_LIMIT_EXCEEDED') {
+        setPlanLimitModal({
+          open: true,
+          limitType: detail.limit_type,
+          currentCount: detail.current_count,
+          maxCount: detail.max_allowed,
+          planType: detail.plan_type
+        });
+        return;
+      }
       let errorMessage = "Error al importar clientes";
-      if (error.response?.data) {
-        if (typeof error.response.data === 'string') {
-          errorMessage = error.response.data;
-        } else if (error.response.data.detail) {
-          errorMessage = typeof error.response.data.detail === 'string' 
-            ? error.response.data.detail 
-            : JSON.stringify(error.response.data.detail);
-        } else if (error.response.data.message) {
-          errorMessage = error.response.data.message;
-        }
+      if (detail) {
+        errorMessage = typeof detail === 'string' ? detail : (detail.message || JSON.stringify(detail));
       } else if (error.message) {
         errorMessage = error.message;
       }
