@@ -32,6 +32,7 @@ app.include_router(settings.router)
 app.include_router(billing.router)
 app.include_router(superadmin.router)
 app.include_router(support_chat.router)
+app.include_router(support_tickets.router)
 
 app.add_middleware(
     CORSMiddleware,
