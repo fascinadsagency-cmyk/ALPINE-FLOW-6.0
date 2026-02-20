@@ -27,7 +27,7 @@ const PLAN_NAMES = {
 };
 
 const PLAN_LIMITS = {
-  basic: { items: 2000, customers: 10000, users: 5 },
+  basic: { items: 1000, customers: 5000, users: 5 },
   pro: { items: 6000, customers: 40000, users: 10 },
   enterprise: { items: 999999, customers: 999999, users: 15 }
 };
