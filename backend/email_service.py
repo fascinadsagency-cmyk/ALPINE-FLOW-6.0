@@ -465,7 +465,7 @@ async def check_and_send_trial_reminders(db, reminder_days=3):
         # Check if reminder was already sent for this store
         already_sent = await db.email_logs.find_one({
             "template_alias": "trial_ending_reminder",
-            "recipient": {"$regex": f".*"},  # any recipient
+            "recipient": {"$exists": True},  # any recipient
             "status": "sent",
             "sent_at": {"$gte": (now - timedelta(days=reminder_days + 1)).isoformat()},
         })
