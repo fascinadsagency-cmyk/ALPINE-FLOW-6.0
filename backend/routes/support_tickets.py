@@ -106,7 +106,7 @@ async def create_support_ticket(
     user_email = (user.get("email") if user else None) or (user.get("username") if user else None) or "No disponible"
     user_role = (user.get("role") if user else None) or "employee"
     role_display = "Administrador" if user_role == "admin" else "Empleado"
-    user_name = user.get("name", user_email)
+    user_name = (user.get("name") if user else None) or user_email
     
     # Generate ticket ID
     ticket_id = f"TKT-{uuid4().hex[:8].upper()}"
