@@ -107,6 +107,37 @@ async def get_plan_status(current_user: CurrentUser = Depends(get_current_user))
     current_customers = await db.customers.count_documents(store_filter)
     current_users = await db.users.count_documents(store_filter)
     
+    # ── Subscription status (Stripe or DB fallback) ──────────────────────
+    has_subscription = False
+    cancel_at_period_end = False
+    current_period_end = ""
+    subscription_ends_at = ""
+
+    if not is_trial:
+        sub_id = store.get("stripe_subscription_id")
+        if sub_id and init_stripe():
+            try:
+                import stripe as _stripe
+                sub = _stripe.Subscription.retrieve(sub_id)
+                has_subscription = True
+                cancel_at_period_end = bool(getattr(sub, "cancel_at_period_end", False))
+                period_end_ts = getattr(sub, "current_period_end", None)
+                if period_end_ts:
+                    current_period_end = datetime.fromtimestamp(period_end_ts, tz=timezone.utc).isoformat()
+                    subscription_ends_at = current_period_end
+            except Exception:
+                # Fallback to DB values
+                has_subscription = bool(sub_id)
+                cancel_at_period_end = store.get("subscription_cancel_at_period_end", False)
+                current_period_end = store.get("subscription_ends_at") or store.get("plan_expires_at", "")
+                subscription_ends_at = current_period_end
+        else:
+            # No Stripe — use saved DB values
+            has_subscription = bool(sub_id)
+            cancel_at_period_end = store.get("subscription_cancel_at_period_end", False)
+            current_period_end = store.get("subscription_ends_at") or store.get("plan_expires_at", "")
+            subscription_ends_at = current_period_end
+
     return PlanStatusResponse(
         plan_type=plan_type,
         plan_name=plan_info["name"],
@@ -121,7 +152,11 @@ async def get_plan_status(current_user: CurrentUser = Depends(get_current_user))
         max_items=plan_info["max_items"],
         max_customers=plan_info["max_customers"],
         max_users=plan_info["max_users"],
-        price=plan_info.get("price", 0)
+        price=plan_info.get("price", 0),
+        has_subscription=has_subscription,
+        cancel_at_period_end=cancel_at_period_end,
+        current_period_end=current_period_end,
+        subscription_ends_at=subscription_ends_at,
     )
 
 @router.get("/plan/available")
