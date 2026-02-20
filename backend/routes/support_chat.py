@@ -1,0 +1,149 @@
+from fastapi import APIRouter, HTTPException, Depends
+from pydantic import BaseModel
+from typing import List
+from datetime import datetime, timezone
+import os
+import logging
+from dotenv import load_dotenv
+
+load_dotenv()
+
+from database import db
+from auth_middleware import get_current_user, CurrentUser
+from helpers import PLAN_LIMITS
+
+router = APIRouter()
+logger = logging.getLogger(__name__)
+
+SYSTEM_PROMPT_TEMPLATE = """Eres el asistente de soporte técnico experto de SkiFlow Rental, un software TPV y de gestión para tiendas de alquiler de esquí y material de montaña.
+
+Información de la tienda actual:
+- Nombre de la tienda: {store_name}
+- Plan activo: {plan_name}
+
+Tu función es ayudar a los usuarios de esta tienda con:
+- Dudas sobre el uso del software (alquileres, inventario, clientes, facturación)
+- Resolución de problemas técnicos
+- Orientación sobre funcionalidades disponibles en su plan
+- Consultas sobre facturación y planes
+
+Normas importantes:
+- Responde siempre en español, de forma clara, amigable y concisa
+- Si no sabes la respuesta con certeza, indica que el equipo humano puede ayudar a través de WhatsApp o email a soporte@skiflowrental.com
+- No inventes funcionalidades que no existan en un software de alquiler
+- Si la pregunta es sobre una función no disponible en su plan, indícalo amablemente y menciona que puede consultar los planes superiores
+- Mantén un tono profesional pero cercano
+"""
+
+class ChatMessage(BaseModel):
+    role: str  # "user" or "assistant"
+    content: str
+    timestamp: str = ""
+
+class SendMessageRequest(BaseModel):
+    message: str
+
+class ChatResponse(BaseModel):
+    reply: str
+    history: List[ChatMessage]
+
+
+@router.post("/support-chat")
+async def send_support_message(
+    request: SendMessageRequest,
+    current_user: CurrentUser = Depends(get_current_user)
+):
+    """Send a message to the AI support assistant and get a reply."""
+    if not request.message.strip():
+        raise HTTPException(status_code=400, detail="El mensaje no puede estar vacío")
+
+    store = await db.stores.find_one({"store_id": current_user.store_id}, {"_id": 0, "name": 1, "plan_type": 1, "plan": 1})
+    store_name = store.get("name", f"Tienda {current_user.store_id}") if store else f"Tienda {current_user.store_id}"
+    plan_key = (store.get("plan_type") or store.get("plan") or "trial") if store else "trial"
+    plan_info = PLAN_LIMITS.get(plan_key, {})
+    plan_name = plan_info.get("name", plan_key.capitalize())
+
+    # Load existing conversation from DB
+    chat_doc = await db.support_chats.find_one(
+        {"store_id": current_user.store_id},
+        {"_id": 0, "messages": 1}
+    )
+    db_messages = chat_doc.get("messages", []) if chat_doc else []
+
+    # Build message list for LLM (last 20 messages to avoid token limits)
+    history_for_llm = db_messages[-20:]
+
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+
+        api_key = os.environ.get("EMERGENT_LLM_KEY")
+        if not api_key:
+            raise HTTPException(status_code=500, detail="Clave de API no configurada")
+
+        system_prompt = SYSTEM_PROMPT_TEMPLATE.format(
+            store_name=store_name,
+            plan_name=plan_name,
+        )
+
+        session_id = f"support_store_{current_user.store_id}"
+        chat = LlmChat(
+            api_key=api_key,
+            session_id=session_id,
+            system_message=system_prompt,
+        ).with_model("openai", "gpt-4o-mini")
+
+        # Re-inject previous messages so the LLM has context
+        for msg in history_for_llm:
+            if msg["role"] == "user":
+                await chat.send_message(UserMessage(text=msg["content"]))
+
+        # Send current user message
+        user_msg = UserMessage(text=request.message.strip())
+        reply = await chat.send_message(user_msg)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Support chat LLM error: {e}")
+        raise HTTPException(status_code=500, detail="Error al conectar con el asistente. Inténtalo de nuevo.")
+
+    now = datetime.now(timezone.utc).isoformat()
+
+    new_user_msg = {"role": "user", "content": request.message.strip(), "timestamp": now}
+    new_ai_msg = {"role": "assistant", "content": reply, "timestamp": now}
+
+    # Persist to DB
+    await db.support_chats.update_one(
+        {"store_id": current_user.store_id},
+        {
+            "$push": {"messages": {"$each": [new_user_msg, new_ai_msg]}},
+            "$set": {"updated_at": now, "store_id": current_user.store_id}
+        },
+        upsert=True
+    )
+
+    updated_doc = await db.support_chats.find_one(
+        {"store_id": current_user.store_id},
+        {"_id": 0, "messages": 1}
+    )
+    all_messages = updated_doc.get("messages", []) if updated_doc else [new_user_msg, new_ai_msg]
+
+    return {"reply": reply, "history": all_messages}
+
+
+@router.get("/support-chat/history")
+async def get_chat_history(current_user: CurrentUser = Depends(get_current_user)):
+    """Load existing conversation history for the current store."""
+    chat_doc = await db.support_chats.find_one(
+        {"store_id": current_user.store_id},
+        {"_id": 0, "messages": 1}
+    )
+    messages = chat_doc.get("messages", []) if chat_doc else []
+    return {"history": messages}
+
+
+@router.delete("/support-chat/history")
+async def clear_chat_history(current_user: CurrentUser = Depends(get_current_user)):
+    """Clear conversation history for the current store."""
+    await db.support_chats.delete_one({"store_id": current_user.store_id})
+    return {"success": True, "message": "Conversación borrada"}
