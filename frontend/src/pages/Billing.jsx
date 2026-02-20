@@ -118,7 +118,21 @@ export default function Billing() {
       setBillingLocked(billingRes.data.billing_locked || false);
       setPayments(paymentsRes.data?.payments || paymentsRes.data || []);
       // Merge: subscription data first, then plan status overrides (plan_type from DB is authoritative)
-      setPlanStatus({ ...subRes.data, ...planRes.data });
+      setPlanStatus(prev => {
+        // Smart merge: subscription/status (subRes) has live Stripe data (dates, cancel flags)
+        // plan/status (planRes) has plan limits, trial info — authoritative for plan_type/limits
+        // Rule: never overwrite a non-empty value with an empty string
+        const merged = { ...subRes.data, ...planRes.data };
+        const subData = subRes.data || {};
+        // Preserve Stripe live fields if planRes returned empty strings
+        if (!merged.current_period_end && subData.current_period_end)
+          merged.current_period_end = subData.current_period_end;
+        if (!merged.cancel_at_period_end && subData.cancel_at_period_end)
+          merged.cancel_at_period_end = subData.cancel_at_period_end;
+        if (!merged.has_subscription && subData.has_subscription)
+          merged.has_subscription = subData.has_subscription;
+        return merged;
+      });
       setAvailablePlans(plansRes.data.plans || []);
     } catch (error) {
       console.error("Error fetching billing data:", error);
