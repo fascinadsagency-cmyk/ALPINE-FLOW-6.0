@@ -514,17 +514,12 @@ async def update_store(store_id: int, updates: StoreUpdate, current_user: Curren
     
     # Settings/limits
     if any([updates.max_users is not None, updates.max_items is not None, updates.max_customers is not None]):
-        store = await db.stores.find_one({"store_id": store_id})
-        settings = store.get("settings", {})
-        
         if updates.max_users is not None:
-            settings["max_users"] = updates.max_users
+            update_dict["settings.max_users"] = updates.max_users
         if updates.max_items is not None:
-            settings["max_items"] = updates.max_items
+            update_dict["settings.max_items"] = updates.max_items
         if updates.max_customers is not None:
-            settings["max_customers"] = updates.max_customers
-        
-        update_dict["settings"] = settings
+            update_dict["settings.max_customers"] = updates.max_customers
     
     if update_dict or unset_dict:
         mongo_op = {}
