@@ -490,3 +490,152 @@ async def check_and_send_trial_reminders(db, reminder_days=3):
 
     logger.info(f"Trial reminder check complete: {sent_count} emails sent, {len(trial_stores)} stores approaching trial end")
     return {"sent": sent_count, "stores_checked": len(trial_stores)}
+
+
+# ======================== DATA RETENTION POLICY ========================
+# Policy: expired stores kept in read-only mode for 60 days, then hard-deleted.
+# Warnings sent at day 30 (30 days left) and day 53 (7 days left).
+
+RETENTION_DAYS_TOTAL = 60
+RETENTION_WARNING_DAYS = [30, 53]   # days elapsed at which warning emails are sent
+RETENTION_DELETE_DAY   = 60         # day at which cascade deletion runs
+
+# Collections that store per-store data (cascade delete targets)
+STORE_COLLECTIONS_CASCADE = [
+    "items", "item_types", "customers", "rentals", "rental_audit_log",
+    "packs", "tariffs", "cash_sessions", "cash_closings", "cash_closures",
+    "cash_movements", "settings", "users", "products", "sources",
+    "integrations", "external_repairs", "maintenance", "payment_transactions",
+    "counters", "inventory",
+]
+
+async def run_data_retention_cron(db) -> dict:
+    """
+    Daily cron: enforce data-retention policy for expired stores.
+
+    For each store with status == 'expired':
+      - Day 30: send data_retention_warning_30 email (once)
+      - Day 53: send data_retention_warning_7 email (once)
+      - Day 60+: cascade-delete all store data, write audit log entry
+    """
+    from datetime import timedelta
+    now = datetime.now(timezone.utc)
+    frontend_url = os.environ.get("FRONTEND_URL", "https://skiflowrental.com")
+
+    stats = {"warnings_30": 0, "warnings_7": 0, "deleted": 0, "errors": 0}
+
+    expired_stores = []
+    async for store in db.stores.find({"status": "expired"}, {"_id": 0}):
+        expired_stores.append(store)
+
+    for store in expired_stores:
+        store_id  = store.get("store_id")
+        shop_name = store.get("name", f"Tienda {store_id}")
+
+        # Determine expiry date (subscription_ends_at > plan_expires_at > fallback)
+        expiry_str = (
+            store.get("subscription_ends_at") or
+            store.get("plan_expires_at") or
+            store.get("expired_at")
+        )
+        if not expiry_str:
+            logger.warning(f"Retention cron: store {store_id} has no expiry date, skipping")
+            continue
+
+        try:
+            expiry_dt = datetime.fromisoformat(expiry_str.replace("Z", "+00:00"))
+            if expiry_dt.tzinfo is None:
+                expiry_dt = expiry_dt.replace(tzinfo=timezone.utc)
+        except Exception:
+            logger.warning(f"Retention cron: store {store_id} invalid expiry date '{expiry_str}'")
+            continue
+
+        days_elapsed = (now - expiry_dt).days
+
+        # Find admin email for this store
+        admin = await db.users.find_one(
+            {"store_id": store_id, "role": {"$in": ["admin", "superadmin"]}},
+            {"_id": 0, "username": 1}
+        )
+        if not admin:
+            # Try any user in the store
+            admin = await db.users.find_one({"store_id": store_id}, {"_id": 0, "username": 1})
+
+        expiry_friendly   = expiry_dt.strftime("%d/%m/%Y")
+        deletion_date_dt  = expiry_dt + timedelta(days=RETENTION_DELETE_DAY)
+        deletion_friendly = deletion_date_dt.strftime("%d/%m/%Y")
+        plans_url         = f"{frontend_url}/seleccionar-plan"
+
+        try:
+            # ── DAY 60+: CASCADE DELETE ──────────────────────────────────────
+            if days_elapsed >= RETENTION_DELETE_DAY:
+                logger.info(f"Retention cron: DELETING store {store_id} ({shop_name}) after {days_elapsed} days")
+
+                # Cascade delete all per-store collections
+                for col_name in STORE_COLLECTIONS_CASCADE:
+                    try:
+                        col = db[col_name]
+                        result = await col.delete_many({"store_id": store_id})
+                        logger.info(f"  Deleted {result.deleted_count} docs from {col_name} for store {store_id}")
+                    except Exception as col_err:
+                        logger.error(f"  Error deleting {col_name} for store {store_id}: {col_err}")
+
+                # Delete the store document itself
+                await db.stores.delete_one({"store_id": store_id})
+
+                # Audit log — keep for internal accounting, never delete
+                await db.deletion_audit_log.insert_one({
+                    "id": str(__import__("uuid").uuid4()),
+                    "store_id": store_id,
+                    "shop_name": shop_name,
+                    "expiry_date": expiry_str,
+                    "deleted_at": now.isoformat(),
+                    "reason": f"Datos de la tienda '{shop_name}' (ID: {store_id}) eliminados por caducidad de {RETENTION_DELETE_DAY} días.",
+                    "deleted_by": "data_retention_cron",
+                })
+
+                logger.info(f"Retention cron: store {store_id} DELETED and audit log written")
+                stats["deleted"] += 1
+
+            # ── DAY 53: LAST WARNING (7 days left) ──────────────────────────
+            elif days_elapsed >= RETENTION_WARNING_DAYS[1]:
+                if admin:
+                    already_sent = await db.email_logs.find_one({
+                        "template_alias": "data_retention_warning_7",
+                        "store_id": store_id,
+                        "status": "sent",
+                    })
+                    if not already_sent:
+                        await send_email(db, "data_retention_warning_7", admin["username"], {
+                            "shop_name": shop_name,
+                            "expiry_date": expiry_friendly,
+                            "deletion_date": deletion_friendly,
+                            "plans_url": plans_url,
+                        }, extra_log_fields={"store_id": store_id})
+                        stats["warnings_7"] += 1
+                        logger.info(f"Retention cron: sent 7-day warning to store {store_id}")
+
+            # ── DAY 30: FIRST WARNING (30 days left) ────────────────────────
+            elif days_elapsed >= RETENTION_WARNING_DAYS[0]:
+                if admin:
+                    already_sent = await db.email_logs.find_one({
+                        "template_alias": "data_retention_warning_30",
+                        "store_id": store_id,
+                        "status": "sent",
+                    })
+                    if not already_sent:
+                        await send_email(db, "data_retention_warning_30", admin["username"], {
+                            "shop_name": shop_name,
+                            "expiry_date": expiry_friendly,
+                            "deletion_date": deletion_friendly,
+                            "plans_url": plans_url,
+                        }, extra_log_fields={"store_id": store_id})
+                        stats["warnings_30"] += 1
+                        logger.info(f"Retention cron: sent 30-day warning to store {store_id}")
+
+        except Exception as e:
+            logger.error(f"Retention cron: error processing store {store_id}: {e}")
+            stats["errors"] += 1
+
+    logger.info(f"Retention cron complete: {stats}")
+    return {**stats, "stores_checked": len(expired_stores)}
