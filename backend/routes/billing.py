@@ -1131,7 +1131,7 @@ async def verify_subscription_checkout(
                     "plan_name": plan_info.get("name", plan_type),
                     "amount_paid": amount_paid_fmt,
                     "next_billing_date": next_billing,
-                    "login_url": os.environ.get("FRONTEND_URL", "https://app.skiflowrental.com"),
+                    "login_url": os.environ.get("FRONTEND_URL", "https://skiflowrental.com"),
                 })
                 logger.info(f"plan_purchased email sent to {store_admin['email']} for store {store_id}")
         except Exception as email_err:
