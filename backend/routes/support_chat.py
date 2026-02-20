@@ -89,21 +89,22 @@ async def send_support_message(
             plan_name=plan_name,
         )
 
-        session_id = f"support_store_{current_user.store_id}"
+        # Build history as initial_messages so the system prompt is always first
+        # and cannot be overridden by user input
+        initial_messages = []
+        for msg in history_for_llm:
+            role = msg.get("role", "user")
+            if role in ("user", "assistant"):
+                initial_messages.append({"role": role, "content": msg["content"]})
+
         chat = LlmChat(
             api_key=api_key,
-            session_id=session_id,
+            session_id=f"support_fresh_{current_user.store_id}_{int(datetime.now(timezone.utc).timestamp())}",
             system_message=system_prompt,
-        ).with_model("openai", "gpt-4o-mini")
+            initial_messages=initial_messages if initial_messages else None,
+        ).with_model("openai", "gpt-4o-mini").with_params(temperature=0.1)
 
-        # Re-inject previous messages so the LLM has context
-        for msg in history_for_llm:
-            if msg["role"] == "user":
-                await chat.send_message(UserMessage(text=msg["content"]))
-
-        # Send current user message
-        user_msg = UserMessage(text=request.message.strip())
-        reply = await chat.send_message(user_msg)
+        reply = await chat.send_message(UserMessage(text=request.message.strip()))
 
     except HTTPException:
         raise
