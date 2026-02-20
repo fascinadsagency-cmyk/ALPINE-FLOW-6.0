@@ -201,9 +201,6 @@ export default function LandingPage() {
           border-color: rgba(255,255,255,0.3);
           transform: translateY(-4px);
         }
-        .mockup-shadow {
-          filter: drop-shadow(0 40px 80px rgba(0,0,0,0.5));
-        }
       `}</style>
 
       {/* Sticky Navbar - Con Degradado y Glassmorphism */}
