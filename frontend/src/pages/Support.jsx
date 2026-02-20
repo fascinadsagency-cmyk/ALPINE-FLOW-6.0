@@ -294,60 +294,28 @@ export default function Support() {
           </Card>
         )}
 
-        {/* Human Support Cards */}
-        <div className="grid md:grid-cols-2 gap-6">
-          <Card className="hover:shadow-xl transition-all duration-300 border-2 border-emerald-200 hover:border-emerald-400 group">
-            <CardContent className="p-8 text-center">
-              <div className="mb-5 flex justify-center">
-                <div className="p-5 bg-emerald-500/20 rounded-full group-hover:bg-emerald-200 transition-colors">
-                  <MessageSquare className="h-10 w-10 text-emerald-600" />
-                </div>
+        {/* Contact Card - Email Only */}
+        <Card className="hover:shadow-xl transition-all duration-300 border-2 border-blue-200 hover:border-blue-400 group max-w-xl mx-auto">
+          <CardContent className="p-8 text-center">
+            <div className="mb-5 flex justify-center">
+              <div className="p-5 bg-blue-500/20 rounded-full group-hover:bg-blue-200 transition-colors">
+                <Mail className="h-10 w-10 text-blue-600" />
               </div>
-              <h2 className="text-xl font-bold text-slate-900 mb-2">Chat con Soporte Humano</h2>
-              <p className="text-slate-600 mb-5 text-sm leading-relaxed">
-                Chatea directamente con nuestro equipo técnico por WhatsApp para casos complejos.
-              </p>
-              <Button
-                onClick={handleWhatsAppClick}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 group-hover:scale-105 transition-transform"
-                data-testid="whatsapp-btn"
-              >
-                <MessageSquare className="h-4 w-4 mr-2" />
-                Abrir WhatsApp
-              </Button>
-              <div className="mt-3 flex items-center justify-center gap-2 text-xs text-slate-500">
-                <Clock className="h-3.5 w-3.5" />
-                <span>Respuesta típica: 5-10 minutos</span>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="hover:shadow-xl transition-all duration-300 border-2 border-blue-200 hover:border-blue-400 group">
-            <CardContent className="p-8 text-center">
-              <div className="mb-5 flex justify-center">
-                <div className="p-5 bg-blue-500/20 rounded-full group-hover:bg-blue-200 transition-colors">
-                  <Mail className="h-10 w-10 text-blue-600" />
-                </div>
-              </div>
-              <h2 className="text-xl font-bold text-slate-900 mb-2">Enviar por Email</h2>
-              <p className="text-slate-600 mb-5 text-sm leading-relaxed">
-                Envíanos un correo con los detalles de tu consulta o incidencia.
-              </p>
-              <Button
-                onClick={handleEmailClick}
-                className="w-full bg-blue-600 hover:bg-blue-700 group-hover:scale-105 transition-transform"
-                data-testid="email-btn"
-              >
-                <Mail className="h-4 w-4 mr-2" />
-                Enviar Email
-              </Button>
-              <div className="mt-3 flex items-center justify-center gap-2 text-xs text-slate-500">
-                <Clock className="h-3.5 w-3.5" />
-                <span>Respuesta típica: 2-4 horas</span>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+            <h2 className="text-xl font-bold text-slate-900 mb-2">Abrir Ticket de Soporte</h2>
+            <p className="text-slate-600 mb-5 text-sm leading-relaxed">
+              Envíanos los detalles de tu consulta o incidencia y nuestro equipo técnico te responderá.
+            </p>
+            <Button
+              onClick={handleEmailClick}
+              className="w-full bg-blue-600 hover:bg-blue-700 group-hover:scale-105 transition-transform"
+              data-testid="email-btn"
+            >
+              <Mail className="h-4 w-4 mr-2" />
+              Enviar Ticket
+            </Button>
+          </CardContent>
+        </Card>
 
         {/* What's included */}
         <Card className="bg-white/80 backdrop-blur">
