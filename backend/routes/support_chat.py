@@ -167,27 +167,37 @@ async def send_support_message(
             plan_name=plan_name,
         )
 
-        # Use a unique session per request to avoid state issues with the library
-        # The library's session management can cause duplicate context when reusing session_id
+        # Use a unique session per request to avoid state issues
         import uuid
         session_id = f"skiflow_chat_{uuid.uuid4().hex[:8]}"
 
-        # Build initial messages from recent history (without the current message)
-        initial_messages = []
-        for msg in history_for_llm:
-            role = msg.get("role", "user")
-            if role in ("user", "assistant"):
-                initial_messages.append({"role": role, "content": msg["content"]})
-
+        # IMPORTANT: Do NOT use initial_messages as it breaks system_message behavior
+        # Instead, include conversation history in the user message itself
         chat = LlmChat(
             api_key=api_key,
             session_id=session_id,
             system_message=system_prompt,
-            initial_messages=initial_messages if initial_messages else None,
+            initial_messages=None,  # Never use this - it breaks system_message
         ).with_model("openai", "gpt-4o-mini").with_params(temperature=0.0)
 
-        # Send the current user message
-        reply = await chat.send_message(UserMessage(text=request.message.strip()))
+        # Build user message with conversation context
+        user_message = request.message.strip()
+        
+        if history_for_llm:
+            # Include recent conversation history as context
+            context_lines = []
+            for msg in history_for_llm:
+                role_label = "Usuario" if msg.get("role") == "user" else "Asistente"
+                context_lines.append(f"{role_label}: {msg.get('content', '')}")
+            
+            conversation_context = "\n".join(context_lines)
+            user_message = f"""[Contexto de conversación reciente]
+{conversation_context}
+
+[Nueva pregunta del usuario]
+{request.message.strip()}"""
+
+        reply = await chat.send_message(UserMessage(text=user_message))
 
     except HTTPException:
         raise
