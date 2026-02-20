@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from database import db
-from auth_middleware import get_current_user, CurrentUser
+from multitenant import get_current_user, CurrentUser
 from helpers import PLAN_LIMITS
 
 router = APIRouter()
