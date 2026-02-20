@@ -33,7 +33,9 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 ### Chatbot de Soporte IA (COMPLETADO - Feb 2026)
 - Endpoint: POST /api/support-chat
 - Usa OpenAI GPT-4o-mini via emergentintegrations
-- System prompt estricto con base de conocimiento de SkiFlow
+- **App Map dinámico**: Extraído automáticamente del código fuente
+- Archivo: /app/backend/skiflow_app_map.py contiene documentación completa
+- System prompt estricto con base de conocimiento REAL de SkiFlow
 - NO usa initial_messages (bug en librería) - contexto via mensaje
 - Historial persistente en MongoDB (collection: support_chats)
 - Límite de 6 mensajes de contexto para control de tokens
