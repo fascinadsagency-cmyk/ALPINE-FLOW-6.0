@@ -208,6 +208,65 @@ DEFAULT_TEMPLATES = [
 </div>""",
         "active": True,
     },
+    {
+        "alias": "data_retention_warning_30",
+        "name": "Aviso de retención de datos — 30 días para el borrado",
+        "subject": "SkiFlow: Tus datos se eliminarán en 30 días",
+        "body": """<div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+  <div style="text-align: center; margin-bottom: 32px;">
+    <h1 style="color: #1e3a8a; font-size: 28px; margin: 0;">SkiFlow Rental</h1>
+  </div>
+  <h2 style="color: #b45309; font-size: 22px;">Hola, {{shop_name}} — tus datos están en cuenta atrás</h2>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Tu suscripción de SkiFlow Rental expiró el <strong>{{expiry_date}}</strong> y tu cuenta lleva 30 días en modo lectura.
+  </p>
+  <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 24px; margin: 24px 0;">
+    <p style="color: #92400e; font-size: 16px; font-weight: bold; margin: 0 0 12px 0;">⏳ Quedan 30 días para el borrado definitivo</p>
+    <p style="color: #78350f; font-size: 15px; margin: 0;">Todos tus datos (artículos, clientes, alquileres, cierres de caja) se eliminarán permanentemente el <strong>{{deletion_date}}</strong> si no reactivas tu cuenta antes de esa fecha.</p>
+  </div>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Tus datos siguen seguros y disponibles en modo lectura. Reactiva ahora y recupera el acceso completo en segundos.
+  </p>
+  <div style="text-align: center; margin: 32px 0;">
+    <a href="{{plans_url}}" style="background-color: #1e3a8a; color: white; padding: 16px 36px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Reactivar mi suscripción</a>
+  </div>
+  <p style="color: #6b7280; font-size: 14px;">Si tienes dudas o necesitas ayuda, responde a este email y te atendemos en menos de 24 horas.</p>
+  <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
+  <p style="color: #9ca3af; font-size: 12px; text-align: center;">SkiFlow Rental - Software de gestión de alquileres</p>
+</div>""",
+        "active": True,
+    },
+    {
+        "alias": "data_retention_warning_7",
+        "name": "ÚLTIMO AVISO — Borrado definitivo en 7 días",
+        "subject": "ÚLTIMO AVISO: Borrado definitivo de tu cuenta de SkiFlow en 7 días",
+        "body": """<div style="font-family: 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+  <div style="text-align: center; margin-bottom: 32px;">
+    <h1 style="color: #dc2626; font-size: 28px; margin: 0;">⚠️ SkiFlow Rental</h1>
+  </div>
+  <div style="background-color: #fef2f2; border: 2px solid #fca5a5; border-radius: 12px; padding: 24px; margin: 0 0 24px 0;">
+    <h2 style="color: #991b1b; font-size: 22px; margin: 0 0 12px 0;">ÚLTIMO AVISO: 7 días para el borrado total</h2>
+    <p style="color: #7f1d1d; font-size: 16px; margin: 0;">Hola <strong>{{shop_name}}</strong>, el <strong>{{deletion_date}}</strong> se eliminarán de forma permanente e irreversible todos los datos de tu cuenta.</p>
+  </div>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    Tu suscripción expiró el <strong>{{expiry_date}}</strong>. Esta es tu <strong>última oportunidad</strong> para:
+  </p>
+  <ul style="color: #374151; font-size: 16px; line-height: 2;">
+    <li>📂 Exportar tus facturas y documentos fiscales</li>
+    <li>🔄 Reactivar tu suscripción y conservar todos tus datos</li>
+  </ul>
+  <p style="color: #374151; font-size: 16px; line-height: 1.6;">
+    <strong>Después del {{deletion_date}}, no habrá posibilidad de recuperación.</strong>
+  </p>
+  <div style="text-align: center; margin: 32px 0;">
+    <a href="{{plans_url}}" style="background-color: #dc2626; color: white; padding: 16px 36px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">Reactivar ahora — Última oportunidad</a>
+  </div>
+  <p style="color: #6b7280; font-size: 14px;">Si tienes dudas urgentes, responde a este email inmediatamente.</p>
+  <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;" />
+  <p style="color: #9ca3af; font-size: 12px; text-align: center;">SkiFlow Rental - Software de gestión de alquileres</p>
+</div>""",
+        "active": True,
+    },
 ]
 
 
