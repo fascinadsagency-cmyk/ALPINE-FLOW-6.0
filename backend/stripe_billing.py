@@ -592,12 +592,15 @@ async def _activate_subscription(db, store_id, plan_type, subscription, session_
             amount = plan_data.get("base_price", 0)
 
     # Use update_one with upsert to prevent race-condition duplicates
+    store_doc = await db.stores.find_one({"store_id": store_id}, {"name": 1, "_id": 0})
+    store_name = store_doc.get("name", f"Tienda {store_id}") if store_doc else f"Tienda {store_id}"
     payment_key = {"store_id": store_id, "stripe_subscription_id": sub_id, "type": "subscription"}
     await db.payments.update_one(
         payment_key,
         {"$setOnInsert": {
             "id": str(uuid.uuid4()),
             "store_id": store_id,
+            "store_name": store_name,
             "date": datetime.now(timezone.utc).isoformat(),
             "plan": plan_type,
             "plan_name": plan_info.get("name", plan_type),
