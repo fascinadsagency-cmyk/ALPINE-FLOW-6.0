@@ -173,6 +173,14 @@ export default function LandingPage() {
           animation: float 8s ease-in-out infinite;
           animation-delay: 1s;
         }
+        @keyframes gradient-shift {
+          0%, 100% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+        }
+        .animate-gradient {
+          background-size: 200% 200%;
+          animation: gradient-shift 8s ease infinite;
+        }
         .glass-card {
           background: rgba(255,255,255,0.07);
           backdrop-filter: blur(20px);
