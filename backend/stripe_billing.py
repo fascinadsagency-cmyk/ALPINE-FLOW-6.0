@@ -328,7 +328,7 @@ async def upgrade_subscription(db, store_id, new_plan_type):
 
 
 async def cancel_subscription(db, store_id):
-    """Cancel subscription at end of billing period."""
+    """Cancel subscription at end of billing period (cancel_at_period_end=True). Never cancels immediately."""
     if not init_stripe():
         raise ValueError("Stripe not configured")
 
@@ -336,25 +336,47 @@ async def cancel_subscription(db, store_id):
     sub_id = store.get("stripe_subscription_id") if store else None
 
     if not sub_id:
-        raise ValueError("No active subscription found")
+        raise ValueError("No se encontró ninguna suscripción activa en Atlas. Contacta con soporte.")
 
-    updated = stripe.Subscription.modify(sub_id, cancel_at_period_end=True)
+    # Verify subscription exists and is cancellable
+    try:
+        subscription = stripe.Subscription.retrieve(sub_id)
+    except stripe.error.InvalidRequestError as e:
+        raise ValueError(f"La suscripción '{sub_id}' no existe en Stripe: {e.user_message or str(e)}")
+
+    if subscription.status == "canceled":
+        raise ValueError("Esta suscripción ya está cancelada en Stripe.")
+    if subscription.status not in ("active", "trialing", "past_due"):
+        raise ValueError(f"La suscripción está en estado '{subscription.status}' y no puede cancelarse desde aquí. Contacta con soporte.")
+
+    # Schedule cancellation at period end — NEVER immediate deletion
+    try:
+        updated = stripe.Subscription.modify(sub_id, cancel_at_period_end=True)
+    except stripe.error.StripeError as e:
+        raise ValueError(f"Error de Stripe al cancelar: {getattr(e, 'user_message', None) or str(e)}")
 
     period_end = datetime.fromtimestamp(updated.current_period_end, tz=timezone.utc)
 
+    # Save cancellation state + ends_at — do NOT set status=inactive
     await db.stores.update_one(
         {"store_id": store_id},
-        {"$set": {"subscription_cancel_at_period_end": True}},
+        {"$set": {
+            "subscription_cancel_at_period_end": True,
+            "subscription_ends_at": period_end.isoformat(),
+        }},
     )
 
     # Send cancellation confirmation email
     admin = await db.users.find_one({"store_id": store_id, "role": "admin"})
     if admin:
-        await email_service.send_email(db, "subscription_cancelled", admin["username"], {
-            "shop_name": store.get("name", ""),
-            "plan_name": store.get("plan_type", "").capitalize(),
-            "access_end_date": period_end.strftime("%d de %B de %Y"),
-        })
+        try:
+            await email_service.send_email(db, "subscription_cancelled", admin["username"], {
+                "shop_name": store.get("name", ""),
+                "plan_name": store.get("plan_type", "").capitalize(),
+                "access_end_date": period_end.strftime("%d de %B de %Y"),
+            })
+        except Exception as mail_err:
+            logger.warning(f"Cancel email failed: {mail_err}")
 
     return {
         "subscription_id": updated.id,
