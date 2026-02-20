@@ -74,8 +74,8 @@ async def send_support_message(
     )
     db_messages = chat_doc.get("messages", []) if chat_doc else []
 
-    # Build message list for LLM (last 20 messages to avoid token limits)
-    history_for_llm = db_messages[-20:]
+    # Keep last 6 messages for context (3 exchanges) to stay within token budget
+    history_for_llm = db_messages[-6:]
 
     try:
         from emergentintegrations.llm.chat import LlmChat, UserMessage
@@ -89,8 +89,10 @@ async def send_support_message(
             plan_name=plan_name,
         )
 
-        # Build history as initial_messages so the system prompt is always first
-        # and cannot be overridden by user input
+        # Persistent session per store — library manages in-memory history.
+        # Pass last 6 messages as initial_messages only when session is fresh (after restart).
+        session_id = f"skiflow_support_{current_user.store_id}"
+
         initial_messages = []
         for msg in history_for_llm:
             role = msg.get("role", "user")
@@ -99,7 +101,7 @@ async def send_support_message(
 
         chat = LlmChat(
             api_key=api_key,
-            session_id=f"support_fresh_{current_user.store_id}_{int(datetime.now(timezone.utc).timestamp())}",
+            session_id=session_id,
             system_message=system_prompt,
             initial_messages=initial_messages if initial_messages else None,
         ).with_model("openai", "gpt-4o-mini").with_params(temperature=0.1)
