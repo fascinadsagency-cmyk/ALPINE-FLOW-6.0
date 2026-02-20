@@ -31,7 +31,7 @@ export default function TrialBanner() {
     fetchPlanStatus();
   }, []);
 
-  if (loading || !planStatus || !planStatus.is_trial) {
+  if (loading || !planStatus || !planStatus.is_trial || planStatus.plan_type !== "trial") {
     return null;
   }
 
