@@ -116,7 +116,15 @@ async def get_plan_status(current_user: CurrentUser = Depends(get_current_user))
 
     if not is_trial:
         sub_id = store.get("stripe_subscription_id")
-        if sub_id and init_stripe():
+        origin = store.get("subscription_origin", "stripe")
+
+        if origin == "manual":
+            # Manual subscription — no Stripe, read everything from DB
+            has_subscription = True
+            cancel_at_period_end = store.get("subscription_cancel_at_period_end", False)
+            current_period_end = store.get("subscription_ends_at") or store.get("plan_expires_at", "")
+            subscription_ends_at = current_period_end
+        elif sub_id and init_stripe():
             try:
                 import stripe as _stripe
                 sub = _stripe.Subscription.retrieve(sub_id)
@@ -126,14 +134,15 @@ async def get_plan_status(current_user: CurrentUser = Depends(get_current_user))
                 if period_end_ts:
                     current_period_end = datetime.fromtimestamp(period_end_ts, tz=timezone.utc).isoformat()
                     subscription_ends_at = current_period_end
+                else:
+                    current_period_end = store.get("subscription_ends_at") or store.get("plan_expires_at", "")
+                    subscription_ends_at = current_period_end
             except Exception:
-                # Fallback to DB values
                 has_subscription = bool(sub_id)
                 cancel_at_period_end = store.get("subscription_cancel_at_period_end", False)
                 current_period_end = store.get("subscription_ends_at") or store.get("plan_expires_at", "")
                 subscription_ends_at = current_period_end
         else:
-            # No Stripe — use saved DB values
             has_subscription = bool(sub_id)
             cancel_at_period_end = store.get("subscription_cancel_at_period_end", False)
             current_period_end = store.get("subscription_ends_at") or store.get("plan_expires_at", "")
