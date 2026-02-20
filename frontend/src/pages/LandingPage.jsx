@@ -423,10 +423,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* App Showcase Section - Nuevo */}
-      <section className="py-32 relative overflow-hidden" style={{ background: 'linear-gradient(180deg, #f8fafc 0%, #ffffff 100%)' }}>
+      {/* App Showcase Section */}
+      <section className="py-32 relative overflow-hidden bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <AnimatedSection className="text-center mb-16">
+          <AnimatedSection className="text-center mb-20">
             <h2 className="text-4xl sm:text-5xl font-black text-black mb-6" style={{ fontFamily: 'Plus Jakarta Sans' }}>
               Mira cómo funciona
             </h2>
@@ -435,38 +435,84 @@ export default function LandingPage() {
             </p>
           </AnimatedSection>
 
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
+          {/* Row 1: Nuevo Alquiler + Steps */}
+          <div className="grid lg:grid-cols-2 gap-16 items-center mb-28">
             <AnimatedSection>
-              <FloatingMockup 
-                src="/mockup-alquiler.png" 
-                alt="SkiFlow Rental - Nuevo Alquiler"
-                className="animate-float-delayed"
-              />
+              <div className="animate-float-delayed mockup-shadow">
+                <FloatingMockup 
+                  src="/mockup-alquiler.png" 
+                  alt="SkiFlow Rental - Nuevo Alquiler"
+                />
+              </div>
             </AnimatedSection>
             
             <AnimatedSection delay={200}>
               <div className="space-y-8">
-                <div className="flex items-start gap-4">
-                  <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center flex-shrink-0 text-white font-bold">1</div>
+                <div className="flex items-start gap-5">
+                  <div className="h-11 w-11 rounded-full bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center flex-shrink-0 text-white font-black text-lg shadow-lg">1</div>
                   <div>
                     <h3 className="text-xl font-bold text-black mb-2">Escanea el código de barras</h3>
                     <p className="text-slate-600">Compatible con cualquier lector USB. Plug & Play.</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-4">
-                  <div className="h-10 w-10 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center flex-shrink-0 text-white font-bold">2</div>
+                <div className="flex items-start gap-5">
+                  <div className="h-11 w-11 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center flex-shrink-0 text-white font-black text-lg shadow-lg">2</div>
                   <div>
                     <h3 className="text-xl font-bold text-black mb-2">Selecciona el cliente</h3>
                     <p className="text-slate-600">Búsqueda instantánea por nombre o DNI.</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-4">
-                  <div className="h-10 w-10 rounded-full bg-gradient-to-br from-pink-600 to-red-500 flex items-center justify-center flex-shrink-0 text-white font-bold">3</div>
+                <div className="flex items-start gap-5">
+                  <div className="h-11 w-11 rounded-full bg-gradient-to-br from-pink-600 to-red-500 flex items-center justify-center flex-shrink-0 text-white font-black text-lg shadow-lg">3</div>
                   <div>
                     <h3 className="text-xl font-bold text-black mb-2">Cobra y entrega</h3>
                     <p className="text-slate-600">Efectivo, tarjeta o mixto. Ticket impreso al instante.</p>
                   </div>
                 </div>
+              </div>
+            </AnimatedSection>
+          </div>
+
+          {/* Row 2: Dashboard + Description (reversed) */}
+          <div className="grid lg:grid-cols-2 gap-16 items-center">
+            <AnimatedSection delay={100} className="order-2 lg:order-1">
+              <div className="space-y-8">
+                <div className="flex items-start gap-5">
+                  <div className="h-11 w-11 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center flex-shrink-0 text-white shadow-lg">
+                    <TrendingUp className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-black mb-2">Panel de control en tiempo real</h3>
+                    <p className="text-slate-600">Alquileres activos, devoluciones pendientes y ocupación de stock a golpe de vista.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-5">
+                  <div className="h-11 w-11 rounded-full bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center flex-shrink-0 text-white shadow-lg">
+                    <BarChart3 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-black mb-2">Vista semanal de ocupación</h3>
+                    <p className="text-slate-600">Anticipa la demanda día a día para gestionar tu stock con antelación.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-5">
+                  <div className="h-11 w-11 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center flex-shrink-0 text-white shadow-lg">
+                    <Zap className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-black mb-2">Acceso multiusuario simultáneo</h3>
+                    <p className="text-slate-600">Todos los miembros del equipo conectados al mismo tiempo desde distintos ordenadores.</p>
+                  </div>
+                </div>
+              </div>
+            </AnimatedSection>
+
+            <AnimatedSection delay={200} className="order-1 lg:order-2">
+              <div className="animate-float-slow mockup-shadow">
+                <FloatingMockup 
+                  src="/mockup-dashboard.png" 
+                  alt="SkiFlow Rental - Panel de Control"
+                />
               </div>
             </AnimatedSection>
           </div>
