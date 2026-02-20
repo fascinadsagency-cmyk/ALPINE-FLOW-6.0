@@ -1191,19 +1191,26 @@ async def cancel_trial_endpoint(current_user: CurrentUser = Depends(require_admi
 async def cancel_subscription_endpoint(
     current_user: CurrentUser = Depends(require_admin)
 ):
-    """Cancel subscription at end of billing period."""
+    """Cancel subscription at end of billing period. Never cuts access immediately."""
     try:
         result = await stripe_billing.cancel_subscription(db, current_user.store_id)
+        period_end_str = result.get("current_period_end", "")
+        try:
+            from datetime import datetime as dt
+            friendly_date = dt.fromisoformat(period_end_str).strftime("%d/%m/%Y") if period_end_str else ""
+        except Exception:
+            friendly_date = period_end_str
         return {
             "success": True,
-            "message": "Suscripción cancelada. Seguirá activa hasta el fin del periodo.",
+            "message": f"Suscripción programada para cancelar el {friendly_date}. Seguirás con acceso completo hasta esa fecha.",
             **result,
         }
     except ValueError as e:
+        # ValueError contains our descriptive messages — expose them directly
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        logger.error(f"Cancel error: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"Cancel subscription error: {e}")
+        raise HTTPException(status_code=500, detail=f"Error inesperado al cancelar: {str(e)}")
 
 
 @router.post("/subscription/downgrade-to-trial")
