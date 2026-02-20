@@ -155,7 +155,7 @@ async def validate_multitenant_isolation():
 
 
 async def _daily_trial_reminder_cron():
-    await asyncio.sleep(60)
+    await asyncio.sleep(60)   # short delay after startup
     while True:
         try:
             logger.info("Running daily trial reminder check...")
@@ -163,7 +163,34 @@ async def _daily_trial_reminder_cron():
             logger.info(f"Trial reminder cron result: {result}")
         except Exception as e:
             logger.error(f"Trial reminder cron error: {e}")
-        await asyncio.sleep(86400)
+        await asyncio.sleep(86400)  # 24h
+
+
+async def _data_retention_cron():
+    """
+    Daily cron that runs at 03:00 UTC.
+    Enforces 60-day data-retention policy for expired stores:
+      - Day 30 → warning email (30 days left)
+      - Day 53 → last-chance email (7 days left)
+      - Day 60 → cascade delete + audit log
+    """
+    # First run: wait until next 03:00 UTC
+    now = datetime.now(timezone.utc)
+    target = now.replace(hour=3, minute=0, second=0, microsecond=0)
+    if now >= target:
+        target += timedelta(days=1)
+    initial_delay = (target - now).total_seconds()
+    logger.info(f"Data retention cron: first run in {initial_delay:.0f}s (at 03:00 UTC)")
+    await asyncio.sleep(initial_delay)
+
+    while True:
+        try:
+            logger.info("Running data retention cron...")
+            result = await email_service.run_data_retention_cron(db)
+            logger.info(f"Data retention cron result: {result}")
+        except Exception as e:
+            logger.error(f"Data retention cron error: {e}")
+        await asyncio.sleep(86400)  # 24h
 
 
 async def _midnight_auto_close_cron():
