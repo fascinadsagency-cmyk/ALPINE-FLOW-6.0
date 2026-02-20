@@ -479,10 +479,16 @@ async def update_store(store_id: int, updates: StoreUpdate, current_user: Curren
         update_dict["plan"] = plan_key
         # Always keep plan_type in sync — this is what /api/plan/status reads
         update_dict["plan_type"] = plan_key
-        # If moving to a paid plan, clean up all trial state
+        # If moving to a paid plan, clean up all trial state and register manual billing cycle
         if plan_key != "trial":
+            now_utc = datetime.now(timezone.utc)
+            period_end = (now_utc + timedelta(days=365)).isoformat()
             update_dict["status"] = "active"
+            update_dict["subscription_origin"] = "manual"
             update_dict["subscription_cancel_at_period_end"] = False
+            update_dict["subscription_ends_at"] = period_end
+            update_dict["plan_expires_at"] = period_end
+            update_dict["plan_activated_at"] = now_utc.isoformat()
             unset_dict["trial_start_date"] = ""
             unset_dict["trial_cancelled"] = ""
             unset_dict["trial_cancelled_at"] = ""
@@ -492,6 +498,11 @@ async def update_store(store_id: int, updates: StoreUpdate, current_user: Curren
                 update_dict["settings.max_items"] = plan_info.get("max_items", 999999)
                 update_dict["settings.max_customers"] = plan_info.get("max_customers", 999999)
                 update_dict["settings.max_users"] = plan_info.get("max_users", 5)
+        else:
+            # Reverting to trial
+            update_dict["subscription_origin"] = ""
+            update_dict["subscription_ends_at"] = ""
+            update_dict["plan_expires_at"] = ""
     if updates.company_logo is not None:
         update_dict["company_logo"] = updates.company_logo
     if updates.ticket_footer is not None:
