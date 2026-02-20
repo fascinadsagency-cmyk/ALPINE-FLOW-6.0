@@ -332,7 +332,7 @@ async def update_template(db, alias: str, subject: str, body: str, active: bool 
     return result.modified_count > 0
 
 
-async def send_email(db, template_alias: str, recipient_email: str, data_model: dict):
+async def send_email(db, template_alias: str, recipient_email: str, data_model: dict, extra_log_fields: dict = None):
     """
     Core send function:
     1. Load template from DB
