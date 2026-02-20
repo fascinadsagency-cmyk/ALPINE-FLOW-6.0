@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import CookieBanner from "@/components/CookieBanner";
@@ -19,6 +19,97 @@ import {
   TrendingUp,
   ChevronDown
 } from "lucide-react";
+
+// Custom hook for scroll reveal animation
+function useScrollReveal() {
+  const [isVisible, setIsVisible] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+        }
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -50px 0px" }
+    );
+
+    if (ref.current) {
+      observer.observe(ref.current);
+    }
+
+    return () => {
+      if (ref.current) {
+        observer.unobserve(ref.current);
+      }
+    };
+  }, []);
+
+  return [ref, isVisible];
+}
+
+// Animated section component
+function AnimatedSection({ children, className = "", delay = 0 }) {
+  const [ref, isVisible] = useScrollReveal();
+  
+  return (
+    <div
+      ref={ref}
+      className={`transition-all duration-700 ease-out ${className}`}
+      style={{
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? "translateY(0)" : "translateY(40px)",
+        transitionDelay: `${delay}ms`
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// Floating mockup component
+function FloatingMockup({ src, alt, className = "" }) {
+  return (
+    <div className={`relative ${className}`}>
+      {/* Device frame */}
+      <div className="relative rounded-2xl overflow-hidden shadow-2xl animate-float">
+        {/* Browser chrome */}
+        <div className="bg-slate-800 px-4 py-3 flex items-center gap-2">
+          <div className="flex gap-1.5">
+            <div className="w-3 h-3 rounded-full bg-red-500"></div>
+            <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+            <div className="w-3 h-3 rounded-full bg-green-500"></div>
+          </div>
+          <div className="flex-1 mx-4">
+            <div className="bg-slate-700 rounded-md px-3 py-1 text-xs text-slate-400 text-center">
+              skiflowrental.com
+            </div>
+          </div>
+        </div>
+        {/* Screenshot */}
+        <img
+          src={src}
+          alt={alt}
+          className="w-full h-auto"
+          loading="lazy"
+        />
+      </div>
+      {/* Glow effect */}
+      <div className="absolute -inset-4 bg-gradient-to-r from-blue-600/20 via-purple-600/20 to-pink-600/20 rounded-3xl blur-2xl -z-10"></div>
+    </div>
+  );
+}
+
+// Glass card component
+function GlassCard({ children, className = "" }) {
+  return (
+    <div className={`relative group ${className}`}>
+      <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-xl rounded-2xl border border-white/20 shadow-xl"></div>
+      <div className="relative p-8">{children}</div>
+    </div>
+  );
+}
 
 export default function LandingPage() {
   const navigate = useNavigate();
@@ -64,9 +155,36 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-white">
-      {/* Sticky Navbar - Con Degradado */}
-      <nav className="sticky top-0 z-50 border-b border-purple-500/20" style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #7c3aed 50%, #ec4899 100%)' }}>
+    <div className="min-h-screen bg-white overflow-x-hidden">
+      {/* CSS for animations */}
+      <style>{`
+        @keyframes float {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-10px); }
+        }
+        .animate-float {
+          animation: float 6s ease-in-out infinite;
+        }
+        .animate-float-delayed {
+          animation: float 6s ease-in-out infinite;
+          animation-delay: 2s;
+        }
+        .animate-float-slow {
+          animation: float 8s ease-in-out infinite;
+          animation-delay: 1s;
+        }
+        @keyframes gradient-shift {
+          0%, 100% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+        }
+        .animate-gradient {
+          background-size: 200% 200%;
+          animation: gradient-shift 8s ease infinite;
+        }
+      `}</style>
+
+      {/* Sticky Navbar - Con Degradado y Glassmorphism */}
+      <nav className="sticky top-0 z-50 backdrop-blur-xl border-b border-white/10" style={{ background: 'linear-gradient(135deg, rgba(30,58,138,0.95) 0%, rgba(124,58,237,0.95) 50%, rgba(236,72,153,0.95) 100%)' }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-20">
             {/* Logo */}
@@ -84,7 +202,7 @@ export default function LandingPage() {
               </button>
               <Button 
                 onClick={() => navigate("/register")}
-                className="bg-black hover:bg-black/90 text-white font-bold px-8 py-3 rounded-full transition-all shadow-lg"
+                className="bg-white/10 backdrop-blur-sm hover:bg-white/20 text-white font-bold px-8 py-3 rounded-full transition-all border border-white/20 shadow-lg hover:shadow-xl"
               >
                 Crear Cuenta Gratis
               </Button>
@@ -93,493 +211,609 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      {/* Hero Section - Estilo April Ford */}
-      <section className="min-h-[90vh] flex items-center relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #7c3aed 50%, #ec4899 100%)' }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-          <div className="max-w-6xl">
-            {/* Título Principal */}
-            <h1 className="text-6xl sm:text-7xl lg:text-8xl font-black text-white mb-8 leading-[0.95] tracking-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
-              Despacha a tus clientes en <span className="italic">segundos</span>, no en minutos.
-            </h1>
-            
-            <p className="text-xl sm:text-2xl text-white/90 mb-12 max-w-3xl font-medium leading-relaxed">
-              El software de alquiler que elimina las colas y recupera el control de tu stock en tiempo real. Rápido, intuitivo y diseñado para la temporada alta.
-            </p>
-            
-            {/* Botones CTA */}
-            <div className="flex flex-col sm:flex-row gap-4 mb-8">
-              <Button 
-                size="lg"
-                className="text-base px-10 py-7 bg-white text-black hover:bg-white/90 font-bold rounded-full shadow-2xl hover:shadow-white/30 transition-all"
-                onClick={() => navigate("/register")}
-              >
-                Empezar Prueba Gratis
-              </Button>
-              <Button 
-                size="lg"
-                variant="outline"
-                className="text-base px-10 py-7 bg-transparent border-2 border-white text-white hover:bg-white/10 font-bold rounded-full transition-all"
-                onClick={() => navigate("/login")}
-              >
-                Ver Demo en Vivo
-              </Button>
+      {/* Hero Section - Con Mockup Flotante */}
+      <section className="min-h-[95vh] flex items-center relative overflow-hidden animate-gradient" style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #7c3aed 50%, #ec4899 100%)' }}>
+        {/* Decorative elements */}
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="absolute top-20 left-10 w-72 h-72 bg-white/5 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-20 right-10 w-96 h-96 bg-pink-500/10 rounded-full blur-3xl"></div>
+          <div className="absolute top-1/2 left-1/3 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl"></div>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 relative z-10">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            {/* Left: Text Content */}
+            <div>
+              <AnimatedSection>
+                <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-white mb-8 leading-[0.95] tracking-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
+                  Despacha a tus clientes en <span className="italic bg-clip-text text-transparent bg-gradient-to-r from-white via-pink-200 to-white">segundos</span>, no en minutos.
+                </h1>
+              </AnimatedSection>
+              
+              <AnimatedSection delay={100}>
+                <p className="text-xl sm:text-2xl text-white/90 mb-12 max-w-xl font-medium leading-relaxed">
+                  El software de alquiler que elimina las colas y recupera el control de tu stock en tiempo real. Rápido, intuitivo y diseñado para la temporada alta.
+                </p>
+              </AnimatedSection>
+              
+              {/* Botones CTA */}
+              <AnimatedSection delay={200}>
+                <div className="flex flex-col sm:flex-row gap-4 mb-8">
+                  <Button 
+                    size="lg"
+                    className="text-base px-10 py-7 bg-white text-black hover:bg-white/90 font-bold rounded-full shadow-2xl hover:shadow-white/30 transition-all hover:scale-105"
+                    onClick={() => navigate("/register")}
+                  >
+                    Empezar Prueba Gratis
+                  </Button>
+                  <Button 
+                    size="lg"
+                    variant="outline"
+                    className="text-base px-10 py-7 bg-white/10 backdrop-blur-sm border-2 border-white/30 text-white hover:bg-white/20 font-bold rounded-full transition-all"
+                    onClick={() => navigate("/login")}
+                  >
+                    Ver Demo en Vivo
+                  </Button>
+                </div>
+              </AnimatedSection>
+              
+              <AnimatedSection delay={300}>
+                <div className="flex flex-wrap items-center gap-6 text-sm text-white/80">
+                  <span className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-white" />
+                    Sin tarjeta de crédito
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-white" />
+                    14 días gratis
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-white" />
+                    Cancela cuando quieras
+                  </span>
+                </div>
+              </AnimatedSection>
             </div>
-            
-            <div className="flex flex-wrap items-center gap-6 text-sm text-white/80">
-              <span className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-white" />
-                Sin tarjeta de crédito
-              </span>
-              <span className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-white" />
-                14 días gratis
-              </span>
-              <span className="flex items-center gap-2">
-                <Check className="h-4 w-4 text-white" />
-                Cancela cuando quieras
-              </span>
-            </div>
+
+            {/* Right: Floating Mockup */}
+            <AnimatedSection delay={400} className="hidden lg:block">
+              <FloatingMockup 
+                src="/mockup-inventario.png" 
+                alt="SkiFlow Rental - Gestión de Inventario"
+                className="transform rotate-2 hover:rotate-0 transition-transform duration-500"
+              />
+            </AnimatedSection>
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
+      {/* Features Section - Con Glass Cards */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32 border-t border-slate-200">
-        <div className="mb-20">
-          <h2 className="text-5xl sm:text-6xl font-black text-black mb-6 leading-tight tracking-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
-            El motor de tu rentabilidad
-          </h2>
-          <p className="text-xl text-slate-600 max-w-3xl font-medium">
-            Menos clics, más alquileres. Diseñado para el ritmo real de la montaña.
-          </p>
-        </div>
-
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-12">
-          {/* Feature 1 */}
-          <div className="group">
-            <div className="h-12 w-12 rounded-xl bg-black flex items-center justify-center mb-6">
-              <Database className="h-6 w-6 text-white" />
-            </div>
-            <h3 className="text-2xl font-bold text-black mb-4">
-              Gestión de Inventario en Tiempo Real
-            </h3>
-            <p className="text-slate-600 text-base leading-relaxed">
-              Controla cada par de esquís y cada bota con códigos internos. Visualiza estados de disponibilidad al instante para que nunca prometas material que no tienes en el taller.
+        <AnimatedSection>
+          <div className="mb-20">
+            <h2 className="text-5xl sm:text-6xl font-black text-black mb-6 leading-tight tracking-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
+              El motor de tu rentabilidad
+            </h2>
+            <p className="text-xl text-slate-600 max-w-3xl font-medium">
+              Menos clics, más alquileres. Diseñado para el ritmo real de la montaña.
             </p>
           </div>
+        </AnimatedSection>
+
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {/* Feature 1 */}
+          <AnimatedSection delay={0}>
+            <div className="group p-8 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-100 hover:border-slate-200 hover:shadow-xl transition-all duration-300">
+              <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-lg">
+                <Database className="h-7 w-7 text-white" />
+              </div>
+              <h3 className="text-2xl font-bold text-black mb-4">
+                Gestión de Inventario en Tiempo Real
+              </h3>
+              <p className="text-slate-600 text-base leading-relaxed">
+                Controla cada par de esquís y cada bota con códigos internos. Visualiza estados de disponibilidad al instante para que nunca prometas material que no tienes en el taller.
+              </p>
+            </div>
+          </AnimatedSection>
 
           {/* Feature 2 */}
-          <div className="group">
-            <div className="h-12 w-12 rounded-xl bg-black flex items-center justify-center mb-6">
-              <Users className="h-6 w-6 text-white" />
+          <AnimatedSection delay={100}>
+            <div className="group p-8 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-100 hover:border-slate-200 hover:shadow-xl transition-all duration-300">
+              <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-lg">
+                <Users className="h-7 w-7 text-white" />
+              </div>
+              <h3 className="text-2xl font-bold text-black mb-4">
+                Base de Datos de Clientes 360°
+              </h3>
+              <p className="text-slate-600 text-base leading-relaxed">
+                Acceso total al historial de alquileres y créditos pendientes. Recupera los datos de años anteriores en milisegundos para agilizar la ficha técnica y el ajuste de fijaciones.
+              </p>
             </div>
-            <h3 className="text-2xl font-bold text-black mb-4">
-              Base de Datos de Clientes 360°
-            </h3>
-            <p className="text-slate-600 text-base leading-relaxed">
-              Acceso total al historial de alquileres y créditos pendientes. Recupera los datos de años anteriores en milisegundos para agilizar la ficha técnica y el ajuste de fijaciones.
-            </p>
-          </div>
+          </AnimatedSection>
 
           {/* Feature 3 */}
-          <div className="group">
-            <div className="h-12 w-12 rounded-xl bg-black flex items-center justify-center mb-6">
-              <Zap className="h-6 w-6 text-white" />
+          <AnimatedSection delay={200}>
+            <div className="group p-8 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-100 hover:border-slate-200 hover:shadow-xl transition-all duration-300">
+              <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-pink-600 to-red-500 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-lg">
+                <Zap className="h-7 w-7 text-white" />
+              </div>
+              <h3 className="text-2xl font-bold text-black mb-4">
+                Packs Inteligentes de Alta Velocidad
+              </h3>
+              <p className="text-slate-600 text-base leading-relaxed">
+                Configura packs de "Material + Casco + Botas". El sistema los detecta automáticamente al escanear, aplicando la tarifa correcta sin que tu staff tenga que calcular nada a mano.
+              </p>
             </div>
-            <h3 className="text-2xl font-bold text-black mb-4">
-              Packs Inteligentes de Alta Velocidad
-            </h3>
-            <p className="text-slate-600 text-base leading-relaxed">
-              Configura packs de "Material + Casco + Botas". El sistema los detecta automáticamente al escanear, aplicando la tarifa correcta sin que tu staff tenga que calcular nada a mano.
-            </p>
-          </div>
+          </AnimatedSection>
 
           {/* Feature 4 */}
-          <div className="group">
-            <div className="h-12 w-12 rounded-xl bg-black flex items-center justify-center mb-6">
-              <Clock className="h-6 w-6 text-white" />
+          <AnimatedSection delay={300}>
+            <div className="group p-8 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-100 hover:border-slate-200 hover:shadow-xl transition-all duration-300">
+              <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-lg">
+                <Clock className="h-7 w-7 text-white" />
+              </div>
+              <h3 className="text-2xl font-bold text-black mb-4">
+                Proceso de Salida "Turbo"
+              </h3>
+              <p className="text-slate-600 text-base leading-relaxed">
+                Crea alquileres en segundos combinando el uso de códigos de barras, packs automáticos y precios dinámicos según la temporada. Cierra el ticket y pasa al siguiente cliente antes de que se forme cola.
+              </p>
             </div>
-            <h3 className="text-2xl font-bold text-black mb-4">
-              Proceso de Salida "Turbo"
-            </h3>
-            <p className="text-slate-600 text-base leading-relaxed">
-              Crea alquileres en segundos combinando el uso de códigos de barras, packs automáticos y precios dinámicos según la temporada. Cierra el ticket y pasa al siguiente cliente antes de que se forme cola.
-            </p>
-          </div>
+          </AnimatedSection>
 
           {/* Feature 5 */}
-          <div className="group">
-            <div className="h-12 w-12 rounded-xl bg-black flex items-center justify-center mb-6">
-              <BarChart3 className="h-6 w-6 text-white" />
+          <AnimatedSection delay={400}>
+            <div className="group p-8 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-100 hover:border-slate-200 hover:shadow-xl transition-all duration-300">
+              <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-lg">
+                <BarChart3 className="h-7 w-7 text-white" />
+              </div>
+              <h3 className="text-2xl font-bold text-black mb-4">
+                Informes y Análisis de Rentabilidad
+              </h3>
+              <p className="text-slate-600 text-base leading-relaxed">
+                Identifica qué ítems son los más alquilados y cuáles se quedan en el estante. Estadísticas completas para tomar decisiones basadas en datos reales, no en intuiciones.
+              </p>
             </div>
-            <h3 className="text-2xl font-bold text-black mb-4">
-              Informes y Análisis de Rentabilidad
-            </h3>
-            <p className="text-slate-600 text-base leading-relaxed">
-              Identifica qué ítems son los más alquilados y cuáles se quedan en el estante. Estadísticas completas para tomar decisiones basadas en datos reales, no en intuiciones.
-            </p>
-          </div>
+          </AnimatedSection>
 
           {/* Feature 6 */}
-          <div className="group">
-            <div className="h-12 w-12 rounded-xl bg-black flex items-center justify-center mb-6">
-              <Shield className="h-6 w-6 text-white" />
+          <AnimatedSection delay={500}>
+            <div className="group p-8 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-100 hover:border-slate-200 hover:shadow-xl transition-all duration-300">
+              <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-slate-700 to-slate-900 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-lg">
+                <Shield className="h-7 w-7 text-white" />
+              </div>
+              <h3 className="text-2xl font-bold text-black mb-4">
+                Acceso Multiusuario por Tienda
+              </h3>
+              <p className="text-slate-600 text-base leading-relaxed">
+                Gestiona tu local desde varios ordenadores simultáneamente. Crea perfiles de empleado independientes para que cada miembro del equipo tenga su propio acceso bajo una misma licencia.
+              </p>
             </div>
-            <h3 className="text-2xl font-bold text-black mb-4">
-              Acceso Multiusuario por Tienda
-            </h3>
-            <p className="text-slate-600 text-base leading-relaxed">
-              Gestiona tu local desde varios ordenadores simultáneamente. Crea perfiles de empleado independientes para que cada miembro del equipo tenga su propio acceso bajo una misma licencia.
+          </AnimatedSection>
+        </div>
+      </section>
+
+      {/* App Showcase Section - Nuevo */}
+      <section className="py-32 relative overflow-hidden" style={{ background: 'linear-gradient(180deg, #f8fafc 0%, #ffffff 100%)' }}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <AnimatedSection className="text-center mb-16">
+            <h2 className="text-4xl sm:text-5xl font-black text-black mb-6" style={{ fontFamily: 'Plus Jakarta Sans' }}>
+              Mira cómo funciona
+            </h2>
+            <p className="text-xl text-slate-600 max-w-2xl mx-auto">
+              Una interfaz intuitiva diseñada para la velocidad
             </p>
+          </AnimatedSection>
+
+          <div className="grid lg:grid-cols-2 gap-16 items-center">
+            <AnimatedSection>
+              <FloatingMockup 
+                src="/mockup-alquiler.png" 
+                alt="SkiFlow Rental - Nuevo Alquiler"
+                className="animate-float-delayed"
+              />
+            </AnimatedSection>
+            
+            <AnimatedSection delay={200}>
+              <div className="space-y-8">
+                <div className="flex items-start gap-4">
+                  <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center flex-shrink-0 text-white font-bold">1</div>
+                  <div>
+                    <h3 className="text-xl font-bold text-black mb-2">Escanea el código de barras</h3>
+                    <p className="text-slate-600">Compatible con cualquier lector USB. Plug & Play.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-4">
+                  <div className="h-10 w-10 rounded-full bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center flex-shrink-0 text-white font-bold">2</div>
+                  <div>
+                    <h3 className="text-xl font-bold text-black mb-2">Selecciona el cliente</h3>
+                    <p className="text-slate-600">Búsqueda instantánea por nombre o DNI.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-4">
+                  <div className="h-10 w-10 rounded-full bg-gradient-to-br from-pink-600 to-red-500 flex items-center justify-center flex-shrink-0 text-white font-bold">3</div>
+                  <div>
+                    <h3 className="text-xl font-bold text-black mb-2">Cobra y entrega</h3>
+                    <p className="text-slate-600">Efectivo, tarjeta o mixto. Ticket impreso al instante.</p>
+                  </div>
+                </div>
+              </div>
+            </AnimatedSection>
           </div>
         </div>
       </section>
 
-      {/* Stats Section */}
-      <section className="bg-black py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid md:grid-cols-3 gap-12 text-center">
-            <div>
-              <div className="text-6xl font-black text-white mb-3">3X</div>
-              <div className="text-lg text-slate-400 font-medium">Más rápido que sistemas tradicionales</div>
-            </div>
-            <div>
-              <div className="text-6xl font-black text-white mb-3">100%</div>
-              <div className="text-lg text-slate-400 font-medium">Control de tu inventario en tiempo real</div>
-            </div>
-            <div>
-              <div className="text-6xl font-black text-white mb-3">0</div>
-              <div className="text-lg text-slate-400 font-medium">Colas en temporada alta</div>
-            </div>
+      {/* Stats Section - Con Glassmorphism */}
+      <section className="relative py-24 overflow-hidden" style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #7c3aed 50%, #ec4899 100%)' }}>
+        <div className="absolute inset-0 bg-black/20"></div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="grid md:grid-cols-3 gap-8">
+            <AnimatedSection>
+              <div className="text-center p-8 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/20">
+                <div className="text-6xl font-black text-white mb-3">3X</div>
+                <div className="text-lg text-white/80 font-medium">Más rápido que sistemas tradicionales</div>
+              </div>
+            </AnimatedSection>
+            <AnimatedSection delay={100}>
+              <div className="text-center p-8 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/20">
+                <div className="text-6xl font-black text-white mb-3">100%</div>
+                <div className="text-lg text-white/80 font-medium">Control de tu inventario en tiempo real</div>
+              </div>
+            </AnimatedSection>
+            <AnimatedSection delay={200}>
+              <div className="text-center p-8 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/20">
+                <div className="text-6xl font-black text-white mb-3">0</div>
+                <div className="text-lg text-white/80 font-medium">Colas en temporada alta</div>
+              </div>
+            </AnimatedSection>
           </div>
         </div>
       </section>
 
       {/* Pricing Section */}
       <section id="pricing" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32">
-        <div className="mb-20 text-center">
-          <h2 className="text-5xl sm:text-6xl font-black text-black mb-6 leading-tight tracking-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
-            Planes que escalan con tu inventario
-          </h2>
-          <p className="text-xl text-slate-600 max-w-2xl mx-auto font-medium">
-            Sin letras pequeñas. Todos los planes incluyen TODAS las funciones.
-          </p>
-        </div>
+        <AnimatedSection>
+          <div className="mb-20 text-center">
+            <h2 className="text-5xl sm:text-6xl font-black text-black mb-6 leading-tight tracking-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
+              Planes que escalan con tu inventario
+            </h2>
+            <p className="text-xl text-slate-600 max-w-2xl mx-auto font-medium">
+              Sin letras pequeñas. Todos los planes incluyen TODAS las funciones.
+            </p>
+          </div>
+        </AnimatedSection>
 
         {/* Pricing Cards */}
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Trial Plan */}
-          <div className="relative group">
-            <div className="absolute -inset-0.5 rounded-2xl opacity-0 group-hover:opacity-100 blur transition duration-500" style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #7c3aed 50%, #ec4899 100%)' }}></div>
-            <div className="relative bg-white rounded-2xl border-2 border-slate-200 p-8 hover:border-transparent transition-all duration-300">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="h-12 w-12 rounded-xl flex items-center justify-center shadow-lg" style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #7c3aed 50%, #ec4899 100%)' }}>
-                  <Package className="h-6 w-6 text-white" />
+          <AnimatedSection delay={0}>
+            <div className="relative group h-full">
+              <div className="absolute -inset-0.5 rounded-2xl opacity-0 group-hover:opacity-100 blur transition duration-500" style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #7c3aed 50%, #ec4899 100%)' }}></div>
+              <div className="relative bg-white rounded-2xl border-2 border-slate-200 p-8 hover:border-transparent transition-all duration-300 h-full flex flex-col">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="h-12 w-12 rounded-xl flex items-center justify-center shadow-lg" style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #7c3aed 50%, #ec4899 100%)' }}>
+                    <Package className="h-6 w-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-black">Trial</h3>
+                    <p className="text-xs text-slate-500">Prueba gratuita</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold text-black">Trial</h3>
-                  <p className="text-xs text-slate-500">Prueba gratuita</p>
+                
+                <div className="mb-8">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-5xl font-black text-black">0 €</span>
+                  </div>
+                  <p className="text-sm text-slate-600 mt-2 font-medium">14 días gratis</p>
                 </div>
-              </div>
-              
-              <div className="mb-8">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-5xl font-black text-black">0 €</span>
-                </div>
-                <p className="text-sm text-slate-600 mt-2 font-medium">14 días gratis</p>
-              </div>
 
-              <Button 
-                onClick={() => navigate("/register")} 
-                variant="outline" 
-                className="w-full mb-8 font-bold border-2 border-black text-black hover:bg-black hover:text-white rounded-full py-6"
-              >
-                PROBAR GRATIS
-              </Button>
+                <Button 
+                  onClick={() => navigate("/register")} 
+                  variant="outline" 
+                  className="w-full mb-8 font-bold border-2 border-black text-black hover:bg-black hover:text-white rounded-full py-6 transition-all hover:scale-105"
+                >
+                  PROBAR GRATIS
+                </Button>
 
-              <div className="space-y-4">
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Artículos ilimitados</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Clientes ilimitados</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Usuarios ilimitados</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Todas las funciones</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Soporte incluido</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Modo Offline</span>
+                <div className="space-y-4 flex-1">
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Artículos ilimitados</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Clientes ilimitados</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Usuarios ilimitados</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Todas las funciones</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Soporte incluido</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Modo Offline</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          </AnimatedSection>
 
           {/* Basic Plan */}
-          <div className="relative group">
-            <div className="absolute -inset-0.5 bg-gradient-to-r from-slate-700 to-slate-900 rounded-2xl opacity-0 group-hover:opacity-100 blur transition duration-500"></div>
-            <div className="relative bg-white rounded-2xl border-2 border-slate-200 p-8 hover:border-transparent transition-all duration-300">
-              <div className="absolute -top-3 right-4">
-                <Badge className="bg-red-500 text-white font-black px-3 py-1 shadow-lg text-xs">-30% hasta 31 May</Badge>
-              </div>
-              <div className="flex items-center gap-3 mb-6">
-                <div className="h-12 w-12 rounded-xl bg-black flex items-center justify-center shadow-lg">
-                  <Zap className="h-6 w-6 text-white" />
+          <AnimatedSection delay={100}>
+            <div className="relative group h-full">
+              <div className="absolute -inset-0.5 bg-gradient-to-r from-slate-700 to-slate-900 rounded-2xl opacity-0 group-hover:opacity-100 blur transition duration-500"></div>
+              <div className="relative bg-white rounded-2xl border-2 border-slate-200 p-8 hover:border-transparent transition-all duration-300 h-full flex flex-col">
+                <div className="absolute -top-3 right-4">
+                  <Badge className="bg-red-500 text-white font-black px-3 py-1 shadow-lg text-xs">-30% hasta 31 May</Badge>
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold text-black">Basic</h3>
-                  <p className="text-xs text-slate-500">Para empezar</p>
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="h-12 w-12 rounded-xl bg-black flex items-center justify-center shadow-lg">
+                    <Zap className="h-6 w-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-black">Basic</h3>
+                    <p className="text-xs text-slate-500">Para empezar</p>
+                  </div>
                 </div>
-              </div>
-              
-              <div className="mb-8">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-5xl font-black text-black">950 €</span>
+                
+                <div className="mb-8">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-5xl font-black text-black">950 €</span>
+                  </div>
+                  <p className="text-sm text-slate-600 mt-1 font-medium">+ IVA (21%) = <strong>1.149,50 €</strong>/año</p>
                 </div>
-                <p className="text-sm text-slate-600 mt-1 font-medium">+ IVA (21%) = <strong>1.149,50 €</strong>/año</p>
-              </div>
 
-              <Button 
-                onClick={() => navigate("/register?plan=basic")} 
-                variant="outline" 
-                className="w-full mb-8 font-bold border-2 border-black text-black hover:bg-black hover:text-white rounded-full py-6"
-                data-testid="basic-plan-cta"
-              >
-                CONTRATAR
-              </Button>
+                <Button 
+                  onClick={() => navigate("/register?plan=basic")} 
+                  variant="outline" 
+                  className="w-full mb-8 font-bold border-2 border-black text-black hover:bg-black hover:text-white rounded-full py-6 transition-all hover:scale-105"
+                  data-testid="basic-plan-cta"
+                >
+                  CONTRATAR
+                </Button>
 
-              <div className="space-y-4">
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Hasta 1.000 artículos</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Hasta 5.000 clientes</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Hasta 5 usuarios</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Todas las funciones</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Soporte incluido</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Modo Offline</span>
+                <div className="space-y-4 flex-1">
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Hasta 1.000 artículos</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Hasta 5.000 clientes</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Hasta 5 usuarios</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Todas las funciones</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Soporte incluido</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Modo Offline</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          </AnimatedSection>
 
           {/* Pro Plan - DESTACADO */}
-          <div className="relative group lg:scale-105">
-            <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 rounded-2xl opacity-100 blur-sm"></div>
-            <div className="relative bg-black rounded-2xl p-8 shadow-2xl">
-              <div className="absolute -top-4 left-4">
-                <Badge className="bg-white text-black font-black px-4 py-1.5 shadow-lg text-xs uppercase tracking-wider">
-                  Popular
-                </Badge>
-              </div>
-              <div className="absolute -top-3 right-4">
-                <Badge className="bg-red-500 text-white font-black px-3 py-1 shadow-lg text-xs" data-testid="pro-discount-badge">-30% hasta 31 May</Badge>
-              </div>
-              
-              <div className="flex items-center gap-3 mb-6 mt-2">
-                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center shadow-xl">
-                  <Sparkles className="h-6 w-6 text-white" />
+          <AnimatedSection delay={200}>
+            <div className="relative group lg:scale-105 h-full">
+              <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 rounded-2xl opacity-100 blur-sm animate-gradient" style={{ backgroundSize: '200% 200%' }}></div>
+              <div className="relative bg-black rounded-2xl p-8 shadow-2xl h-full flex flex-col">
+                <div className="absolute -top-4 left-4">
+                  <Badge className="bg-white text-black font-black px-4 py-1.5 shadow-lg text-xs uppercase tracking-wider">
+                    Popular
+                  </Badge>
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold text-white">Pro</h3>
-                  <p className="text-xs text-slate-400">Más vendido</p>
+                <div className="absolute -top-3 right-4">
+                  <Badge className="bg-red-500 text-white font-black px-3 py-1 shadow-lg text-xs" data-testid="pro-discount-badge">-30% hasta 31 May</Badge>
                 </div>
-              </div>
-              
-              <div className="mb-8">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-5xl font-black text-white">1.450 €</span>
+                
+                <div className="flex items-center gap-3 mb-6 mt-2">
+                  <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center shadow-xl">
+                    <Sparkles className="h-6 w-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-white">Pro</h3>
+                    <p className="text-xs text-slate-400">Más vendido</p>
+                  </div>
                 </div>
-                <p className="text-sm text-slate-400 mt-1 font-medium">+ IVA (21%) = <strong className="text-white">1.754,50 €</strong>/año</p>
-              </div>
+                
+                <div className="mb-8">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-5xl font-black text-white">1.450 €</span>
+                  </div>
+                  <p className="text-sm text-slate-400 mt-1 font-medium">+ IVA (21%) = <strong className="text-white">1.754,50 €</strong>/año</p>
+                </div>
 
-              <Button 
-                onClick={() => navigate("/register?plan=pro")} 
-                className="w-full mb-8 bg-white text-black hover:bg-slate-100 font-black rounded-full py-6 shadow-lg hover:shadow-xl transition-all"
-                data-testid="pro-plan-cta"
-              >
-                CONTRATAR AHORA
-              </Button>
+                <Button 
+                  onClick={() => navigate("/register?plan=pro")} 
+                  className="w-full mb-8 bg-white text-black hover:bg-slate-100 font-black rounded-full py-6 shadow-lg hover:shadow-xl transition-all hover:scale-105"
+                  data-testid="pro-plan-cta"
+                >
+                  CONTRATAR AHORA
+                </Button>
 
-              <div className="space-y-4">
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
-                  <span className="text-white font-semibold">Hasta 3.000 artículos</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
-                  <span className="text-white font-semibold">Hasta 40.000 clientes</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
-                  <span className="text-white font-semibold">Hasta 10 usuarios</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
-                  <span className="text-white font-semibold">Todas las funciones</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
-                  <span className="text-white font-semibold">Soporte incluido</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
-                  <span className="text-white font-semibold">Modo Offline</span>
+                <div className="space-y-4 flex-1">
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
+                    <span className="text-white font-semibold">Hasta 3.000 artículos</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
+                    <span className="text-white font-semibold">Hasta 40.000 clientes</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
+                    <span className="text-white font-semibold">Hasta 10 usuarios</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
+                    <span className="text-white font-semibold">Todas las funciones</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
+                    <span className="text-white font-semibold">Soporte incluido</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-white flex-shrink-0 mt-0.5" />
+                    <span className="text-white font-semibold">Modo Offline</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          </AnimatedSection>
 
           {/* Enterprise Plan */}
-          <div className="relative group">
-            <div className="absolute -inset-0.5 bg-gradient-to-r from-slate-700 to-slate-900 rounded-2xl opacity-0 group-hover:opacity-100 blur transition duration-500"></div>
-            <div className="relative bg-white rounded-2xl border-2 border-slate-200 p-8 hover:border-transparent transition-all duration-300">
-              <div className="absolute -top-3 right-4">
-                <Badge className="bg-red-500 text-white font-black px-3 py-1 shadow-lg text-xs" data-testid="enterprise-discount-badge">-30% hasta 31 May</Badge>
-              </div>
-              <div className="flex items-center gap-3 mb-6">
-                <div className="h-12 w-12 rounded-xl bg-black flex items-center justify-center shadow-lg">
-                  <Crown className="h-6 w-6 text-white" />
+          <AnimatedSection delay={300}>
+            <div className="relative group h-full">
+              <div className="absolute -inset-0.5 bg-gradient-to-r from-slate-700 to-slate-900 rounded-2xl opacity-0 group-hover:opacity-100 blur transition duration-500"></div>
+              <div className="relative bg-white rounded-2xl border-2 border-slate-200 p-8 hover:border-transparent transition-all duration-300 h-full flex flex-col">
+                <div className="absolute -top-3 right-4">
+                  <Badge className="bg-red-500 text-white font-black px-3 py-1 shadow-lg text-xs" data-testid="enterprise-discount-badge">-30% hasta 31 May</Badge>
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold text-black">Enterprise</h3>
-                  <p className="text-xs text-slate-500">Sin límites</p>
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="h-12 w-12 rounded-xl bg-black flex items-center justify-center shadow-lg">
+                    <Crown className="h-6 w-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-black">Enterprise</h3>
+                    <p className="text-xs text-slate-500">Sin límites</p>
+                  </div>
                 </div>
-              </div>
-              
-              <div className="mb-8">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-5xl font-black text-black">1.950 €</span>
+                
+                <div className="mb-8">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-5xl font-black text-black">1.950 €</span>
+                  </div>
+                  <p className="text-sm text-slate-600 mt-1 font-medium">+ IVA (21%) = <strong>2.359,50 €</strong>/año</p>
                 </div>
-                <p className="text-sm text-slate-600 mt-1 font-medium">+ IVA (21%) = <strong>2.359,50 €</strong>/año</p>
-              </div>
 
-              <Button 
-                onClick={() => navigate("/register?plan=enterprise")} 
-                variant="outline" 
-                className="w-full mb-8 font-bold border-2 border-black text-black hover:bg-black hover:text-white rounded-full py-6"
-                data-testid="enterprise-plan-cta"
-              >
-                CONTRATAR
-              </Button>
+                <Button 
+                  onClick={() => navigate("/register?plan=enterprise")} 
+                  variant="outline" 
+                  className="w-full mb-8 font-bold border-2 border-black text-black hover:bg-black hover:text-white rounded-full py-6 transition-all hover:scale-105"
+                  data-testid="enterprise-plan-cta"
+                >
+                  CONTRATAR
+                </Button>
 
-              <div className="space-y-4">
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Artículos ilimitados</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Clientes ilimitados</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Hasta 15 usuarios</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Todas las funciones</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Soporte incluido</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
-                  <span className="text-slate-700 font-medium">Modo Offline</span>
+                <div className="space-y-4 flex-1">
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Artículos ilimitados</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Clientes ilimitados</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Hasta 15 usuarios</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Todas las funciones</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Soporte incluido</span>
+                  </div>
+                  <div className="flex items-start gap-3 text-sm">
+                    <Check className="h-5 w-5 text-black flex-shrink-0 mt-0.5" />
+                    <span className="text-slate-700 font-medium">Modo Offline</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          </AnimatedSection>
         </div>
       </section>
 
       {/* FAQ Section */}
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-32">
-        <div className="text-center mb-16">
-          <h2 className="text-5xl sm:text-6xl font-black text-black mb-6 leading-tight tracking-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
-            Preguntas Frecuentes
-          </h2>
-          <p className="text-xl text-slate-600 font-medium">
-            Todo lo que necesitas saber sobre SkiFlow Rental
-          </p>
-        </div>
+        <AnimatedSection>
+          <div className="text-center mb-16">
+            <h2 className="text-5xl sm:text-6xl font-black text-black mb-6 leading-tight tracking-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
+              Preguntas Frecuentes
+            </h2>
+            <p className="text-xl text-slate-600 font-medium">
+              Todo lo que necesitas saber sobre SkiFlow Rental
+            </p>
+          </div>
+        </AnimatedSection>
 
         <div className="space-y-4">
           {faqs.map((faq, index) => (
-            <div 
-              key={index}
-              className="bg-white border-2 border-slate-200 rounded-2xl overflow-hidden transition-all duration-300 hover:border-slate-300"
-            >
-              <button
-                onClick={() => toggleFaq(index)}
-                className="w-full px-8 py-6 flex items-center justify-between text-left transition-colors hover:bg-slate-50"
-              >
-                <span className="text-lg font-bold text-black pr-8">
-                  {faq.question}
-                </span>
-                <ChevronDown 
-                  className={`h-6 w-6 text-black flex-shrink-0 transition-transform duration-300 ${
-                    openFaq === index ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-              
+            <AnimatedSection key={index} delay={index * 50}>
               <div 
-                className={`overflow-hidden transition-all duration-300 ${
-                  openFaq === index ? 'max-h-96' : 'max-h-0'
-                }`}
+                className="bg-white border-2 border-slate-200 rounded-2xl overflow-hidden transition-all duration-300 hover:border-slate-300 hover:shadow-lg"
               >
-                <div className="px-8 pb-6 text-slate-600 text-base leading-relaxed">
-                  {faq.answer}
+                <button
+                  onClick={() => toggleFaq(index)}
+                  className="w-full px-8 py-6 flex items-center justify-between text-left transition-colors hover:bg-slate-50"
+                >
+                  <span className="text-lg font-bold text-black pr-8">
+                    {faq.question}
+                  </span>
+                  <ChevronDown 
+                    className={`h-6 w-6 text-black flex-shrink-0 transition-transform duration-300 ${
+                      openFaq === index ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                
+                <div 
+                  className={`overflow-hidden transition-all duration-300 ${
+                    openFaq === index ? 'max-h-96' : 'max-h-0'
+                  }`}
+                >
+                  <div className="px-8 pb-6 text-slate-600 text-base leading-relaxed">
+                    {faq.answer}
+                  </div>
                 </div>
               </div>
-            </div>
+            </AnimatedSection>
           ))}
         </div>
       </section>
 
       {/* CTA Section */}
-      <section className="bg-black py-32">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-5xl sm:text-6xl font-black text-white mb-6 leading-tight tracking-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
-            ¿Listo para eliminar las colas de una vez por todas?
-          </h2>
-          <p className="text-xl text-slate-400 mb-12 max-w-2xl mx-auto font-medium leading-relaxed">
-            Únete a los profesionales que ya han recuperado el "Flow" de su negocio con SkiFlow Rental.
-          </p>
-          <Button 
-            size="lg"
-            className="bg-white text-black hover:bg-slate-100 text-base px-12 py-7 font-bold rounded-full shadow-2xl hover:shadow-white/20 transition-all"
-            onClick={() => navigate("/register")}
-          >
-            EMPEZAR PRUEBA ILIMITADA GRATIS
-          </Button>
+      <section className="relative py-32 overflow-hidden" style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #7c3aed 50%, #ec4899 100%)' }}>
+        <div className="absolute inset-0">
+          <div className="absolute top-0 left-1/4 w-96 h-96 bg-white/5 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-pink-500/10 rounded-full blur-3xl"></div>
+        </div>
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+          <AnimatedSection>
+            <h2 className="text-5xl sm:text-6xl font-black text-white mb-6 leading-tight tracking-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
+              ¿Listo para eliminar las colas de una vez por todas?
+            </h2>
+            <p className="text-xl text-white/80 mb-12 max-w-2xl mx-auto font-medium leading-relaxed">
+              Únete a los profesionales que ya han recuperado el "Flow" de su negocio con SkiFlow Rental.
+            </p>
+            <Button 
+              size="lg"
+              className="bg-white text-black hover:bg-white/90 text-base px-12 py-7 font-bold rounded-full shadow-2xl hover:shadow-white/20 transition-all hover:scale-105"
+              onClick={() => navigate("/register")}
+            >
+              EMPEZAR PRUEBA ILIMITADA GRATIS
+            </Button>
+          </AnimatedSection>
         </div>
       </section>
 
