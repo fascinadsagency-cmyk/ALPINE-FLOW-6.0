@@ -304,36 +304,31 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Features Section - Glassmorphism on dark bg */}
-      <section className="relative py-32 overflow-hidden" style={{ background: 'linear-gradient(160deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)' }}>
-        {/* Background orbs */}
-        <div className="absolute top-20 left-10 w-80 h-80 bg-blue-600/15 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-600/15 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-pink-600/10 rounded-full blur-3xl pointer-events-none"></div>
-
+      {/* Features Section */}
+      <section className="relative py-32 overflow-hidden bg-white border-t border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <AnimatedSection>
             <div className="mb-20">
-              <h2 className="text-5xl sm:text-6xl font-black text-white mb-6 leading-tight tracking-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
+              <h2 className="text-5xl sm:text-6xl font-black text-black mb-6 leading-tight tracking-tight" style={{ fontFamily: 'Plus Jakarta Sans' }}>
                 El motor de tu rentabilidad
               </h2>
-              <p className="text-xl text-white/70 max-w-3xl font-medium">
+              <p className="text-xl text-slate-600 max-w-3xl font-medium">
                 Menos clics, más alquileres. Diseñado para el ritmo real de la montaña.
               </p>
             </div>
           </AnimatedSection>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {/* Feature 1 */}
             <AnimatedSection delay={0}>
-              <div className="glass-card group rounded-2xl p-8 h-full">
+              <div className="group p-8 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-100 hover:border-slate-200 hover:shadow-xl transition-all duration-300 h-full">
                 <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
                   <Database className="h-7 w-7 text-white" />
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-4">
+                <h3 className="text-2xl font-bold text-black mb-4">
                   Gestión de Inventario en Tiempo Real
                 </h3>
-                <p className="text-white/65 text-base leading-relaxed">
+                <p className="text-slate-600 text-base leading-relaxed">
                   Controla cada par de esquís y cada bota con códigos internos. Visualiza estados de disponibilidad al instante para que nunca prometas material que no tienes en el taller.
                 </p>
               </div>
@@ -341,14 +336,14 @@ export default function LandingPage() {
 
             {/* Feature 2 */}
             <AnimatedSection delay={80}>
-              <div className="glass-card group rounded-2xl p-8 h-full">
+              <div className="group p-8 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-100 hover:border-slate-200 hover:shadow-xl transition-all duration-300 h-full">
                 <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
                   <Users className="h-7 w-7 text-white" />
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-4">
+                <h3 className="text-2xl font-bold text-black mb-4">
                   Base de Datos de Clientes 360°
                 </h3>
-                <p className="text-white/65 text-base leading-relaxed">
+                <p className="text-slate-600 text-base leading-relaxed">
                   Acceso total al historial de alquileres y créditos pendientes. Recupera los datos de años anteriores en milisegundos para agilizar la ficha técnica y el ajuste de fijaciones.
                 </p>
               </div>
@@ -356,14 +351,14 @@ export default function LandingPage() {
 
             {/* Feature 3 */}
             <AnimatedSection delay={160}>
-              <div className="glass-card group rounded-2xl p-8 h-full">
+              <div className="group p-8 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-100 hover:border-slate-200 hover:shadow-xl transition-all duration-300 h-full">
                 <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-pink-600 to-red-500 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
                   <Zap className="h-7 w-7 text-white" />
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-4">
+                <h3 className="text-2xl font-bold text-black mb-4">
                   Packs Inteligentes de Alta Velocidad
                 </h3>
-                <p className="text-white/65 text-base leading-relaxed">
+                <p className="text-slate-600 text-base leading-relaxed">
                   Configura packs de "Material + Casco + Botas". El sistema los detecta automáticamente al escanear, aplicando la tarifa correcta sin que tu staff tenga que calcular nada a mano.
                 </p>
               </div>
@@ -371,14 +366,14 @@ export default function LandingPage() {
 
             {/* Feature 4 */}
             <AnimatedSection delay={240}>
-              <div className="glass-card group rounded-2xl p-8 h-full">
+              <div className="group p-8 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-100 hover:border-slate-200 hover:shadow-xl transition-all duration-300 h-full">
                 <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
                   <Clock className="h-7 w-7 text-white" />
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-4">
+                <h3 className="text-2xl font-bold text-black mb-4">
                   Proceso de Salida "Turbo"
                 </h3>
-                <p className="text-white/65 text-base leading-relaxed">
+                <p className="text-slate-600 text-base leading-relaxed">
                   Crea alquileres en segundos combinando el uso de códigos de barras, packs automáticos y precios dinámicos según la temporada. Cierra el ticket y pasa al siguiente cliente antes de que se forme cola.
                 </p>
               </div>
@@ -386,14 +381,14 @@ export default function LandingPage() {
 
             {/* Feature 5 */}
             <AnimatedSection delay={320}>
-              <div className="glass-card group rounded-2xl p-8 h-full">
+              <div className="group p-8 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-100 hover:border-slate-200 hover:shadow-xl transition-all duration-300 h-full">
                 <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
                   <BarChart3 className="h-7 w-7 text-white" />
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-4">
+                <h3 className="text-2xl font-bold text-black mb-4">
                   Informes y Análisis de Rentabilidad
                 </h3>
-                <p className="text-white/65 text-base leading-relaxed">
+                <p className="text-slate-600 text-base leading-relaxed">
                   Identifica qué ítems son los más alquilados y cuáles se quedan en el estante. Estadísticas completas para tomar decisiones basadas en datos reales, no en intuiciones.
                 </p>
               </div>
@@ -401,14 +396,14 @@ export default function LandingPage() {
 
             {/* Feature 6 */}
             <AnimatedSection delay={400}>
-              <div className="glass-card group rounded-2xl p-8 h-full">
-                <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-slate-500 to-slate-700 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
+              <div className="group p-8 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-100 hover:border-slate-200 hover:shadow-xl transition-all duration-300 h-full">
+                <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-slate-700 to-slate-900 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
                   <Shield className="h-7 w-7 text-white" />
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-4">
+                <h3 className="text-2xl font-bold text-black mb-4">
                   Acceso Multiusuario por Tienda
                 </h3>
-                <p className="text-white/65 text-base leading-relaxed">
+                <p className="text-slate-600 text-base leading-relaxed">
                   Gestiona tu local desde varios ordenadores simultáneamente. Crea perfiles de empleado independientes para que cada miembro del equipo tenga su propio acceso bajo una misma licencia.
                 </p>
               </div>
