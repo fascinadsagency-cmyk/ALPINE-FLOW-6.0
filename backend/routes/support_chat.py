@@ -12,7 +12,7 @@ from database import db
 from multitenant import get_current_user, CurrentUser
 from helpers import PLAN_LIMITS
 
-router = APIRouter()
+router = APIRouter(prefix="/api")
 logger = logging.getLogger(__name__)
 
 SYSTEM_PROMPT_TEMPLATE = """Eres el asistente de soporte técnico experto de SkiFlow Rental, un software TPV y de gestión para tiendas de alquiler de esquí y material de montaña.
