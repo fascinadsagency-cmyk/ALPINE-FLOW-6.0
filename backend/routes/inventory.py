@@ -10,7 +10,7 @@ from models import (
 from helpers import (
     check_plan_limit, normalize_type_name, format_type_label,
     ensure_type_and_tariff_exist, auto_cleanup_empty_type,
-    sync_item_types_from_inventory
+    sync_item_types_from_inventory, get_plan_limits
 )
 from multitenant import get_current_user, CurrentUser, require_admin
 import uuid
