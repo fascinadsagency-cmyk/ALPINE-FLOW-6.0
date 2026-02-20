@@ -528,7 +528,6 @@ async def check_and_send_trial_reminders(db, reminder_days=3):
 
 
 # ======================== DATA RETENTION POLICY ========================
-# Policy: expired stores kept in read-only mode for 60 days, then hard-deleted.
 # Warnings sent at day 30 (30 days left) and day 53 (7 days left).
 
 RETENTION_DAYS_TOTAL = 60
