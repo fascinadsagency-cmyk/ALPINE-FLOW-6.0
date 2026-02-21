@@ -55,6 +55,17 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 - Tickets guardados en MongoDB (collection: support_tickets)
 - Feedback visual con mensaje de éxito
 
+### Bug Crítico Extensión de Alquileres (CORREGIDO - Feb 2026)
+- **Problema**: Al extender un alquiler tras devolución parcial con reembolso, el sistema cobraba €0 o montos incorrectos
+- **Causa raíz**: Cálculo antiguo: `difference = price_new_days - price_old_days` no consideraba el `paid_amount` reducido tras reembolsos
+- **Solución implementada**: Cálculo proporcional:
+  1. `price_old_days` = tarifa(items_activos, días_antiguos)
+  2. `price_all_old` = tarifa(todos_items, días_antiguos)
+  3. `paid_for_active` = paid_amount × (price_old_days / price_all_old)
+  4. `difference` = max(0, price_new_days - paid_for_active)
+- **Archivos modificados**: backend/routes/rentals.py (extend-items + calculate-extension endpoints)
+- **Testing**: 100% pass - 14/14 tests (iteration_94.json)
+
 ## Tareas Pendientes
 - [ ] Sidebar colapsable (P1)
 - [ ] Actualizar número de WhatsApp en Support.jsx (placeholder: 34600000000)
