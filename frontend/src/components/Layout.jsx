@@ -43,6 +43,7 @@ export default function Layout() {
     { to: "/alquileres-activos", icon: ShoppingCart, label: t('nav.activeRentals') },
     { to: "/devoluciones", icon: RotateCcw, label: t('nav.returns') },
     { to: "/clientes", icon: Users, label: t('nav.customers') },
+    { to: "/reservas-online", icon: Globe, label: "Reservas Online" },
     { to: "/proveedores", icon: Building2, label: t('nav.providers') },
     { to: "/inventario", icon: Package, label: t('nav.inventory') },
     { to: "/tarifas", icon: DollarSign, label: t('nav.tariffs'), adminOnly: true },
