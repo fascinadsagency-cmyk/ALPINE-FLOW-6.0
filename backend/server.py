@@ -13,7 +13,8 @@ from datetime import datetime, timezone, timedelta
 from routes import (
     auth, customers, inventory, rentals,
     maintenance, reports, dashboard, sources,
-    cash, settings, billing, superadmin, support_chat, support_tickets
+    cash, settings, billing, superadmin, support_chat, support_tickets,
+    external_bookings
 )
 
 app = FastAPI(title="AlpineFlow API")
@@ -33,6 +34,7 @@ app.include_router(billing.router)
 app.include_router(superadmin.router)
 app.include_router(support_chat.router)
 app.include_router(support_tickets.router)
+app.include_router(external_bookings.router)
 
 app.add_middleware(
     CORSMiddleware,
