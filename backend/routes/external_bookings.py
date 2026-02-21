@@ -26,15 +26,30 @@ class ApiKeyCreate(BaseModel):
 
 
 class ExternalBookingPayload(BaseModel):
-    localizador: str                  # e.g. "#RES-1234"
-    client_name: str
-    client_email: Optional[str] = None
-    client_phone: Optional[str] = None
-    client_dni: Optional[str] = None
+    """
+    Universal booking payload - platform agnostic.
+    All fields use standard naming for maximum compatibility.
+    """
+    # Required fields
+    customer_name: str                # Full name of the customer
     start_date: str                   # ISO date "YYYY-MM-DD"
     end_date: str                     # ISO date "YYYY-MM-DD"
-    categories: List[str]             # e.g. ["Pack Esquí Adulto", "Casco Infantil"]
+    items: List[str]                  # Categories/products requested, e.g. ["Adult Ski Pack", "Child Helmet"]
+    
+    # Optional fields
+    reference: Optional[str] = None   # External order/booking ID (e.g. "#ORD-1234", "WC-5678")
+    customer_email: Optional[str] = None
+    customer_phone: Optional[str] = None
+    customer_id_number: Optional[str] = None  # DNI, passport, etc.
     notes: Optional[str] = None
+    
+    # Legacy field aliases (for backwards compatibility)
+    localizador: Optional[str] = None  # Alias for reference
+    client_name: Optional[str] = None  # Alias for customer_name
+    client_email: Optional[str] = None # Alias for customer_email
+    client_phone: Optional[str] = None # Alias for customer_phone
+    client_dni: Optional[str] = None   # Alias for customer_id_number
+    categories: Optional[List[str]] = None  # Alias for items
 
 
 class FulfillBookingRequest(BaseModel):
