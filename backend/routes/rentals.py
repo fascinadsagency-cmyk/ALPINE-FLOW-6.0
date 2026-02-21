@@ -2265,9 +2265,10 @@ async def process_refund(rental_id: str, refund: RefundRequest, current_user: Cu
         "operation_number": operation_number,
         "refund_amount": refund.refund_amount,
         "days_refunded": refund.days_to_refund,
-        "new_days": new_days,
-        "new_total": new_total,
-        "rental": updated_rental
+        "new_days":     new_days,
+        "new_total":    new_total,
+        "refund_amount": safe_refund,   # ← the actual capped server-calculated refund
+        "rental":       updated_rental,
     }
 
 @router.post("/rentals/{rental_id}/quick-return")
