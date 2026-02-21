@@ -296,7 +296,7 @@ export default function LandingPage() {
             <AnimatedSection delay={400} className="hidden lg:block">
               <FloatingMockup 
                 src="/mockup-inventario.png" 
-                alt="SkiFlow Rental - Gestión de Inventario"
+                alt="Vista del inventario en el TPV de alquiler de esquís de SkiFlow Rental"
                 className="transform rotate-1 hover:rotate-0 transition-transform duration-700"
                 floatClass="animate-float"
               />
