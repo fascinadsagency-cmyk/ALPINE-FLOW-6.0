@@ -1910,14 +1910,7 @@ export default function Returns() {
                             onClick={() => {
                               const newDiscount = Math.max(0, discountDays - 1);
                               setDiscountDays(newDiscount);
-                              // Calcular con tarifas reales
-                              const itemTypes = (rental.items || []).filter(i => !i.returned).map(i => i.item_type);
-                              const originalPrice = calculateTariffPrice(itemTypes, rental.days, storePacks, storeTariffs);
-                              const effectivePrice = calculateTariffPrice(itemTypes, rental.days - newDiscount, storePacks, storeTariffs);
-                              const fallbackOriginal = rental.total_amount;
-                              const fallbackNew = rental.total_amount * (rental.days - newDiscount) / rental.days;
-                              const credit = (originalPrice > 0 ? originalPrice : fallbackOriginal) - (effectivePrice > 0 ? effectivePrice : fallbackNew);
-                              setDiscountCredit(+(Math.max(0, credit)).toFixed(2));
+                              setDiscountCredit(computeDiscountCredit(newDiscount, rental));
                             }}
                             disabled={discountDays <= 0}
                           >
@@ -1932,14 +1925,7 @@ export default function Returns() {
                               const maxDays = rental?.days || 1;
                               const newDiscount = Math.min(maxDays, discountDays + 1);
                               setDiscountDays(newDiscount);
-                              // Calcular con tarifas reales
-                              const itemTypes = (rental.items || []).filter(i => !i.returned).map(i => i.item_type);
-                              const originalPrice = calculateTariffPrice(itemTypes, rental.days, storePacks, storeTariffs);
-                              const effectivePrice = calculateTariffPrice(itemTypes, rental.days - newDiscount, storePacks, storeTariffs);
-                              const fallbackOriginal = rental.total_amount;
-                              const fallbackNew = newDiscount >= rental.days ? 0 : rental.total_amount * (rental.days - newDiscount) / rental.days;
-                              const credit = (originalPrice > 0 ? originalPrice : fallbackOriginal) - (effectivePrice > 0 ? effectivePrice : fallbackNew);
-                              setDiscountCredit(+(Math.max(0, credit)).toFixed(2));
+                              setDiscountCredit(computeDiscountCredit(newDiscount, rental));
                             }}
                             disabled={discountDays >= (rental?.days || 1)}
                           >
