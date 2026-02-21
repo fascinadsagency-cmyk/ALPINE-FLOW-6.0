@@ -24,7 +24,8 @@ import {
   Cog,
   HelpCircle,
   Headphones,
-  UserCircle
+  UserCircle,
+  Globe
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
