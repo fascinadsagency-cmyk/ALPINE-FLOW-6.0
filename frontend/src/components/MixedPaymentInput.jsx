@@ -24,16 +24,17 @@ const MixedPaymentInput = ({
   disabled = false,
   className = "",
 }) => {
+  const absTotal = Math.abs(total);
+  
   const [mode, setMode] = useState("cash"); // cash | card | mixed | pending | online
-  const [cashAmount, setCashAmount] = useState("");
+  // Initialize cashAmount with total if > 0, otherwise empty
+  const [cashAmount, setCashAmount] = useState(absTotal > 0 ? absTotal.toFixed(2) : "");
   const [cardAmount, setCardAmount] = useState("");
   const [cashGiven, setCashGiven] = useState(""); // efectivo entregado (para cambio)
 
-  const absTotal = Math.abs(total);
-
-  // Auto-initialize: when the component mounts with a positive total, fill cash field immediately
+  // Auto-update cash field when total changes (e.g., from parent re-render)
   useEffect(() => {
-    if (absTotal > 0 && cashAmount === "" && mode === "cash") {
+    if (absTotal > 0 && mode === "cash" && (cashAmount === "" || parseFloat(cashAmount) === 0)) {
       setCashAmount(absTotal.toFixed(2));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
