@@ -2211,51 +2211,50 @@ async def process_refund(rental_id: str, refund: RefundRequest, current_user: Cu
     # Get customer info
     customer = await db.customers.find_one({**current_user.get_store_filter(), **{"id": rental["customer_id"]}}, {"_id": 0})
     customer_name = customer["name"] if customer else rental.get("customer_name", "Cliente")
-    
-    # Calculate new values
-    original_days = rental["days"]
+
+    # Calculate new values using safe_refund (server-side calculated)
     new_days = original_days - refund.days_to_refund
-    new_total = rental["total_amount"] - refund.refund_amount
-    new_paid = rental["paid_amount"] - refund.refund_amount
-    new_pending = new_total - new_paid
-    
+    new_total = round(rental["total_amount"] - safe_refund, 2)
+    new_paid  = round(rental["paid_amount"]   - safe_refund, 2)
+    new_pending = max(0, round(new_total - new_paid, 2))
+
     # Calculate new end date
-    start_date = datetime.fromisoformat(rental["start_date"].replace('Z', '+00:00'))
+    start_date   = datetime.fromisoformat(rental["start_date"].replace('Z', '+00:00'))
     new_end_date = start_date + timedelta(days=new_days - 1) if new_days > 0 else start_date
-    
+
     # Update rental record
     await db.rentals.update_one(
         {"id": rental_id},
         {
             "$set": {
-                "days": new_days,
-                "end_date": new_end_date.isoformat(),
-                "total_amount": new_total,
-                "paid_amount": new_paid,
-                "pending_amount": max(0, new_pending)
+                "days":            new_days,
+                "end_date":        new_end_date.isoformat(),
+                "total_amount":    new_total,
+                "paid_amount":     new_paid,
+                "pending_amount":  new_pending,
             }
         }
     )
-    
+
     # Create NEGATIVE cash movement (refund) — uses ORIGINAL payment method
     refund_movement_id = str(uuid.uuid4())
-    operation_number = await get_next_operation_number(current_user.store_id)
+    operation_number   = await get_next_operation_number(current_user.store_id)
     original_payment_method = rental.get("payment_method", "cash")
     refund_doc = {
-        "id": refund_movement_id,
-        "store_id": current_user.store_id,
+        "id":               refund_movement_id,
+        "store_id":         current_user.store_id,
         "operation_number": operation_number,
-        "session_id": active_session["id"],
-        "movement_type": "expense",
-        "amount": refund.refund_amount,
-        "payment_method": original_payment_method,
-        "category": "refund",
-        "concept": f"Reembolso #{rental_id[:8]} - {customer_name} ({refund.days_to_refund} día(s))",
-        "reference_id": rental_id,
-        "customer_name": customer_name,
-        "notes": f"Reembolso {refund.days_to_refund} día(s) no disfrutado(s). {refund.reason}".strip(),
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "created_by": current_user.username
+        "session_id":       active_session["id"],
+        "movement_type":    "expense",
+        "amount":           safe_refund,           # ← always the capped server-calculated amount
+        "payment_method":   original_payment_method,
+        "category":         "refund",
+        "concept":          f"Reembolso #{rental_id[:8]} - {customer_name} ({refund.days_to_refund} día(s))",
+        "reference_id":     rental_id,
+        "customer_name":    customer_name,
+        "notes":            f"Reembolso {refund.days_to_refund} día(s) no disfrutado(s). {refund.reason}".strip(),
+        "created_at":       datetime.now(timezone.utc).isoformat(),
+        "created_by":       current_user.username,
     }
     await db.cash_movements.insert_one(refund_doc)
     
