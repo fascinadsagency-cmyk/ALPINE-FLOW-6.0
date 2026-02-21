@@ -21,7 +21,7 @@ import Tariffs from "@/pages/Tariffs";
 import Reports from "@/pages/Reports";
 import Maintenance from "@/pages/Maintenance";
 import CashRegister from "@/pages/CashRegister";
-import Integrations from "@/pages/Integrations";
+import OnlineBookings from "@/pages/OnlineBookings";
 import ActiveRentals from "@/pages/ActiveRentals";
 import Providers from "@/pages/Providers";
 import Settings from "@/pages/Settings";
