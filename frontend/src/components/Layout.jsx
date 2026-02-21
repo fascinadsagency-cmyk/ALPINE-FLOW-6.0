@@ -41,7 +41,6 @@ export default function Layout() {
     { to: "/", icon: LayoutDashboard, label: t('nav.dashboard') },
     { to: "/nuevo-alquiler", icon: ShoppingCart, label: t('nav.newRental') },
     { to: "/alquileres-activos", icon: ShoppingCart, label: t('nav.activeRentals') },
-    { to: "/reservas-online", icon: Globe, label: "Reservas Online" },
     { to: "/devoluciones", icon: RotateCcw, label: t('nav.returns') },
     { to: "/clientes", icon: Users, label: t('nav.customers') },
     { to: "/proveedores", icon: Building2, label: t('nav.providers') },
