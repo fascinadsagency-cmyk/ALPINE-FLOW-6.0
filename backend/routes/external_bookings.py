@@ -30,17 +30,17 @@ class ExternalBookingPayload(BaseModel):
     Universal booking payload - platform agnostic.
     All fields use standard naming for maximum compatibility.
     """
-    # Required fields
-    customer_name: str                # Full name of the customer
+    # Primary fields (preferred naming)
+    customer_name: Optional[str] = None
     start_date: str                   # ISO date "YYYY-MM-DD"
     end_date: str                     # ISO date "YYYY-MM-DD"
-    items: List[str]                  # Categories/products requested, e.g. ["Adult Ski Pack", "Child Helmet"]
+    items: Optional[List[str]] = None # Categories/products requested
     
-    # Optional fields
-    reference: Optional[str] = None   # External order/booking ID (e.g. "#ORD-1234", "WC-5678")
+    # Optional customer info
     customer_email: Optional[str] = None
     customer_phone: Optional[str] = None
     customer_id_number: Optional[str] = None  # DNI, passport, etc.
+    reference: Optional[str] = None   # External order/booking ID
     notes: Optional[str] = None
     
     # Legacy field aliases (for backwards compatibility)
