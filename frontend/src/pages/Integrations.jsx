@@ -292,24 +292,34 @@ export default function Integrations() {
 
         {/* ── API Keys Tab ── */}
         <TabsContent value="api" className="space-y-6">
-          {/* Intro card */}
-          <Card className="border-blue-200 bg-blue-50/50">
-            <CardContent className="p-5">
-              <div className="flex gap-4 items-start">
-                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center flex-shrink-0 shadow-md">
-                  <Globe className="h-5 w-5 text-white" />
+          {/* Hero intro card */}
+          <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50">
+            <CardContent className="p-6">
+              <div className="flex gap-5 items-start">
+                <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0 shadow-lg">
+                  <Globe className="h-6 w-6 text-white" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-slate-900 mb-1">Recibe reservas desde tu web</h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    Genera una API Key Secret y úsala en tu web (WooCommerce, Shopify, etc.) para enviar reservas
-                    directamente a la sala de espera de SkiFlow. El stock <strong>no se bloquea</strong> hasta que 
-                    el dependiente confirme la entrega física en el mostrador.
+                <div className="flex-1">
+                  <h3 className="font-bold text-xl text-slate-900 mb-2">API REST Universal</h3>
+                  <p className="text-slate-600 leading-relaxed mb-4">
+                    Recibe reservas desde <strong>cualquier plataforma web</strong>: Wix, Squarespace, Webflow, 
+                    WordPress, código personalizado, o automatizaciones con <strong>Zapier</strong>, <strong>Make</strong>, <strong>n8n</strong>.
                   </p>
-                  <div className="mt-3 font-mono text-xs bg-white border border-blue-200 rounded-lg px-3 py-2 text-slate-600">
-                    POST &nbsp;<span className="text-blue-600">/api/v1/external-bookings</span>
-                    &nbsp;&nbsp;
-                    <span className="text-slate-400">Authorization: Bearer &lt;API_KEY&gt;</span>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant="outline" className="bg-white">Wix</Badge>
+                    <Badge variant="outline" className="bg-white">Squarespace</Badge>
+                    <Badge variant="outline" className="bg-white">Webflow</Badge>
+                    <Badge variant="outline" className="bg-white">WordPress</Badge>
+                    <Badge variant="outline" className="bg-white">Shopify</Badge>
+                    <Badge variant="outline" className="bg-white">Custom Code</Badge>
+                    <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">
+                      <Zap className="h-3 w-3 mr-1" />
+                      Zapier
+                    </Badge>
+                    <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
+                      <Zap className="h-3 w-3 mr-1" />
+                      Make
+                    </Badge>
                   </div>
                 </div>
               </div>
@@ -325,7 +335,7 @@ export default function Integrations() {
                   <div>
                     <p className="font-bold text-amber-800">¡Copia tu API Key ahora!</p>
                     <p className="text-sm text-amber-700 mt-0.5">
-                      Esta clave solo se muestra una vez. No la pierdas.
+                      Esta clave solo se muestra una vez. Guárdala en un lugar seguro.
                     </p>
                   </div>
                 </div>
@@ -371,14 +381,14 @@ export default function Integrations() {
                 Generar Nueva API Key
               </CardTitle>
               <CardDescription>
-                Asigna un nombre descriptivo (ej. "WooCommerce Tienda Principal") para identificarla
+                Crea una clave secreta para autenticar las peticiones desde tu web
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex gap-3">
                 <Input
                   data-testid="api-key-name-input"
-                  placeholder="Nombre de la integración (ej. WooCommerce, Shopify...)"
+                  placeholder="Nombre descriptivo (ej. Mi Web Principal, Zapier Producción...)"
                   value={newKeyName}
                   onChange={(e) => setNewKeyName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleCreateApiKey()}
@@ -404,7 +414,7 @@ export default function Integrations() {
           {/* Existing keys */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">API Keys activas</CardTitle>
+              <CardTitle className="text-lg">API Keys Activas</CardTitle>
               <CardDescription>
                 Las claves son secretas. Solo se muestra el prefijo para identificación.
               </CardDescription>
@@ -467,30 +477,241 @@ export default function Integrations() {
             </CardContent>
           </Card>
 
-          {/* Payload reference */}
+          {/* API Documentation */}
           <Card className="border-slate-200">
             <CardHeader>
-              <CardTitle className="text-base">Referencia del Payload JSON</CardTitle>
-              <CardDescription>Ejemplo de llamada desde WooCommerce/Shopify</CardDescription>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <BookOpen className="h-5 w-5" />
+                Documentación de la API
+              </CardTitle>
+              <CardDescription>
+                Copia estos ejemplos para integrar tu web con SkiFlow
+              </CardDescription>
             </CardHeader>
-            <CardContent>
-              <pre className="bg-slate-900 text-emerald-400 rounded-xl p-4 text-xs overflow-x-auto leading-relaxed">
-{`POST /api/v1/external-bookings
-Authorization: Bearer sk_live_YOUR_KEY_HERE
-Content-Type: application/json
+            <CardContent className="space-y-6">
+              {/* Endpoint info */}
+              <div className="p-4 rounded-xl bg-slate-900 border border-slate-700">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <Badge className="bg-emerald-500 text-white font-mono text-xs">POST</Badge>
+                    <span className="font-mono text-sm text-slate-200">/api/v1/external-bookings</span>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => copyToClipboard(`${API_BASE_URL}/api/v1/external-bookings`)}
+                    className="text-slate-400 hover:text-white h-7"
+                  >
+                    <Copy className="h-3.5 w-3.5 mr-1" />
+                    Copiar URL
+                  </Button>
+                </div>
+                <div className="font-mono text-xs text-slate-400 break-all">
+                  {API_BASE_URL}/api/v1/external-bookings
+                </div>
+              </div>
 
-{
-  "localizador": "#RES-1234",
-  "client_name": "Juan García",
-  "client_email": "juan@email.com",
-  "client_phone": "+34 600 000 000",
-  "client_dni": "12345678X",
+              {/* Required Headers */}
+              <div>
+                <h4 className="font-semibold text-sm text-slate-900 mb-3 flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                  Headers Obligatorios
+                </h4>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <code className="font-mono text-xs bg-slate-200 px-2 py-1 rounded">Authorization</code>
+                    <span className="text-sm text-slate-600">Bearer &lt;TU_API_KEY&gt;</span>
+                  </div>
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <code className="font-mono text-xs bg-slate-200 px-2 py-1 rounded">Content-Type</code>
+                    <span className="text-sm text-slate-600">application/json</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* JSON Schema */}
+              <div>
+                <h4 className="font-semibold text-sm text-slate-900 mb-3 flex items-center gap-2">
+                  <Code2 className="h-4 w-4 text-blue-500" />
+                  Esquema JSON del Payload
+                </h4>
+                <div className="relative">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => copyToClipboard(`{
+  "customer_name": "Juan García",
+  "customer_email": "juan@email.com",
+  "customer_phone": "+34 600 000 000",
+  "customer_id_number": "12345678X",
   "start_date": "2026-01-20",
   "end_date": "2026-01-22",
-  "categories": ["Pack Esquí Adulto", "Casco Infantil"],
-  "notes": "Talla de bota 42, cliente habitual"
-}`}
-              </pre>
+  "items": ["Pack Esquí Adulto", "Casco Infantil"],
+  "reference": "#WEB-1234",
+  "notes": "Talla de bota 42"
+}`)}
+                    className="absolute top-2 right-2 text-slate-400 hover:text-white h-7 z-10"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </Button>
+                  <pre className="bg-slate-900 text-emerald-400 rounded-xl p-4 text-xs overflow-x-auto leading-relaxed">
+{`{
+  "customer_name": "Juan García",       // ✅ Obligatorio
+  "customer_email": "juan@email.com",   // Opcional
+  "customer_phone": "+34 600 000 000",  // Opcional
+  "customer_id_number": "12345678X",    // Opcional (DNI/Pasaporte)
+  "start_date": "2026-01-20",           // ✅ Obligatorio (YYYY-MM-DD)
+  "end_date": "2026-01-22",             // ✅ Obligatorio (YYYY-MM-DD)
+  "items": [                            // ✅ Obligatorio
+    "Pack Esquí Adulto",
+    "Casco Infantil"
+  ],
+  "reference": "#WEB-1234",             // Opcional (se genera si vacío)
+  "notes": "Talla de bota 42"           // Opcional
+}`}</pre>
+                </div>
+              </div>
+
+              {/* cURL Example */}
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="font-semibold text-sm text-slate-900 flex items-center gap-2">
+                    <Code2 className="h-4 w-4 text-orange-500" />
+                    Ejemplo cURL (Terminal / Línea de comandos)
+                  </h4>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => copyToClipboard(`curl -X POST "${API_BASE_URL}/api/v1/external-bookings" \\
+  -H "Authorization: Bearer sk_live_TU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "customer_name": "Juan García",
+    "customer_email": "juan@email.com",
+    "start_date": "2026-01-20",
+    "end_date": "2026-01-22",
+    "items": ["Pack Esquí Adulto", "Casco Infantil"]
+  }'`)}
+                    className="gap-1 h-7 text-xs"
+                  >
+                    <Copy className="h-3 w-3" />
+                    Copiar cURL
+                  </Button>
+                </div>
+                <pre className="bg-slate-900 text-amber-300 rounded-xl p-4 text-xs overflow-x-auto leading-relaxed">
+{`curl -X POST "${API_BASE_URL}/api/v1/external-bookings" \\
+  -H "Authorization: Bearer sk_live_TU_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "customer_name": "Juan García",
+    "customer_email": "juan@email.com",
+    "start_date": "2026-01-20",
+    "end_date": "2026-01-22",
+    "items": ["Pack Esquí Adulto", "Casco Infantil"]
+  }'`}</pre>
+              </div>
+
+              {/* JavaScript Fetch Example */}
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="font-semibold text-sm text-slate-900 flex items-center gap-2">
+                    <Code2 className="h-4 w-4 text-yellow-500" />
+                    Ejemplo JavaScript (Fetch API)
+                  </h4>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => copyToClipboard(`const response = await fetch("${API_BASE_URL}/api/v1/external-bookings", {
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer sk_live_TU_API_KEY",
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    customer_name: "Juan García",
+    customer_email: "juan@email.com",
+    start_date: "2026-01-20",
+    end_date: "2026-01-22",
+    items: ["Pack Esquí Adulto", "Casco Infantil"]
+  })
+});
+
+const data = await response.json();
+console.log(data); // { ok: true, booking_id: "...", reference: "..." }`)}
+                    className="gap-1 h-7 text-xs"
+                  >
+                    <Copy className="h-3 w-3" />
+                    Copiar JS
+                  </Button>
+                </div>
+                <pre className="bg-slate-900 text-sky-300 rounded-xl p-4 text-xs overflow-x-auto leading-relaxed">
+{`const response = await fetch("${API_BASE_URL}/api/v1/external-bookings", {
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer sk_live_TU_API_KEY",
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    customer_name: "Juan García",
+    customer_email: "juan@email.com",
+    start_date: "2026-01-20",
+    end_date: "2026-01-22",
+    items: ["Pack Esquí Adulto", "Casco Infantil"]
+  })
+});
+
+const data = await response.json();
+console.log(data); // { ok: true, booking_id: "...", reference: "..." }`}</pre>
+              </div>
+
+              {/* No-Code Section */}
+              <div className="p-5 rounded-xl bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200">
+                <div className="flex items-start gap-4">
+                  <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center flex-shrink-0">
+                    <Zap className="h-5 w-5 text-white" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-slate-900 mb-1">Integración Sin Código (Zapier / Make)</h4>
+                    <p className="text-sm text-slate-600 mb-3">
+                      Configura un <strong>"HTTP Request"</strong> o <strong>"Webhook"</strong> en tu automatización:
+                    </p>
+                    <ul className="text-sm text-slate-700 space-y-1.5">
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-500 flex-shrink-0" />
+                        <span><strong>URL:</strong> <code className="bg-white px-1 rounded text-xs">{API_BASE_URL}/api/v1/external-bookings</code></span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-500 flex-shrink-0" />
+                        <span><strong>Método:</strong> POST</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-500 flex-shrink-0" />
+                        <span><strong>Header Authorization:</strong> Bearer sk_live_TU_KEY</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-500 flex-shrink-0" />
+                        <span><strong>Body:</strong> JSON con los campos del esquema</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              {/* Response Example */}
+              <div>
+                <h4 className="font-semibold text-sm text-slate-900 mb-3 flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                  Respuesta Exitosa (HTTP 200)
+                </h4>
+                <pre className="bg-slate-900 text-emerald-400 rounded-xl p-4 text-xs overflow-x-auto">
+{`{
+  "ok": true,
+  "booking_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "reference": "#WEB-1234",
+  "status": "online_pending",
+  "message": "Booking received. Pending in-store fulfillment."
+}`}</pre>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
