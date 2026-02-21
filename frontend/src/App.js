@@ -205,6 +205,7 @@ function AppRoutes() {
           <Route path="mantenimiento" element={<ProtectedRoute><Maintenance /></ProtectedRoute>} />
           <Route path="caja" element={<ProtectedRoute><CashRegister /></ProtectedRoute>} />
           <Route path="integraciones" element={<ProtectedRoute><Integrations /></ProtectedRoute>} />
+          <Route path="reservas-online" element={<ProtectedRoute><OnlineBookings /></ProtectedRoute>} />
           <Route path="configuracion" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
           <Route path="tiendas" element={<ProtectedRoute><StoreManagement /></ProtectedRoute>} />
           <Route path="planes" element={<ProtectedRoute><PlansManagement /></ProtectedRoute>} />
