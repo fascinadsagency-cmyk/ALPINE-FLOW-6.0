@@ -2087,6 +2087,19 @@ export default function NewRental() {
       // === ÉXITO ===
       const totalToPay = cleanTotal + cleanDeposit; // Total que el cliente debe pagar HOY
       const cashGivenAmount = Number(parseFloat(cashGiven) || 0);
+
+      // If this rental was from an online booking, fulfill it now
+      if (bookingId && rentalData?.id) {
+        try {
+          await axios.post(
+            `${process.env.REACT_APP_BACKEND_URL}/api/online-bookings/${bookingId}/fulfill`,
+            { rental_id: rentalData.id },
+            { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
+          );
+        } catch (e) {
+          console.warn("[OnlineBooking] Could not fulfill booking:", e.message);
+        }
+      }
       
       setCompletedRental({
         ...rentalData,
