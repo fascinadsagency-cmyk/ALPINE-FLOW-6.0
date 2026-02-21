@@ -1778,66 +1778,66 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
         # Without this, paid_amount stays the same → pending_amount shows the extension
         # as still owed → staff collects again → duplicate cash movement.
         new_paid = round(rental["paid_amount"] + max(0, difference), 2)
-    new_pending = max(0, round(new_total - new_paid, 2))
-    
-    update_fields = {
-        "days": data.new_days,
-        "end_date": new_end_date.isoformat(),
-        "total_amount": new_total,
-        "paid_amount": new_paid,
-        "pending_amount": new_pending
-    }
-    
-    await db.rentals.update_one({"id": rental_id}, {"$set": update_fields})
-    
-    # Create cash movement for the difference if > 0
-    cash_movement_id = None
-    operation_number = None
-    
-    if difference > 0:
-        date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        active_session = await db.cash_sessions.find_one({**store_filter, "date": date, "status": "open"})
+        new_pending = max(0, round(new_total - new_paid, 2))
         
-        if not active_session:
-            raise HTTPException(
-                status_code=400,
-                detail="No hay sesión de caja activa. Abre la caja primero."
-            )
+        update_fields = {
+            "days": data.new_days,
+            "end_date": new_end_date.isoformat(),
+            "total_amount": new_total,
+            "paid_amount": new_paid,
+            "pending_amount": new_pending
+        }
         
-        customer_name = rental.get("customer_name", "Cliente")
-        operation_number = await get_next_operation_number(current_user.store_id)
-        cash_movement_id = str(uuid.uuid4())
+        await db.rentals.update_one({"id": rental_id}, {"$set": update_fields})
         
-        extended_items_str = ", ".join(data.barcodes[:3])
-        if len(data.barcodes) > 3:
-            extended_items_str += f" +{len(data.barcodes)-3}"
+        # Create cash movement for the difference if > 0
+        cash_movement_id = None
+        operation_number = None
         
-        # Dedup key: prevents duplicate movements if endpoint called twice for same extension
-        dedup_key = f"ext_{rental_id}_{data.new_days}_{round(difference, 2)}"
-        existing = await db.cash_movements.find_one({"dedup_key": dedup_key, "store_id": current_user.store_id})
-        if existing:
-            # Already recorded – skip to avoid duplicate
-            cash_movement_id = existing["id"]
-            operation_number = existing.get("operation_number")
-        else:
-            payment_detail = data.payment_detail or {}
-            cash_part = payment_detail.get("cash", 0) if data.payment_method == "mixed" else 0
-            card_part = payment_detail.get("card", 0) if data.payment_method == "mixed" else 0
+        if difference > 0:
+            date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            active_session = await db.cash_sessions.find_one({**store_filter, "date": date, "status": "open"})
+            
+            if not active_session:
+                raise HTTPException(
+                    status_code=400,
+                    detail="No hay sesión de caja activa. Abre la caja primero."
+                )
+            
+            customer_name = rental.get("customer_name", "Cliente")
+            operation_number = await get_next_operation_number(current_user.store_id)
+            cash_movement_id = str(uuid.uuid4())
+            
+            extended_items_str = ", ".join(data.barcodes[:3])
+            if len(data.barcodes) > 3:
+                extended_items_str += f" +{len(data.barcodes)-3}"
+            
+            # Dedup key: prevents duplicate movements if endpoint called twice for same extension
+            dedup_key = f"ext_{rental_id}_{data.new_days}_{round(difference, 2)}"
+            existing = await db.cash_movements.find_one({"dedup_key": dedup_key, "store_id": current_user.store_id})
+            if existing:
+                # Already recorded – skip to avoid duplicate
+                cash_movement_id = existing["id"]
+                operation_number = existing.get("operation_number")
+            else:
+                payment_detail = data.payment_detail or {}
+                cash_part = payment_detail.get("cash", 0) if data.payment_method == "mixed" else 0
+                card_part = payment_detail.get("card", 0) if data.payment_method == "mixed" else 0
 
-            if data.payment_method == "mixed" and (cash_part > 0 or card_part > 0):
-                # MIXED: create two movements
-                for part_amount, part_method in [(cash_part, "cash"), (card_part, "card")]:
-                    if part_amount > 0:
-                        await db.cash_movements.insert_one({
-                            "id": str(uuid.uuid4()),
-                            "store_id": current_user.store_id,
-                            "operation_number": operation_number,
-                            "session_id": active_session["id"],
-                            "movement_type": "income",
-                            "amount": round(part_amount, 2),
-                            "payment_method": part_method,
-                            "category": "rental_extension",
-                            "concept": f"Ampliación #{rental_id[:8].upper()} ({extended_items_str}) - {old_days}→{data.new_days} días ({part_method})",
+                if data.payment_method == "mixed" and (cash_part > 0 or card_part > 0):
+                    # MIXED: create two movements
+                    for part_amount, part_method in [(cash_part, "cash"), (card_part, "card")]:
+                        if part_amount > 0:
+                            await db.cash_movements.insert_one({
+                                "id": str(uuid.uuid4()),
+                                "store_id": current_user.store_id,
+                                "operation_number": operation_number,
+                                "session_id": active_session["id"],
+                                "movement_type": "income",
+                                "amount": round(part_amount, 2),
+                                "payment_method": part_method,
+                                "category": "rental_extension",
+                                "concept": f"Ampliación #{rental_id[:8].upper()} ({extended_items_str}) - {old_days}→{data.new_days} días ({part_method})",
                             "reference_id": rental_id,
                             "customer_name": customer_name,
                             "notes": f"Extensión {len(data.barcodes)} artículo(s): {old_days}→{data.new_days} días — Pago mixto",
