@@ -1703,10 +1703,13 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
     all_items    = rental.get("items", [])
     active_items = [i for i in all_items if not i.get("returned", False)]
 
-    # Step 2 – New theoretical cost for active items at the NEW total days
+    # Step 2 – Calculate tariff prices for OLD days (needed for logging and proportional calc)
+    price_old_days = _calculate_price_from_ticket(active_items, old_days, packs, tariffs)
+    
+    # Step 3 – New theoretical cost for active items at the NEW total days
     price_new_days = _calculate_price_from_ticket(active_items, data.new_days, packs, tariffs)
 
-    # Step 3 – "Already paid for active items" (proportional to their tariff share)
+    # Step 4 – "Already paid for active items" (proportional to their tariff share)
     #
     # If some items were returned + refunded, rental.paid_amount reflects only
     # what was actually collected. We need to isolate the portion that corresponds
@@ -1717,21 +1720,26 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
     #
     # If tariff data is unavailable (deleted packs/tariffs), fall back to
     # using paid_amount directly (conservative: treats everything as "active").
-    price_active_old = _calculate_price_from_ticket(active_items, old_days, packs, tariffs)
-    price_all_old    = _calculate_price_from_ticket(all_items,    old_days, packs, tariffs)
+    price_all_old = _calculate_price_from_ticket(all_items, old_days, packs, tariffs)
 
     if price_all_old and price_all_old > 0:
-        active_ratio    = price_active_old / price_all_old
+        active_ratio = price_old_days / price_all_old
         paid_for_active = round(paid_amount * active_ratio, 2)
     else:
         # Fallback: no tariff data → use paid_amount as-is
         paid_for_active = paid_amount
 
-    # Step 4 – Delta to charge  (Extension can only ADD days, never refund)
+    # Step 5 – Delta to charge (Extension can only ADD days, never refund)
+    # The customer owes: new_cost_for_active_items - what_they_already_paid_for_active_items
     difference = round(max(0.0, price_new_days - paid_for_active), 2)
-
-    # New total = what the active items now cost for the full new duration
-    new_total = price_new_days
+    
+    # Log calculation details for debugging
+    logger.info(f"[EXTEND] rental={rental_id[:8]}, old_days={old_days}, new_days={data.new_days}")
+    logger.info(f"[EXTEND] active_items={len(active_items)}, all_items={len(all_items)}")
+    logger.info(f"[EXTEND] price_old_days={price_old_days}, price_new_days={price_new_days}")
+    logger.info(f"[EXTEND] price_all_old={price_all_old}, paid_amount={paid_amount}")
+    logger.info(f"[EXTEND] active_ratio={price_old_days/price_all_old if price_all_old else 'N/A'}, paid_for_active={paid_for_active}")
+    logger.info(f"[EXTEND] difference_to_charge={difference}")
     
     # CRITICAL: Validate cash session BEFORE making any changes if there's a charge
     if difference > 0:
@@ -1747,6 +1755,7 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
     start_date = datetime.fromisoformat(rental["start_date"].replace('Z', '+00:00'))
     new_end_date = start_date + timedelta(days=data.new_days - 1)
     
+    # New total = old total + the extension charge
     new_total = round(old_total + difference, 2)
     
     # CRITICAL FIX: When the extension is paid, update paid_amount too.
