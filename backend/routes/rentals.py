@@ -2195,13 +2195,17 @@ async def process_refund(rental_id: str, refund: RefundRequest, current_user: Cu
     active_items = [i for i in rental.get("items", []) if not i.get("returned", False)]
 
     tariff_full = _calculate_price_from_ticket(active_items, original_days, packs, tariffs)
-    discount_ratio = (paid_amount / tariff_full) if tariff_full and tariff_full > 0 else 1.0
-
-    if days_used > 0:
-        tariff_used = _calculate_price_from_ticket(active_items, days_used, packs, tariffs)
-        adjusted_cost = round(tariff_used * discount_ratio, 2)
+    if tariff_full and tariff_full > 0:
+        discount_ratio = (paid_amount / tariff_full)
+        if days_used > 0:
+            tariff_used = _calculate_price_from_ticket(active_items, days_used, packs, tariffs)
+            adjusted_cost = round(tariff_used * discount_ratio, 2)
+        else:
+            adjusted_cost = 0.0
     else:
-        adjusted_cost = 0.0
+        # Proportional fallback
+        discount_ratio = 1.0
+        adjusted_cost = round(paid_amount * (days_used / original_days), 2) if original_days > 0 and days_used > 0 else 0.0
 
     safe_refund = round(paid_amount - adjusted_cost, 2)
 
