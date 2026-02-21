@@ -150,9 +150,17 @@ async def receive_external_booking(
     authorization: Optional[str] = Header(None)
 ):
     """
-    Public endpoint for WooCommerce, Shopify, etc.
-    Creates an online booking in status=online_pending.
-    DOES NOT touch inventory or block stock.
+    Universal REST API endpoint for receiving online bookings.
+    
+    Compatible with any platform: Wix, Squarespace, Webflow, WordPress,
+    Shopify, WooCommerce, custom websites, Zapier, Make, n8n, etc.
+    
+    Headers required:
+    - Authorization: Bearer <API_KEY>
+    - Content-Type: application/json
+    
+    Creates a booking in status=online_pending.
+    DOES NOT touch inventory or block stock until fulfilled in-store.
     """
     key_doc = await _validate_api_key(authorization)
     store_id = key_doc["store_id"]
@@ -161,13 +169,33 @@ async def receive_external_booking(
     store = await db.stores.find_one({"store_id": store_id}, {"_id": 0, "status": 1})
     if not store or store.get("status") != "active":
         raise HTTPException(status_code=403, detail="Tienda no activa")
+    
+    # Resolve fields with legacy aliases
+    customer_name = payload.customer_name or payload.client_name
+    if not customer_name:
+        raise HTTPException(status_code=422, detail="customer_name es obligatorio")
+    
+    customer_email = payload.customer_email or payload.client_email or ""
+    customer_phone = payload.customer_phone or payload.client_phone or ""
+    customer_id_number = payload.customer_id_number or payload.client_dni or ""
+    items = payload.items or payload.categories or []
+    
+    if not items:
+        raise HTTPException(status_code=422, detail="items es obligatorio (lista de categorías/productos)")
+    
+    # Generate reference if not provided
+    reference = payload.reference or payload.localizador
+    if not reference:
+        # Auto-generate a unique reference
+        import random
+        reference = f"#WEB-{random.randint(10000, 99999)}"
 
-    # Check for duplicate localizador in this store
-    existing = await db.online_bookings.find_one({"store_id": store_id, "localizador": payload.localizador})
+    # Check for duplicate reference in this store
+    existing = await db.online_bookings.find_one({"store_id": store_id, "localizador": reference})
     if existing:
         raise HTTPException(
             status_code=409,
-            detail=f"Ya existe una reserva con el localizador {payload.localizador}"
+            detail=f"Ya existe una reserva con la referencia {reference}"
         )
 
     booking_id = str(uuid.uuid4())
@@ -176,14 +204,14 @@ async def receive_external_booking(
     doc = {
         "id": booking_id,
         "store_id": store_id,
-        "localizador": payload.localizador,
-        "client_name": payload.client_name,
-        "client_email": payload.client_email or "",
-        "client_phone": payload.client_phone or "",
-        "client_dni": payload.client_dni or "",
+        "localizador": reference,
+        "client_name": customer_name,
+        "client_email": customer_email,
+        "client_phone": customer_phone,
+        "client_dni": customer_id_number,
         "start_date": payload.start_date,
         "end_date": payload.end_date,
-        "categories": payload.categories,
+        "categories": items,
         "notes": payload.notes or "",
         "status": "online_pending",
         "source": "web",
@@ -192,14 +220,14 @@ async def receive_external_booking(
         "fulfilled_rental_id": None,
     }
     await db.online_bookings.insert_one(doc)
-    logger.info(f"[EXTERNAL_BOOKING] Created {booking_id} for store {store_id}: {payload.localizador}")
+    logger.info(f"[EXTERNAL_BOOKING] Created {booking_id} for store {store_id}: {reference}")
 
     return {
         "ok": True,
         "booking_id": booking_id,
-        "localizador": payload.localizador,
+        "reference": reference,
         "status": "online_pending",
-        "message": "Reserva recibida correctamente. Pendiente de entrega en tienda.",
+        "message": "Booking received. Pending in-store fulfillment.",
     }
 
 
