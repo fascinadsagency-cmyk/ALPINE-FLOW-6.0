@@ -22,6 +22,7 @@ import Reports from "@/pages/Reports";
 import Maintenance from "@/pages/Maintenance";
 import CashRegister from "@/pages/CashRegister";
 import OnlineBookings from "@/pages/OnlineBookings";
+import Integrations from "@/pages/Integrations";
 import ActiveRentals from "@/pages/ActiveRentals";
 import Providers from "@/pages/Providers";
 import Settings from "@/pages/Settings";
