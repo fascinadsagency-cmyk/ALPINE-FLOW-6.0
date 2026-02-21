@@ -499,7 +499,7 @@ export default function LandingPage() {
             <AnimatedSection delay={200} className="order-1 lg:order-2">
               <FloatingMockup 
                 src="/mockup-dashboard.png" 
-                alt="SkiFlow Rental - Panel de Control"
+                alt="Panel de control del software de gestión de alquiler de material deportivo de nieve"
                 floatClass="animate-float-slow"
               />
             </AnimatedSection>
