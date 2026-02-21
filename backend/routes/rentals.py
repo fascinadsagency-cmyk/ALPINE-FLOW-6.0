@@ -2131,18 +2131,22 @@ async def calculate_refund_preview(
     tariff_full = _calculate_price_from_ticket(active_items, original_days, packs, tariffs)
 
     # Discount ratio: actual paid vs what the tariff calculates for full duration.
-    # If tariff_full == 0 (items deleted, etc.) default ratio to 1.
+    # If tariff_full == 0 (items deleted, tariff not found, etc.) use proportional fallback.
     if tariff_full and tariff_full > 0:
         discount_ratio = paid_amount / tariff_full
+        # Adjusted cost for the days actually used
+        if days_used > 0:
+            tariff_used = _calculate_price_from_ticket(active_items, days_used, packs, tariffs)
+            adjusted_cost = round(tariff_used * discount_ratio, 2)
+        else:
+            adjusted_cost = 0.0
     else:
+        # Fallback: proportional (no tariff data available)
         discount_ratio = 1.0
-
-    # Adjusted cost for the days actually used
-    if days_used > 0:
-        tariff_used = _calculate_price_from_ticket(active_items, days_used, packs, tariffs)
-        adjusted_cost = round(tariff_used * discount_ratio, 2)
-    else:
-        adjusted_cost = 0.0
+        if original_days > 0 and days_used > 0:
+            adjusted_cost = round(paid_amount * (days_used / original_days), 2)
+        else:
+            adjusted_cost = 0.0
 
     # Refund = what was paid - adjusted cost for days actually used
     refund = round(paid_amount - adjusted_cost, 2)
