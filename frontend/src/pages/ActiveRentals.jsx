@@ -2656,48 +2656,38 @@ export default function ActiveRentals() {
 
       {/* ============ EXTEND ITEMS MODAL ============ */}
       <Dialog open={extendModalOpen} onOpenChange={(open) => { if (!open) { setExtendModalOpen(false); setExtendRental(null); } }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="extend-items-modal">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+        <DialogContent className="max-w-3xl w-[95vw] max-h-[85vh] overflow-y-auto p-4 sm:p-6" data-testid="extend-items-modal">
+          <DialogHeader className="pb-2">
+            <DialogTitle className="flex items-center gap-2 text-lg">
               <CalendarPlus className="h-5 w-5 text-amber-500" />
-              Ampliar Duración del Alquiler
+              Ampliar Duración
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-sm">
               {extendRental && (
-                <span>
-                  {extendRental.customer_name} - {(extendRental.items || []).filter(i => !i.returned).length} artículo(s) pendiente(s)
-                </span>
+                <span>{extendRental.customer_name}</span>
               )}
             </DialogDescription>
           </DialogHeader>
 
           {extendRental && (
-            <div className="space-y-4">
-              {/* Current rental info - compact horizontal layout */}
-              <div className="bg-slate-50 rounded-lg p-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="text-slate-500">Período:</span>
-                  <span className="font-medium">{formatDate(extendRental.start_date)} - {formatDate(extendRental.end_date)}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-slate-500">Días:</span>
-                  <Badge className="bg-blue-600 text-white border-0">{extendRental.days}d</Badge>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-slate-500">Total:</span>
-                  <span className="font-semibold">€{extendRental.total_amount?.toFixed(2)}</span>
-                </div>
+            <div className="space-y-3">
+              {/* Current rental info - single line */}
+              <div className="bg-slate-50 rounded-lg px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <span className="text-slate-500">Período:</span>
+                <span className="font-medium">{formatDate(extendRental.start_date)} - {formatDate(extendRental.end_date)}</span>
+                <Badge className="bg-blue-600 text-white border-0">{extendRental.days}d</Badge>
+                <span className="text-slate-500 ml-auto">Total: <strong>€{extendRental.total_amount?.toFixed(2)}</strong></span>
               </div>
 
-              {/* Items selector - more compact */}
+              {/* Items selector - compact grid */}
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-sm font-medium">Artículos a extender:</p>
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-sm font-medium">Artículos:</p>
                   <div className="flex gap-1">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-6 text-xs px-2"
+                      className="h-5 text-[10px] px-1.5"
                       onClick={() => {
                         const allBarcodes = new Set(
                           (extendRental.items || []).filter(i => !i.returned).map(i => i.barcode)
@@ -2711,7 +2701,7 @@ export default function ActiveRentals() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-6 text-xs px-2"
+                      className="h-5 text-[10px] px-1.5"
                       onClick={() => {
                         setExtendSelectedBarcodes(new Set());
                         setExtendPreview(null);
@@ -2721,120 +2711,95 @@ export default function ActiveRentals() {
                     </Button>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-32 overflow-y-auto border rounded-lg p-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 max-h-28 overflow-y-auto border rounded-lg p-1.5 bg-white">
                   {(() => {
                     const pendingItems = (extendRental.items || []).filter(i => !i.returned);
                     const packGroups = getPackGroups(pendingItems);
                     const allItems = extendRental.items || [];
                     
                     const packLeaders = new Set();
-                    const packMemberOf = {};
                     pendingItems.forEach(item => {
                       const siblings = packGroups[item.barcode];
-                      if (siblings) {
-                        const leader = siblings[0];
-                        packMemberOf[item.barcode] = leader;
-                        packLeaders.add(leader);
-                      }
+                      if (siblings) packLeaders.add(siblings[0]);
                     });
 
                     return allItems.map((item, idx) => {
                       if (item.returned) {
                         return (
-                          <div key={idx} className="flex items-center gap-1.5 p-1 rounded text-xs opacity-40">
-                            <div className="h-3.5 w-3.5 rounded border border-slate-300 bg-slate-100 flex-shrink-0" />
-                            <span className="font-mono text-slate-400 truncate">{item.internal_code || item.barcode?.substring(0, 8)}</span>
-                            <Badge className="ml-auto bg-slate-200 text-slate-500 text-[9px] border-0 px-1">Dev.</Badge>
+                          <div key={idx} className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] opacity-40 bg-slate-50">
+                            <div className="h-3 w-3 rounded border border-slate-300 bg-slate-100 flex-shrink-0" />
+                            <span className="font-mono truncate">{item.internal_code || item.barcode?.slice(0, 6)}</span>
                           </div>
                         );
                       }
                       
                       const isSelected = extendSelectedBarcodes.has(item.barcode);
-                      const isPackMember = !!packGroups[item.barcode];
                       const isPackLeader = packLeaders.has(item.barcode);
                       const packSiblings = packGroups[item.barcode] || [];
-                      const isPackNonLeader = isPackMember && !isPackLeader;
                       
                       return (
                         <div
                           key={idx}
-                          className={`flex items-center gap-1.5 p-1.5 rounded text-xs cursor-pointer transition-colors border ${
+                          className={`flex items-center gap-1 px-1.5 py-1 rounded text-[10px] cursor-pointer transition-colors ${
                             isSelected 
-                              ? 'bg-amber-50 border-amber-300' 
-                              : 'bg-white border-slate-200 hover:bg-slate-50'
-                          } ${isPackNonLeader ? 'ml-3 border-l-2 border-l-amber-300' : ''}`}
+                              ? 'bg-amber-100 border border-amber-400' 
+                              : 'bg-slate-50 border border-slate-200 hover:bg-slate-100'
+                          }`}
                           onClick={() => toggleExtendBarcode(item.barcode, packGroups)}
                         >
-                          <div className={`h-3.5 w-3.5 rounded border flex-shrink-0 flex items-center justify-center ${
-                            isSelected 
-                              ? 'bg-amber-500 border-amber-500' 
-                              : 'border-slate-300 bg-white'
+                          <div className={`h-3 w-3 rounded border flex-shrink-0 flex items-center justify-center ${
+                            isSelected ? 'bg-amber-500 border-amber-500' : 'border-slate-300 bg-white'
                           }`}>
-                            {isSelected && <Check className="h-2.5 w-2.5 text-white" />}
+                            {isSelected && <Check className="h-2 w-2 text-white" />}
                           </div>
                           
-                          {isPackLeader && <Package className="h-3 w-3 text-amber-600 flex-shrink-0" />}
+                          {isPackLeader && <Package className="h-2.5 w-2.5 text-amber-600 flex-shrink-0" />}
                           
-                          <span className="font-mono text-blue-600 truncate flex-1">
-                            {item.internal_code || item.barcode?.substring(0, 8)}
+                          <span className="font-mono text-blue-700 truncate flex-1">
+                            {item.internal_code || item.barcode?.slice(0, 6)}
                           </span>
                           
-                          {isPackLeader && (
-                            <Badge className="bg-amber-100 text-amber-700 text-[9px] border-0 px-1">
-                              x{packSiblings.length}
-                            </Badge>
-                          )}
-                          
-                          <span className="text-[10px] font-semibold text-slate-500">
-                            €{item.unit_price?.toFixed(0) || '?'}
-                          </span>
+                          <span className="text-[9px] font-bold text-slate-500">€{item.unit_price?.toFixed(0)}</span>
                         </div>
                       );
                     });
                   })()}
                 </div>
-                {extendSelectedBarcodes.size === 0 && (
-                  <p className="text-xs text-amber-600 mt-1">⚠ Selecciona al menos un artículo</p>
-                )}
                 {extendSelectedBarcodes.size > 0 && (
-                  <p className="text-xs text-slate-500 mt-1">
-                    {extendSelectedBarcodes.size} seleccionado(s)
-                    {extendSelectedBarcodes.size < (extendRental.items?.filter(i=>!i.returned).length || 0) && ' (parcial)'}
-                  </p>
+                  <p className="text-[10px] text-slate-500 mt-0.5">{extendSelectedBarcodes.size} seleccionado(s)</p>
                 )}
               </div>
 
-              {/* Nueva fecha + preview en una fila */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Date picker + Preview side by side */}
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label className="text-sm font-medium">Nueva fecha de fin</Label>
+                  <Label className="text-xs font-medium">Nueva fecha fin</Label>
                   <Input
                     type="date"
                     value={extendNewEndDate}
                     min={extendRental.end_date?.split("T")[0]}
                     onChange={(e) => handleExtendDateChange(e.target.value)}
-                    className="mt-1"
+                    className="mt-1 h-8 text-sm"
                     data-testid="extend-new-end-date"
                   />
                   {extendNewDays > 0 && (
-                    <p className="text-xs text-slate-500 mt-1">
-                      {extendNewDays}d total (+{extendNewDays - extendRental.days}d)
+                    <p className="text-[10px] text-slate-500 mt-0.5">
+                      {extendNewDays}d total (+{extendNewDays - extendRental.days})
                     </p>
                   )}
                 </div>
 
-                {/* Tariff preview */}
                 {extendPreview && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm" data-testid="extend-tariff-preview">
-                    <div className="flex justify-between mb-1">
-                      <span className="text-slate-600">Tarifa {extendPreview.old_days}d:</span>
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-2 text-xs" data-testid="extend-tariff-preview">
+                    <div className="flex justify-between">
+                      <span className="text-slate-600">{extendPreview.old_days}d:</span>
                       <span>€{extendPreview.price_old_days?.toFixed(2)}</span>
                     </div>
-                    <div className="flex justify-between mb-1">
-                      <span className="text-slate-600">Tarifa {extendPreview.new_days}d:</span>
+                    <div className="flex justify-between">
+                      <span className="text-slate-600">{extendPreview.new_days}d:</span>
                       <span>€{extendPreview.price_new_days?.toFixed(2)}</span>
                     </div>
-                    <div className="flex justify-between font-bold border-t border-amber-300 pt-1">
+                    <div className="flex justify-between font-bold border-t border-amber-300 pt-1 mt-1">
                       <span className="text-amber-800">Cargo:</span>
                       <span className={extendPreview.difference > 0 ? 'text-red-600' : 'text-emerald-600'}>
                         €{extendPreview.difference?.toFixed(2)}
@@ -2844,7 +2809,7 @@ export default function ActiveRentals() {
                 )}
               </div>
 
-              {/* Payment method - MIXED */}
+              {/* Payment method */}
               {extendPreview?.difference > 0 && (
                 <MixedPaymentInput
                   total={extendPreview.difference}
