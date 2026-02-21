@@ -1706,26 +1706,26 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
         old_total = rental["total_amount"]
         paid_amount = float(rental.get("paid_amount", 0) or 0)
 
-    # ──────────────────────────────────────────────────────────────────────────
-    # TICKET-FAITHFUL PRICING: use pack_id and unit_price stored IN the ticket.
-    # Never re-evaluate item composition against DB packs.
-    # This ensures manually-modified packs (e.g. ski swaps) are priced correctly.
-    # ──────────────────────────────────────────────────────────────────────────
-    store_filter = current_user.get_store_filter()
-    packs   = await db.packs.find(store_filter, {"_id": 0}).to_list(100)
-    tariffs = await db.tariffs.find(store_filter, {"_id": 0}).to_list(100)
+        # ──────────────────────────────────────────────────────────────────────────
+        # TICKET-FAITHFUL PRICING: use pack_id and unit_price stored IN the ticket.
+        # Never re-evaluate item composition against DB packs.
+        # This ensures manually-modified packs (e.g. ski swaps) are priced correctly.
+        # ──────────────────────────────────────────────────────────────────────────
+        store_filter = current_user.get_store_filter()
+        packs   = await db.packs.find(store_filter, {"_id": 0}).to_list(100)
+        tariffs = await db.tariffs.find(store_filter, {"_id": 0}).to_list(100)
 
-    # Step 1 – Isolate ACTIVE items (ignore returned ones)
-    all_items    = rental.get("items", [])
-    active_items = [i for i in all_items if not i.get("returned", False)]
+        # Step 1 – Isolate ACTIVE items (ignore returned ones)
+        all_items    = rental.get("items", [])
+        active_items = [i for i in all_items if not i.get("returned", False)]
 
-    # Step 2 – Calculate tariff prices for OLD days (needed for logging and proportional calc)
-    price_old_days = _calculate_price_from_ticket(active_items, old_days, packs, tariffs)
-    
-    # Step 3 – New theoretical cost for active items at the NEW total days
-    price_new_days = _calculate_price_from_ticket(active_items, data.new_days, packs, tariffs)
+        # Step 2 – Calculate tariff prices for OLD days (needed for logging and proportional calc)
+        price_old_days = _calculate_price_from_ticket(active_items, old_days, packs, tariffs)
+        
+        # Step 3 – New theoretical cost for active items at the NEW total days
+        price_new_days = _calculate_price_from_ticket(active_items, data.new_days, packs, tariffs)
 
-    # Step 4 – "Already paid for active items" (proportional to their tariff share)
+        # Step 4 – "Already paid for active items" (proportional to their tariff share)
     #
     # If some items were returned + refunded, rental.paid_amount reflects only
     # what was actually collected. We need to isolate the portion that corresponds
