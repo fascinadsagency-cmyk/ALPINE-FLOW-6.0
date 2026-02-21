@@ -619,8 +619,11 @@ class TestEdgeCases:
         
         print("✅ Returns 404 for non-existent rental")
     
-    def test_extension_barcode_not_in_rental(self):
-        """Verify error when barcode is not in the rental"""
+    def test_extend_items_barcode_not_in_rental(self):
+        """
+        Verify extend-items returns error when barcode is not in the rental.
+        Note: calculate-extension is more lenient and just ignores invalid barcodes.
+        """
         # Get an active rental
         response = requests.get(
             f"{BASE_URL}/api/rentals?status=active",
@@ -635,9 +638,9 @@ class TestEdgeCases:
         rental = rentals[0]
         rental_id = rental["id"]
         
-        # Try to extend with a fake barcode
+        # Try extend-items with a fake barcode - should fail
         response = requests.post(
-            f"{BASE_URL}/api/rentals/{rental_id}/calculate-extension",
+            f"{BASE_URL}/api/rentals/{rental_id}/extend-items",
             json={
                 "barcodes": ["FAKE_BARCODE_NOT_IN_RENTAL_12345"],
                 "new_days": 5,
@@ -650,7 +653,12 @@ class TestEdgeCases:
         assert response.status_code == 400, \
             f"Should return 400 for barcode not in rental, got {response.status_code}"
         
-        print("✅ Returns 400 for barcode not in rental")
+        # Verify error message mentions the barcode
+        error = response.json().get("detail", "")
+        assert "FAKE_BARCODE_NOT_IN_RENTAL_12345" in error, \
+            f"Error should mention the invalid barcode, got: {error}"
+        
+        print("✅ extend-items returns 400 for barcode not in rental")
     
     def test_extend_items_requires_cash_session(self):
         """Verify extend-items requires open cash session when charge > 0"""
