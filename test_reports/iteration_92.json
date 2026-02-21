@@ -1,0 +1,74 @@
+{
+  "summary": "Complete testing of External Bookings feature (WooCommerce/Shopify integration + Sala de espera digital). All 18 backend tests and all 14 frontend test scenarios PASSED. Backend API key management, public external bookings endpoint, and online bookings management all working correctly. Frontend pages /integraciones and /reservas-online fully functional with all integration flows verified.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_external_bookings.py",
+    "/app/test_reports/pytest/pytest_external_bookings.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "test_external_bookings.py uses 'username' field for login (not 'email') - backend auth endpoint expects 'username'. Minor doc issue only.",
+    "test_external_booking_with_valid_key leaves a booking in DB without explicit cleanup (cleaned manually). Consider adding cleanup fixture.",
+    "External bookings route prefix is '/api' (router prefix) so endpoints are /api/api-keys, /api/v1/external-bookings, /api/online-bookings - all correctly implemented.",
+    "MongoDB indexes created correctly: unique on (store_id, localizador) for online_bookings, unique on key_hash for api_keys."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_external_bookings.py"
+  ],
+  "success_rate": {
+    "backend": "100% (18/18 tests passed)",
+    "frontend": "100% (14/14 scenarios verified)"
+  },
+  "test_credentials": "admin@test.com / admin123",
+  "seed_data_creation": "Test data created and cleaned up: TEST_Playwright_Key revoked, TEST_Carlos Garcia booking cancelled. Existing #RES-TEST001 booking for Ana Martinez preserved.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "External bookings feature is fully implemented and tested. Backend: /api/api-keys (CRUD with JWT), /api/v1/external-bookings (public with Bearer API key), /api/online-bookings (JWT, with search/cancel/fulfill). Frontend: /integraciones shows API/Web tab first (active by default), /reservas-online shows pending bookings with search+deliver actions, /nuevo-alquiler shows booking banner when ?booking_id= param present. WooCommerce Test API key exists in DB (prefix sk_live_1l7DYXt4...). Test booking #RES-TEST001 (id: 7cbe782b-6cc0-4755-a3aa-80e096c52050) for Ana Martinez preserved as online_pending.",
+  "rca_of_issue": "N/A - No bugs found. All features working as specified.",
+  "verified_test_scenarios": {
+    "backend": [
+      "GET /api/api-keys requires JWT → 401/403 without auth ✅",
+      "GET /api/api-keys returns list for authenticated store ✅",
+      "POST /api/api-keys creates key and returns raw_key once ✅",
+      "POST /api/api-keys requires JWT ✅",
+      "Created key appears in list, raw_key/key_hash not exposed ✅",
+      "DELETE /api/api-keys/{id} revokes and removes from active list ✅",
+      "POST /api/v1/external-bookings with invalid key → 401 ✅",
+      "POST /api/v1/external-bookings without auth → 401 ✅",
+      "POST /api/v1/external-bookings with valid Bearer key creates online_pending ✅",
+      "Duplicate localizador → 409 ✅",
+      "GET /api/online-bookings requires JWT ✅",
+      "GET /api/online-bookings returns pending bookings ✅",
+      "Test booking #RES-TEST001 found in list ✅",
+      "GET /api/online-bookings?search=Ana filters by name ✅",
+      "GET /api/online-bookings?search=RES-TEST001 filters by localizador ✅",
+      "GET /api/online-bookings/{id} returns single booking ✅",
+      "POST /api/online-bookings/{id}/cancel cancels and removes from pending ✅",
+      "Double cancel → 400 ✅"
+    ],
+    "frontend": [
+      "Sidebar shows 'Reservas Online' between 'Alquileres Activos' and 'Devoluciones' ✅",
+      "/integraciones API/Web tab is first and active by default ✅",
+      "Intro card 'Recibe reservas desde tu web' visible ✅",
+      "Generate Key form (input + button) visible ✅",
+      "Existing keys list shows WooCommerce Test key ✅",
+      "Generate Key shows amber banner with raw key (masked, copy button) ✅",
+      "/reservas-online page loads ✅",
+      "Test booking #RES-TEST001 for Ana Martínez visible ✅",
+      "Search 'Ana' filters to Ana's booking only ✅",
+      "Search by localizador 'RES-TEST001' works ✅",
+      "'Entregar Material' navigates to /nuevo-alquiler?booking_id=... ✅",
+      "/nuevo-alquiler shows online booking banner with localizador and dates ✅",
+      "Client name pre-filled (Ana Martínez) in TPV ✅",
+      "Dates pre-filled from booking in TPV ✅"
+    ]
+  }
+}
