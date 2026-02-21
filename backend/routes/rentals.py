@@ -2090,28 +2090,114 @@ async def update_rental_payment_method(
     }
 
 # Refund request model
+@router.get("/rentals/{rental_id}/calculate-refund")
+async def calculate_refund_preview(
+    rental_id: str,
+    days_to_refund: int,
+    current_user: CurrentUser = Depends(get_current_user)
+):
+    """
+    SERVER-SIDE refund calculation. Returns the mathematically correct refund amount.
+    Formula: Refund = paid_amount - (adjusted_cost_for_days_used)
+    adjusted_cost respects tariff tiers AND preserves the original discount ratio.
+    Hard cap: refund can never exceed paid_amount.
+    """
+    store_filter = current_user.get_store_filter()
+    rental = await db.rentals.find_one({**store_filter, "id": rental_id}, {"_id": 0})
+    if not rental:
+        raise HTTPException(status_code=404, detail="Alquiler no encontrado")
+
+    paid_amount = float(rental.get("paid_amount", 0) or 0)
+    original_days = int(rental.get("days", 1) or 1)
+    days_used = max(0, original_days - days_to_refund)
+
+    packs   = await db.packs.find(store_filter, {"_id": 0}).to_list(100)
+    tariffs = await db.tariffs.find(store_filter, {"_id": 0}).to_list(100)
+
+    active_items = [i for i in rental.get("items", []) if not i.get("returned", False)]
+
+    # Tariff price for the full original duration (used to derive the discount ratio)
+    tariff_full = _calculate_price_from_ticket(active_items, original_days, packs, tariffs)
+
+    # Discount ratio: actual paid vs what the tariff calculates for full duration.
+    # If tariff_full == 0 (items deleted, etc.) default ratio to 1.
+    if tariff_full and tariff_full > 0:
+        discount_ratio = paid_amount / tariff_full
+    else:
+        discount_ratio = 1.0
+
+    # Adjusted cost for the days actually used
+    if days_used > 0:
+        tariff_used = _calculate_price_from_ticket(active_items, days_used, packs, tariffs)
+        adjusted_cost = round(tariff_used * discount_ratio, 2)
+    else:
+        adjusted_cost = 0.0
+
+    # Refund = what was paid - adjusted cost for days actually used
+    refund = round(paid_amount - adjusted_cost, 2)
+
+    # ── HARD CAP (absolute financial safety) ─────────────────────────────────
+    # Under no circumstances can the refund exceed what was actually paid.
+    refund = min(refund, paid_amount)
+    refund = max(0.0, refund)
+    # ─────────────────────────────────────────────────────────────────────────
+
+    return {
+        "refund_amount":   round(refund, 2),
+        "adjusted_cost":   adjusted_cost,
+        "days_used":       days_used,
+        "days_to_refund":  days_to_refund,
+        "paid_amount":     paid_amount,
+        "discount_ratio":  round(discount_ratio, 4),
+    }
+
+
 @router.post("/rentals/{rental_id}/refund")
 async def process_refund(rental_id: str, refund: RefundRequest, current_user: CurrentUser = Depends(get_current_user)):
     """
     Process a partial refund for unused days.
-    Creates a negative entry in the cash register.
+    Recalculates the safe amount SERVER-SIDE and enforces the hard cap,
+    regardless of what the frontend sends.
     """
-    rental = await db.rentals.find_one({**current_user.get_store_filter(), **{"id": rental_id}}, {"_id": 0})
+    store_filter = current_user.get_store_filter()
+    rental = await db.rentals.find_one({**store_filter, "id": rental_id}, {"_id": 0})
     if not rental:
         raise HTTPException(status_code=404, detail="Rental not found")
-    
+
     if rental["status"] not in ["active", "partial"]:
         raise HTTPException(status_code=400, detail="No se puede reembolsar un alquiler cerrado")
-    
+
     if refund.days_to_refund <= 0:
         raise HTTPException(status_code=400, detail="Debe especificar al menos 1 día a reembolsar")
-    
-    if refund.refund_amount <= 0:
-        raise HTTPException(status_code=400, detail="El importe de reembolso debe ser positivo")
-    
-    if refund.refund_amount > rental["paid_amount"]:
-        raise HTTPException(status_code=400, detail="El reembolso no puede superar el importe pagado")
-    
+
+    paid_amount   = float(rental.get("paid_amount", 0) or 0)
+    original_days = int(rental.get("days", 1) or 1)
+    days_used     = max(0, original_days - refund.days_to_refund)
+
+    # ── SERVER-SIDE recalculation (never trust the client amount) ─────────────
+    packs   = await db.packs.find(store_filter, {"_id": 0}).to_list(100)
+    tariffs = await db.tariffs.find(store_filter, {"_id": 0}).to_list(100)
+    active_items = [i for i in rental.get("items", []) if not i.get("returned", False)]
+
+    tariff_full = _calculate_price_from_ticket(active_items, original_days, packs, tariffs)
+    discount_ratio = (paid_amount / tariff_full) if tariff_full and tariff_full > 0 else 1.0
+
+    if days_used > 0:
+        tariff_used = _calculate_price_from_ticket(active_items, days_used, packs, tariffs)
+        adjusted_cost = round(tariff_used * discount_ratio, 2)
+    else:
+        adjusted_cost = 0.0
+
+    safe_refund = round(paid_amount - adjusted_cost, 2)
+
+    # ── HARD CAP ─────────────────────────────────────────────────────────────
+    safe_refund = min(safe_refund, paid_amount)
+    safe_refund = max(0.0, safe_refund)
+    # ─────────────────────────────────────────────────────────────────────────
+
+    if safe_refund <= 0:
+        raise HTTPException(status_code=400, detail="El importe calculado de reembolso es cero o negativo")
+
     # Validate active cash session FIRST (before any data changes)
     date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     active_session = await db.cash_sessions.find_one({**current_user.get_store_filter(), **{"date": date, "status": "open"}})
