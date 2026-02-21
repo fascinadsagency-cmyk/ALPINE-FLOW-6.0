@@ -430,7 +430,7 @@ export default function LandingPage() {
             <AnimatedSection>
               <FloatingMockup 
                 src="/mockup-alquiler.png" 
-                alt="SkiFlow Rental - Nuevo Alquiler"
+                alt="Pantalla de nuevo alquiler en el software TPV para tiendas de nieve SkiFlow"
                 floatClass="animate-float-delayed"
               />
             </AnimatedSection>
