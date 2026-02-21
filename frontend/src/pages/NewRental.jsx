@@ -48,7 +48,8 @@ import {
   Scale,
   Mountain,
   Radio,
-  Zap
+  Zap,
+  Globe
 } from "lucide-react";
 import { toast } from "sonner";
 
