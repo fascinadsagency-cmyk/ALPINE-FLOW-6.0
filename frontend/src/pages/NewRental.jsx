@@ -2323,6 +2323,28 @@ export default function NewRental() {
       className="h-screen flex flex-col bg-slate-50 overflow-hidden" 
       data-testid="new-rental-page"
     >
+      {/* Online Booking Banner */}
+      {onlineBooking && (
+        <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-2.5 flex items-center justify-between gap-4 flex-shrink-0" data-testid="online-booking-banner">
+          <div className="flex items-center gap-3 min-w-0">
+            <Globe className="h-4 w-4 flex-shrink-0" />
+            <span className="font-bold text-sm truncate">
+              Reserva online: <span className="font-mono">{onlineBooking.localizador}</span>
+              {" · "}{onlineBooking.client_name}
+              {" · "}{onlineBooking.start_date} → {onlineBooking.end_date}
+            </span>
+            <span className="text-xs text-white/70 hidden md:block">
+              [{onlineBooking.categories.join(", ")}]
+            </span>
+          </div>
+          <button
+            onClick={() => setOnlineBooking(null)}
+            className="text-white/70 hover:text-white flex-shrink-0"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
       {/* Header con Tabs de Tickets */}
       <div className="bg-white border-b border-slate-200 flex-shrink-0">
         {/* Título */}
