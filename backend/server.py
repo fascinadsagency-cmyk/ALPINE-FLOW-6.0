@@ -89,6 +89,12 @@ async def startup_db_indexes():
             ("model", "text")
         ], default_language="spanish")
         logger.info("Database indexes created successfully")
+        # Online bookings + API keys indexes
+        await db.online_bookings.create_index([("store_id", 1), ("status", 1)])
+        await db.online_bookings.create_index([("store_id", 1), ("localizador", 1)], unique=True)
+        await db.online_bookings.create_index("created_at")
+        await db.api_keys.create_index([("key_hash", 1)], unique=True)
+        await db.api_keys.create_index([("store_id", 1), ("active", 1)])
     except Exception as e:
         logger.warning(f"Index creation error (may already exist): {e}")
 
