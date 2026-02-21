@@ -435,6 +435,27 @@ export default function NewRental() {
     return () => clearTimeout(timer);
   }, []);
 
+  // ── Load online booking if booking_id is in URL ─────────────────────────
+  useEffect(() => {
+    if (!bookingId || !cartInitialized) return;
+    const API_URL = process.env.REACT_APP_BACKEND_URL;
+    const token = localStorage.getItem("token");
+    axios.get(`${API_URL}/api/online-bookings/${bookingId}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    }).then(({ data }) => {
+      setOnlineBooking(data);
+      // Pre-fill dates from booking
+      if (data.start_date) setStartDate(data.start_date);
+      if (data.end_date) setEndDate(data.end_date);
+      // Pre-fill customer search
+      if (data.client_name) setSearchTerm(data.client_name);
+      toast.info(`Reserva ${data.localizador} cargada`, { duration: 4000 });
+    }).catch(() => {
+      toast.error("No se pudo cargar la reserva online");
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookingId, cartInitialized]);
+
   // AUTO-FOCUS after customer selection: Move focus to barcode input
   useEffect(() => {
     if (customer) {
