@@ -16,7 +16,15 @@ import {
   Loader2,
   Settings,
   RefreshCw,
-  FileText
+  FileText,
+  Key,
+  Copy,
+  Trash2,
+  Plus,
+  Globe,
+  Eye,
+  EyeOff,
+  AlertTriangle
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
