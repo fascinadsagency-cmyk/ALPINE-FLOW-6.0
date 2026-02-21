@@ -14,7 +14,6 @@ import {
   Check,
   X,
   Loader2,
-  Settings,
   RefreshCw,
   FileText,
   Key,
@@ -24,12 +23,17 @@ import {
   Globe,
   Eye,
   EyeOff,
-  AlertTriangle
+  AlertTriangle,
+  Code2,
+  Zap,
+  BookOpen,
+  CheckCircle2
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const API_BASE_URL = process.env.REACT_APP_BACKEND_URL;
 
 const DEFAULT_WHATSAPP_TEMPLATES = {
   reminder_start: "Hola {nombre}, tu alquiler de equipos de esquí comienza mañana {fecha_inicio}. ¡Te esperamos!",
