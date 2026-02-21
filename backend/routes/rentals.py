@@ -1867,7 +1867,12 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
 # =================== CALCULATE EXTENSION PRICE (Preview without executing) ====================
 @router.post("/rentals/{rental_id}/calculate-extension")
 async def calculate_extension_price(rental_id: str, data: ExtendItemsRequest, current_user: CurrentUser = Depends(get_current_user)):
-    """Preview the price difference for extending items without actually processing it."""
+    """
+    Preview the price difference for extending items without actually processing it.
+    
+    Uses the same proportional calculation as extend-items to accurately show
+    what the customer will be charged, even after partial returns/refunds.
+    """
     rental = await db.rentals.find_one({**current_user.get_store_filter(), "id": rental_id}, {"_id": 0})
     if not rental:
         raise HTTPException(status_code=404, detail="Alquiler no encontrado")
@@ -1880,20 +1885,37 @@ async def calculate_extension_price(rental_id: str, data: ExtendItemsRequest, cu
     packs = await db.packs.find(store_filter, {"_id": 0}).to_list(100)
     tariffs = await db.tariffs.find(store_filter, {"_id": 0}).to_list(100)
     
-    active_items = [i for i in rental["items"] if not i.get("returned", False)]
-    price_old = _calculate_price_from_ticket(active_items, rental["days"], packs, tariffs)
-    price_new = _calculate_price_from_ticket(active_items, data.new_days, packs, tariffs)
+    old_days = rental["days"]
+    paid_amount = float(rental.get("paid_amount", 0) or 0)
+    all_items = rental.get("items", [])
+    active_items = [i for i in all_items if not i.get("returned", False)]
+    
+    # Tariff prices
+    price_old_days = _calculate_price_from_ticket(active_items, old_days, packs, tariffs)
+    price_new_days = _calculate_price_from_ticket(active_items, data.new_days, packs, tariffs)
+    price_all_old = _calculate_price_from_ticket(all_items, old_days, packs, tariffs)
+    
+    # Calculate what was proportionally paid for active items
+    if price_all_old and price_all_old > 0:
+        active_ratio = price_old_days / price_all_old
+        paid_for_active = round(paid_amount * active_ratio, 2)
+    else:
+        paid_for_active = paid_amount
+    
+    # The difference to charge is: new_cost - what_was_paid_for_active
+    difference = round(max(0.0, price_new_days - paid_for_active), 2)
     
     return {
-        "old_days": rental["days"],
+        "old_days": old_days,
         "new_days": data.new_days,
-        "price_old_days": price_old,
-        "price_new_days": price_new,
-        "difference": round(price_new - price_old, 2),
+        "price_old_days": price_old_days,
+        "price_new_days": price_new_days,
+        "paid_for_active": paid_for_active,
+        "difference": difference,
         "current_total": rental["total_amount"],
-        "new_total": round(rental["total_amount"] + (price_new - price_old), 2),
+        "new_total": round(rental["total_amount"] + difference, 2),
         "active_items": len(active_items),
-        "total_items": len(rental["items"])
+        "total_items": len(all_items)
     }
 
 
