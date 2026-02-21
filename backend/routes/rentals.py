@@ -1443,6 +1443,17 @@ async def modify_rental_duration(rental_id: str, data: ModifyDurationRequest, cu
     
     # Calculate financial adjustment
     is_refund = data.difference_amount < 0
+
+    # ── HARD CAP: refund can NEVER exceed what the customer actually paid ─────
+    old_paid = float(rental.get("paid_amount", 0) or 0)
+    if is_refund:
+        max_refund = old_paid
+        if abs(data.difference_amount) > max_refund + 0.01:
+            data.difference_amount = -round(max_refund, 2)
+    # Also cap any explicit refund_amount
+    if data.refund_amount and data.refund_amount > old_paid:
+        data.refund_amount = round(old_paid, 2)
+    # ─────────────────────────────────────────────────────────────────────────
     
     # ========== DEFERRED REFUND LOGIC (Días a descontar) ==========
     deferred_refund_amount = 0
