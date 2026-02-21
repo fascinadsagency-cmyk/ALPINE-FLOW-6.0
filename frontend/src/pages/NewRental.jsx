@@ -166,6 +166,11 @@ const formatDateDisplay = (dateStr) => {
 export default function NewRental() {
   // Settings context for ticket configuration
   const settings = useSettings();
+  const [searchParams] = useSearchParams();
+  const bookingId = searchParams.get("booking_id");
+
+  // ── Online Booking preload ──────────────────────────────────────────────────
+  const [onlineBooking, setOnlineBooking] = useState(null);
   
   // ============ MULTI-TICKET PERSISTENT STATE ============
   // Este hook persiste múltiples tickets en localStorage para que no se pierdan
