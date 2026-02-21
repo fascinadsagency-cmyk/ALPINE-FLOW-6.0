@@ -9,7 +9,7 @@ import requests
 import os
 from datetime import datetime, timedelta
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://mockup-showcase-2.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://billing-surge-test.preview.emergentagent.com')
 
 # Test credentials from review request
 ADMIN_CREDENTIALS = {"username": "admin@test.com", "password": "admin123"}

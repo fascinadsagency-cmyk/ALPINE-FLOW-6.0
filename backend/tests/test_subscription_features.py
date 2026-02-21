@@ -10,7 +10,7 @@ import os
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 if not BASE_URL:
-    BASE_URL = "https://mockup-showcase-2.preview.emergentagent.com"
+    BASE_URL = "https://billing-surge-test.preview.emergentagent.com"
 
 
 class TestSubscriptionDowngradeToTrial:
@@ -140,7 +140,7 @@ class TestSubscriptionCheckoutWithTrialDays:
             headers=headers,
             json={
                 "plan_type": "pro",
-                "origin_url": "https://mockup-showcase-2.preview.emergentagent.com",
+                "origin_url": "https://billing-surge-test.preview.emergentagent.com",
                 "trial_days": 14
             }
         )
@@ -181,7 +181,7 @@ class TestSubscriptionCheckoutWithTrialDays:
             headers=headers,
             json={
                 "plan_type": "invalid_plan",
-                "origin_url": "https://mockup-showcase-2.preview.emergentagent.com",
+                "origin_url": "https://billing-surge-test.preview.emergentagent.com",
                 "trial_days": 14
             }
         )

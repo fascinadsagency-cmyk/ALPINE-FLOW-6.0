@@ -13,7 +13,7 @@ import sys
 import uuid
 
 # Configuration
-BACKEND_URL = "https://mockup-showcase-2.preview.emergentagent.com/api"
+BACKEND_URL = "https://billing-surge-test.preview.emergentagent.com/api"
 TEST_USER = "testcaja"
 TEST_PASSWORD = "test1234"
 

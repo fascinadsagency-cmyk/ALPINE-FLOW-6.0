@@ -223,7 +223,7 @@ class TestSubscriptionCheckoutBugFix:
             f"{BASE_URL}/api/subscription/checkout",
             json={
                 "plan_type": "basic",
-                "origin_url": "https://mockup-showcase-2.preview.emergentagent.com"
+                "origin_url": "https://billing-surge-test.preview.emergentagent.com"
             },
             headers={"Authorization": f"Bearer {token}"}
         )
