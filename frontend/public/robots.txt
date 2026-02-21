@@ -1,0 +1,36 @@
+User-agent: *
+
+# Permitir páginas públicas
+Allow: /$
+Allow: /login
+Allow: /register
+Allow: /politica-privacidad
+Allow: /politica-cookies
+
+# Bloquear todas las rutas privadas (requieren autenticación)
+Disallow: /nuevo-alquiler
+Disallow: /alquileres-activos
+Disallow: /devoluciones
+Disallow: /clientes
+Disallow: /proveedores
+Disallow: /inventario
+Disallow: /tarifas
+Disallow: /reportes
+Disallow: /mantenimiento
+Disallow: /caja
+Disallow: /integraciones
+Disallow: /configuracion
+Disallow: /tiendas
+Disallow: /planes
+Disallow: /ayuda
+Disallow: /equipo
+Disallow: /soporte
+Disallow: /seleccionar-plan
+Disallow: /pago-exitoso
+Disallow: /facturacion
+Disallow: /mi-cuenta
+
+# Bloquear la API completamente
+Disallow: /api/
+
+Sitemap: https://skiflowrental.com/sitemap.xml
