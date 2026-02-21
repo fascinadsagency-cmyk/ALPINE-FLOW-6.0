@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-External Bookings - Inbound API for WooCommerce, Shopify, etc.
-Manages API keys and the online bookings "waiting room".
+External Bookings - Universal REST API for online reservations.
+Platform-agnostic endpoint compatible with any web builder, CMS, or automation tool.
+(Wix, Squarespace, Webflow, WordPress, Shopify, custom code, Zapier, Make, n8n, etc.)
 """
 from fastapi import APIRouter, HTTPException, Depends, Header, Query
 from database import db
