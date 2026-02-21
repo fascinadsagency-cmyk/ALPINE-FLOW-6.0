@@ -2655,12 +2655,17 @@ export default function Returns() {
                     type="number"
                     step="0.01"
                     value={refundAmount.toFixed(2)}
-                    onChange={(e) => setRefundAmount(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => {
+                      // Allow manual override but cap at paid_amount (hard cap in UI too)
+                      const v = parseFloat(e.target.value) || 0;
+                      const cap = rental.paid_amount || rental.total_amount || 0;
+                      setRefundAmount(parseFloat(Math.min(Math.max(0, v), cap).toFixed(2)));
+                    }}
                     className="h-12 pl-8 text-xl font-bold text-orange-600"
                   />
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
-                  Calculado: €{(rental.total_amount / rental.days).toFixed(2)}/día × {refundDays} días
+                  Calculado: pagó €{(rental.paid_amount || rental.total_amount || 0).toFixed(2)} · {refundDays} día(s) a reembolsar · máx. €{(rental.paid_amount || rental.total_amount || 0).toFixed(2)}
                 </p>
               </div>
 
