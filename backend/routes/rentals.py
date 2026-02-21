@@ -1688,22 +1688,50 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
     
     old_days = rental["days"]
     old_total = rental["total_amount"]
-    
+    paid_amount = float(rental.get("paid_amount", 0) or 0)
+
     # ──────────────────────────────────────────────────────────────────────────
     # TICKET-FAITHFUL PRICING: use pack_id and unit_price stored IN the ticket.
     # Never re-evaluate item composition against DB packs.
     # This ensures manually-modified packs (e.g. ski swaps) are priced correctly.
     # ──────────────────────────────────────────────────────────────────────────
     store_filter = current_user.get_store_filter()
-    packs = await db.packs.find(store_filter, {"_id": 0}).to_list(100)
+    packs   = await db.packs.find(store_filter, {"_id": 0}).to_list(100)
     tariffs = await db.tariffs.find(store_filter, {"_id": 0}).to_list(100)
-    
-    active_items = [i for i in rental["items"] if not i.get("returned", False)]
-    price_old_days = _calculate_price_from_ticket(active_items, old_days, packs, tariffs)
+
+    # Step 1 – Isolate ACTIVE items (ignore returned ones)
+    all_items    = rental.get("items", [])
+    active_items = [i for i in all_items if not i.get("returned", False)]
+
+    # Step 2 – New theoretical cost for active items at the NEW total days
     price_new_days = _calculate_price_from_ticket(active_items, data.new_days, packs, tariffs)
-    
-    # Difference to charge
-    difference = round(price_new_days - price_old_days, 2)
+
+    # Step 3 – "Already paid for active items" (proportional to their tariff share)
+    #
+    # If some items were returned + refunded, rental.paid_amount reflects only
+    # what was actually collected. We need to isolate the portion that corresponds
+    # to the ACTIVE items using the ratio of their tariff cost vs the full ticket.
+    #
+    #   active_ratio  = tariff(active_items, old_days) / tariff(all_items, old_days)
+    #   paid_for_active = paid_amount × active_ratio
+    #
+    # If tariff data is unavailable (deleted packs/tariffs), fall back to
+    # using paid_amount directly (conservative: treats everything as "active").
+    price_active_old = _calculate_price_from_ticket(active_items, old_days, packs, tariffs)
+    price_all_old    = _calculate_price_from_ticket(all_items,    old_days, packs, tariffs)
+
+    if price_all_old and price_all_old > 0:
+        active_ratio    = price_active_old / price_all_old
+        paid_for_active = round(paid_amount * active_ratio, 2)
+    else:
+        # Fallback: no tariff data → use paid_amount as-is
+        paid_for_active = paid_amount
+
+    # Step 4 – Delta to charge  (Extension can only ADD days, never refund)
+    difference = round(max(0.0, price_new_days - paid_for_active), 2)
+
+    # New total = what the active items now cost for the full new duration
+    new_total = price_new_days
     
     # CRITICAL: Validate cash session BEFORE making any changes if there's a charge
     if difference > 0:
