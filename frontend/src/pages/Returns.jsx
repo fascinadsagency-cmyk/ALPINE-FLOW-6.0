@@ -1604,13 +1604,60 @@ export default function Returns() {
     window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
   };
 
-  // Calculate refund amount based on days
-  const calculateRefundAmount = (days) => {
-    if (!rental || days <= 0) return 0;
-    
-    // Simple calculation: proportional to the total
-    const pricePerDay = rental.total_amount / rental.days;
-    return pricePerDay * days;
+  // ── CORRECT refund calculation ────────────────────────────────────────────
+  // Formula: Refund = paid_amount - adjusted_cost_for_days_used
+  // adjusted_cost preserves the original discount ratio (tariff_used / tariff_full × paid)
+  // Hard cap: result can NEVER exceed paid_amount
+  const calculateRefundAmount = (daysToRefund) => {
+    if (!rental || daysToRefund <= 0) return 0;
+    const paidAmount   = rental.paid_amount || rental.total_amount || 0;
+    const originalDays = rental.days || 1;
+    const daysUsed     = Math.max(0, originalDays - daysToRefund);
+
+    const allItemTypes = (rental.items || []).filter(i => !i.returned).map(i => i.item_type);
+
+    const tariffFull = calculateTariffPrice(allItemTypes, originalDays, storePacks, storeTariffs);
+    const tariffUsed = daysUsed > 0
+      ? calculateTariffPrice(allItemTypes, daysUsed, storePacks, storeTariffs)
+      : 0;
+
+    let refund;
+    if (tariffFull > 0) {
+      const discountRatio = paidAmount / tariffFull;
+      const adjustedCost  = tariffUsed * discountRatio;
+      refund = paidAmount - adjustedCost;
+    } else {
+      // Fallback: proportional (no tariff data available)
+      refund = paidAmount * (daysToRefund / originalDays);
+    }
+
+    // HARD CAP — impossible to return more than what was paid
+    return parseFloat(Math.min(Math.max(0, refund), paidAmount).toFixed(2));
+  };
+
+  // Helper: compute discount-days credit anchored to actual paid amount
+  const computeDiscountCredit = (newDiscountDays, rentalObj) => {
+    if (!rentalObj || newDiscountDays <= 0) return 0;
+    const paidAmount   = rentalObj.paid_amount || rentalObj.total_amount || 0;
+    const originalDays = rentalObj.days || 1;
+    const daysUsed     = Math.max(0, originalDays - newDiscountDays);
+
+    const itemTypes = (rentalObj.items || []).filter(i => !i.returned).map(i => i.item_type);
+    const tariffFull = calculateTariffPrice(itemTypes, originalDays, storePacks, storeTariffs);
+    const tariffUsed = daysUsed > 0
+      ? calculateTariffPrice(itemTypes, daysUsed, storePacks, storeTariffs)
+      : 0;
+
+    let credit;
+    if (tariffFull > 0) {
+      const discountRatio = paidAmount / tariffFull;
+      credit = paidAmount - (tariffUsed * discountRatio);
+    } else {
+      credit = paidAmount * (newDiscountDays / originalDays);
+    }
+
+    // HARD CAP
+    return parseFloat(Math.min(Math.max(0, credit), paidAmount).toFixed(2));
   };
 
   // Open refund dialog
