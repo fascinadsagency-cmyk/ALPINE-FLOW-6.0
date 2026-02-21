@@ -2274,11 +2274,10 @@ async def process_refund(rental_id: str, refund: RefundRequest, current_user: Cu
     return {
         "message": "Reembolso procesado correctamente",
         "operation_number": operation_number,
-        "refund_amount": refund.refund_amount,
+        "refund_amount": safe_refund,   # server-side capped amount
         "days_refunded": refund.days_to_refund,
         "new_days":     new_days,
         "new_total":    new_total,
-        "refund_amount": safe_refund,   # ← the actual capped server-calculated refund
         "rental":       updated_rental,
     }
 
