@@ -70,6 +70,18 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 - [ ] Sidebar colapsable (P1)
 - [ ] Actualizar número de WhatsApp en Support.jsx (placeholder: 34600000000)
 
+### Bug Crítico Extensión de Alquileres (CORREGIDO - Feb 2026)
+- **Problema**: Al extender un alquiler tras devolución parcial con reembolso, el sistema cobraba €0 o montos incorrectos
+- **Causa raíz**: Cálculo antiguo: `difference = price_new_days - price_old_days` no consideraba el `paid_amount` reducido tras reembolsos
+- **Solución implementada**: 
+  1. Cálculo proporcional usando `unit_price` y `item_days` almacenados en el ticket
+  2. `daily_rate = unit_price / item_days` × nuevos días para cada item
+  3. `paid_for_active` = paid_amount × (tariff_active / tariff_all)
+  4. `difference` = max(0, price_new_days - paid_for_active)
+- **UI mejorada**: Modal de extensión más compacto (max-w-2xl), checkboxes en grid 2 columnas
+- **Archivos modificados**: backend/routes/rentals.py (extend-items + calculate-extension), frontend/ActiveRentals.jsx
+- **Testing**: Validado con curl - cálculos correctos
+
 ### Sistema Reservas Online - API REST Universal (ACTUALIZADO - Feb 2026)
 - **Pivote a API agnóstica**: Eliminadas referencias específicas a WooCommerce/Shopify
 - Endpoint universal compatible con cualquier plataforma: Wix, Squarespace, Webflow, WordPress, código custom, Zapier, Make, n8n
