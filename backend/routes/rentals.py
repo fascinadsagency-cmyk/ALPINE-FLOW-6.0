@@ -1477,7 +1477,7 @@ async def modify_rental_duration(rental_id: str, data: ModifyDurationRequest, cu
     # Update rental fields
     # CRITICAL FIX: If it's an extension (difference_amount > 0), register it as paid
     # to prevent staff from collecting the same amount again via "Quick Payment"
-    old_paid = rental["paid_amount"]
+    # old_paid already defined above (used for hard cap)
     if data.difference_amount > 0:
         # Extension: charge was collected → update paid_amount
         new_paid = round(old_paid + data.difference_amount, 2)
