@@ -84,9 +84,66 @@ export default function Integrations() {
     email_signature: ""
   });
 
+  const [apiKeys, setApiKeys] = useState([]);
+  const [newKeyName, setNewKeyName] = useState("");
+  const [creatingKey, setCreatingKey] = useState(false);
+  const [newKeyRevealed, setNewKeyRevealed] = useState(null); // { key, name } - shown once
+  const [showKeyValue, setShowKeyValue] = useState(false);
+
   useEffect(() => {
     loadConfigs();
+    loadApiKeys();
   }, []);
+
+  const loadApiKeys = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const { data } = await axios.get(`${API}/api-keys`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setApiKeys(data);
+    } catch {
+      // silently fail
+    }
+  };
+
+  const handleCreateApiKey = async () => {
+    if (!newKeyName.trim()) return toast.error("Escribe un nombre para la API Key");
+    setCreatingKey(true);
+    try {
+      const token = localStorage.getItem("token");
+      const { data } = await axios.post(`${API}/api-keys`, { name: newKeyName.trim() }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setNewKeyRevealed({ raw_key: data.raw_key, name: data.name });
+      setShowKeyValue(false);
+      setNewKeyName("");
+      loadApiKeys();
+      toast.success("API Key generada. ¡Cópiala ahora, no se mostrará otra vez!");
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Error al generar la API Key");
+    } finally {
+      setCreatingKey(false);
+    }
+  };
+
+  const handleRevokeKey = async (keyId, keyName) => {
+    if (!window.confirm(`¿Revocar la API Key "${keyName}"? Esta acción no se puede deshacer.`)) return;
+    try {
+      const token = localStorage.getItem("token");
+      await axios.delete(`${API}/api-keys/${keyId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success("API Key revocada");
+      loadApiKeys();
+    } catch {
+      toast.error("Error al revocar la API Key");
+    }
+  };
+
+  const copyToClipboard = (text) => {
+    navigator.clipboard.writeText(text).then(() => toast.success("Copiado al portapapeles"));
+  };
 
   const loadConfigs = async () => {
     try {
