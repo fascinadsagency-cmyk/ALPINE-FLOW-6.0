@@ -262,8 +262,12 @@ export default function Integrations() {
         <p className="text-slate-500 mt-1">Configura conexiones con servicios externos</p>
       </div>
 
-      <Tabs defaultValue="whatsapp" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+      <Tabs defaultValue="api" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-grid">
+          <TabsTrigger value="api" className="gap-2">
+            <Globe className="h-4 w-4" />
+            <span className="hidden sm:inline">API / Web</span>
+          </TabsTrigger>
           <TabsTrigger value="whatsapp" className="gap-2">
             <MessageSquare className="h-4 w-4" />
             <span className="hidden sm:inline">WhatsApp</span>
@@ -281,6 +285,211 @@ export default function Integrations() {
             <span className="hidden sm:inline">Email</span>
           </TabsTrigger>
         </TabsList>
+
+        {/* ── API Keys Tab ── */}
+        <TabsContent value="api" className="space-y-6">
+          {/* Intro card */}
+          <Card className="border-blue-200 bg-blue-50/50">
+            <CardContent className="p-5">
+              <div className="flex gap-4 items-start">
+                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center flex-shrink-0 shadow-md">
+                  <Globe className="h-5 w-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 mb-1">Recibe reservas desde tu web</h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Genera una API Key Secret y úsala en tu web (WooCommerce, Shopify, etc.) para enviar reservas
+                    directamente a la sala de espera de SkiFlow. El stock <strong>no se bloquea</strong> hasta que 
+                    el dependiente confirme la entrega física en el mostrador.
+                  </p>
+                  <div className="mt-3 font-mono text-xs bg-white border border-blue-200 rounded-lg px-3 py-2 text-slate-600">
+                    POST &nbsp;<span className="text-blue-600">/api/v1/external-bookings</span>
+                    &nbsp;&nbsp;
+                    <span className="text-slate-400">Authorization: Bearer &lt;API_KEY&gt;</span>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* New revealed key banner */}
+          {newKeyRevealed && (
+            <Card className="border-amber-300 bg-amber-50" data-testid="new-key-banner">
+              <CardContent className="p-5">
+                <div className="flex items-start gap-3 mb-3">
+                  <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-amber-800">¡Copia tu API Key ahora!</p>
+                    <p className="text-sm text-amber-700 mt-0.5">
+                      Esta clave solo se muestra una vez. No la pierdas.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-2 items-center">
+                  <div className="flex-1 font-mono text-sm bg-white border border-amber-200 rounded-lg px-3 py-2.5 text-slate-700 truncate">
+                    {showKeyValue ? newKeyRevealed.raw_key : "sk_live_••••••••••••••••••••••••••••••••"}
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setShowKeyValue(!showKeyValue)}
+                    title={showKeyValue ? "Ocultar" : "Mostrar"}
+                  >
+                    {showKeyValue ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => copyToClipboard(newKeyRevealed.raw_key)}
+                    className="gap-2 shrink-0"
+                    data-testid="copy-api-key-btn"
+                  >
+                    <Copy className="h-4 w-4" />
+                    Copiar
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setNewKeyRevealed(null)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Generate new key */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Key className="h-5 w-5" />
+                Generar Nueva API Key
+              </CardTitle>
+              <CardDescription>
+                Asigna un nombre descriptivo (ej. "WooCommerce Tienda Principal") para identificarla
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex gap-3">
+                <Input
+                  data-testid="api-key-name-input"
+                  placeholder="Nombre de la integración (ej. WooCommerce, Shopify...)"
+                  value={newKeyName}
+                  onChange={(e) => setNewKeyName(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleCreateApiKey()}
+                  className="flex-1"
+                />
+                <Button
+                  onClick={handleCreateApiKey}
+                  disabled={creatingKey || !newKeyName.trim()}
+                  className="gap-2 shrink-0"
+                  data-testid="generate-api-key-btn"
+                >
+                  {creatingKey ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Plus className="h-4 w-4" />
+                  )}
+                  Generar Key
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Existing keys */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">API Keys activas</CardTitle>
+              <CardDescription>
+                Las claves son secretas. Solo se muestra el prefijo para identificación.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {apiKeys.length === 0 ? (
+                <div className="text-center py-10 text-slate-400">
+                  <Key className="h-10 w-10 mx-auto mb-3 opacity-30" />
+                  <p className="text-sm">No hay API Keys activas. Genera una para empezar.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {apiKeys.map((k) => (
+                    <div
+                      key={k.id}
+                      className="flex items-center justify-between p-4 rounded-xl border border-slate-200 hover:border-slate-300 bg-slate-50 transition-colors"
+                      data-testid={`api-key-row-${k.id}`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center flex-shrink-0">
+                          <Key className="h-4 w-4 text-white" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-800 truncate">{k.name}</p>
+                          <p className="font-mono text-xs text-slate-500">{k.key_prefix}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 flex-shrink-0 ml-4">
+                        <div className="text-right hidden sm:block">
+                          <p className="text-xs text-slate-500">Creada</p>
+                          <p className="text-xs text-slate-700">
+                            {new Date(k.created_at).toLocaleDateString("es-ES")}
+                          </p>
+                        </div>
+                        {k.last_used_at ? (
+                          <div className="text-right hidden sm:block">
+                            <p className="text-xs text-slate-500">Último uso</p>
+                            <p className="text-xs text-emerald-600 font-medium">
+                              {new Date(k.last_used_at).toLocaleDateString("es-ES")}
+                            </p>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-400 hidden sm:block">Sin uso aún</span>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRevokeKey(k.id, k.name)}
+                          className="text-red-500 hover:bg-red-50 hover:text-red-600 gap-1"
+                          data-testid={`revoke-key-btn-${k.id}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          <span className="hidden sm:inline">Revocar</span>
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Payload reference */}
+          <Card className="border-slate-200">
+            <CardHeader>
+              <CardTitle className="text-base">Referencia del Payload JSON</CardTitle>
+              <CardDescription>Ejemplo de llamada desde WooCommerce/Shopify</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <pre className="bg-slate-900 text-emerald-400 rounded-xl p-4 text-xs overflow-x-auto leading-relaxed">
+{`POST /api/v1/external-bookings
+Authorization: Bearer sk_live_YOUR_KEY_HERE
+Content-Type: application/json
+
+{
+  "localizador": "#RES-1234",
+  "client_name": "Juan García",
+  "client_email": "juan@email.com",
+  "client_phone": "+34 600 000 000",
+  "client_dni": "12345678X",
+  "start_date": "2026-01-20",
+  "end_date": "2026-01-22",
+  "categories": ["Pack Esquí Adulto", "Casco Infantil"],
+  "notes": "Talla de bota 42, cliente habitual"
+}`}
+              </pre>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         {/* WhatsApp Integration */}
         <TabsContent value="whatsapp">
