@@ -25,13 +25,13 @@ EXISTING_LOCALIZADOR = "#RES-TEST001"
 def auth_token():
     """Get JWT token for admin user."""
     resp = requests.post(f"{BASE_URL}/api/auth/login", json={
-        "email": ADMIN_EMAIL,
+        "username": ADMIN_EMAIL,
         "password": ADMIN_PASSWORD
     })
     if resp.status_code != 200:
         pytest.skip(f"Auth failed: {resp.status_code} {resp.text}")
     data = resp.json()
-    token = data.get("token") or data.get("access_token")
+    token = data.get("access_token") or data.get("token")
     if not token:
         pytest.skip("No token in auth response")
     return token
