@@ -59,7 +59,13 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 - [ ] Sidebar colapsable (P1)
 - [ ] Actualizar número de WhatsApp en Support.jsx (placeholder: 34600000000)
 
-## Completado Recientemente
+### Sistema Reservas Online (COMPLETADO - Feb 2026)
+- API Key management en /integraciones tab "API/Web": generar, listar (prefijo visible, hash en DB), revocar
+- POST /api/v1/external-bookings: endpoint público con Bearer auth, crea online_pending sin tocar inventario
+- /reservas-online: sala de espera con buscador por nombre/localizador + botón "Entregar Material"
+- Flujo "Entregar Material": redirige a /nuevo-alquiler?booking_id= precargando cliente y fechas
+- Fulfill al confirmar entrega: booking pasa a status 'active' con rental_id vinculado
+- Testing: 100% pass - 32/32 tests (iteration_92.json)
 ### Rediseño Premium Landing Page (COMPLETADO - Feb 2026)
 - Capturas reales de la app: mockup-inventario.png, mockup-alquiler.png, mockup-dashboard.png
 - Mockups en frames de navegador (chrome oscuro, traffic lights, URL bar)
