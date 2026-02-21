@@ -1838,35 +1838,35 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
                                 "payment_method": part_method,
                                 "category": "rental_extension",
                                 "concept": f"Ampliación #{rental_id[:8].upper()} ({extended_items_str}) - {old_days}→{data.new_days} días ({part_method})",
-                            "reference_id": rental_id,
-                            "customer_name": customer_name,
-                            "notes": f"Extensión {len(data.barcodes)} artículo(s): {old_days}→{data.new_days} días — Pago mixto",
-                            "rental_id": rental_id,
-                            "dedup_key": f"{dedup_key}_{part_method}",
-                            "created_by": current_user.username,
-                            "created_at": datetime.now(timezone.utc).isoformat()
-                        })
-            else:
-                cash_doc = {
-                    "id": cash_movement_id,
-                    "store_id": current_user.store_id,
-                    "operation_number": operation_number,
-                    "session_id": active_session["id"],
-                    "movement_type": "income",
-                    "amount": difference,
-                    "payment_method": data.payment_method,
-                    "category": "rental_extension",
-                    "concept": f"Ampliación Items #{rental_id[:8].upper()} ({extended_items_str}) - {old_days}→{data.new_days} días",
-                    "reference_id": rental_id,
-                    "customer_name": customer_name,
-                    "notes": f"Extensión de {len(data.barcodes)} artículo(s): {old_days}→{data.new_days} días. Tarifa: €{price_old_days:.2f}→€{price_new_days:.2f}",
-                    "rental_id": rental_id,
-                    "dedup_key": dedup_key,
-                    "created_by": current_user.username,
-                    "created_at": datetime.now(timezone.utc).isoformat()
-                }
-                await db.cash_movements.insert_one(cash_doc)
-    
+                                "reference_id": rental_id,
+                                "customer_name": customer_name,
+                                "notes": f"Extensión {len(data.barcodes)} artículo(s): {old_days}→{data.new_days} días — Pago mixto",
+                                "rental_id": rental_id,
+                                "dedup_key": f"{dedup_key}_{part_method}",
+                                "created_by": current_user.username,
+                                "created_at": datetime.now(timezone.utc).isoformat()
+                            })
+                else:
+                    cash_doc = {
+                        "id": cash_movement_id,
+                        "store_id": current_user.store_id,
+                        "operation_number": operation_number,
+                        "session_id": active_session["id"],
+                        "movement_type": "income",
+                        "amount": difference,
+                        "payment_method": data.payment_method,
+                        "category": "rental_extension",
+                        "concept": f"Ampliación Items #{rental_id[:8].upper()} ({extended_items_str}) - {old_days}→{data.new_days} días",
+                        "reference_id": rental_id,
+                        "customer_name": customer_name,
+                        "notes": f"Extensión de {len(data.barcodes)} artículo(s): {old_days}→{data.new_days} días. Tarifa: €{price_old_days:.2f}→€{price_new_days:.2f}",
+                        "rental_id": rental_id,
+                        "dedup_key": dedup_key,
+                        "created_by": current_user.username,
+                        "created_at": datetime.now(timezone.utc).isoformat()
+                    }
+                    await db.cash_movements.insert_one(cash_doc)
+        
         updated = await db.rentals.find_one({**store_filter, "id": rental_id}, {"_id": 0})
         
         return {
