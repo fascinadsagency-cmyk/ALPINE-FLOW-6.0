@@ -887,7 +887,7 @@ export default function LandingPage() {
           <div className="grid md:grid-cols-4 gap-12 mb-12">
             {/* Logo */}
             <div className="col-span-2">
-              <img src="/logo.png" alt="SkiFlow Rental" className="h-10 w-auto object-contain mb-6" />
+              <img src="/logo.png" alt="SkiFlow Rental - Software TPV para alquiler de equipos de esquí y snowboard" className="h-10 w-auto object-contain mb-6" />
               <p className="text-slate-600 max-w-md leading-relaxed">
                 Software de gestión de alquiler de equipos de esquí. Rápido, intuitivo y diseñado para la temporada alta.
               </p>
