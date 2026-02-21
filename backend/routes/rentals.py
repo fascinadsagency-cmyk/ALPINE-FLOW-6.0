@@ -1688,22 +1688,23 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
     5. Update rental end_date, days, total_amount
     6. Create cash movement for the difference
     """
-    rental = await db.rentals.find_one({**current_user.get_store_filter(), "id": rental_id}, {"_id": 0})
-    if not rental:
-        raise HTTPException(status_code=404, detail="Alquiler no encontrado")
-    
-    if rental["status"] not in ["active", "partial"]:
-        raise HTTPException(status_code=400, detail="Solo se pueden extender alquileres activos")
-    
-    # Verify requested barcodes are actually in the rental and not returned
-    pending_barcodes = [i["barcode"] for i in rental["items"] if not i.get("returned", False)]
-    for bc in data.barcodes:
-        if bc not in pending_barcodes:
-            raise HTTPException(status_code=400, detail=f"Artículo {bc} no está pendiente en este alquiler")
-    
-    old_days = rental["days"]
-    old_total = rental["total_amount"]
-    paid_amount = float(rental.get("paid_amount", 0) or 0)
+    try:
+        rental = await db.rentals.find_one({**current_user.get_store_filter(), "id": rental_id}, {"_id": 0})
+        if not rental:
+            raise HTTPException(status_code=404, detail="Alquiler no encontrado")
+        
+        if rental["status"] not in ["active", "partial"]:
+            raise HTTPException(status_code=400, detail="Solo se pueden extender alquileres activos")
+        
+        # Verify requested barcodes are actually in the rental and not returned
+        pending_barcodes = [i["barcode"] for i in rental["items"] if not i.get("returned", False)]
+        for bc in data.barcodes:
+            if bc not in pending_barcodes:
+                raise HTTPException(status_code=400, detail=f"Artículo {bc} no está pendiente en este alquiler")
+        
+        old_days = rental["days"]
+        old_total = rental["total_amount"]
+        paid_amount = float(rental.get("paid_amount", 0) or 0)
 
     # ──────────────────────────────────────────────────────────────────────────
     # TICKET-FAITHFUL PRICING: use pack_id and unit_price stored IN the ticket.
