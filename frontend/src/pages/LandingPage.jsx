@@ -201,7 +201,7 @@ export default function LandingPage() {
           <div className="flex justify-between items-center h-20">
             {/* Logo */}
             <div className="flex items-center">
-              <img src="/logo-white.png" alt="SkiFlow Rental" className="h-10 w-auto object-contain" />
+              <img src="/logo-white.png" alt="SkiFlow Rental - Software TPV para alquiler de esquís" className="h-10 w-auto object-contain" />
             </div>
 
             {/* Desktop Navigation */}
