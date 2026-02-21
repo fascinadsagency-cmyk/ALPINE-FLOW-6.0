@@ -1867,18 +1867,23 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
                 }
                 await db.cash_movements.insert_one(cash_doc)
     
-    updated = await db.rentals.find_one({**store_filter, "id": rental_id}, {"_id": 0})
-    
-    return {
-        "rental": RentalResponse(**updated),
-        "old_days": old_days,
-        "new_days": data.new_days,
-        "price_old_days": price_old_days,
-        "price_new_days": price_new_days,
-        "difference": difference,
-        "new_total": new_total,
-        "operation_number": operation_number
-    }
+        updated = await db.rentals.find_one({**store_filter, "id": rental_id}, {"_id": 0})
+        
+        return {
+            "rental": RentalResponse(**updated),
+            "old_days": old_days,
+            "new_days": data.new_days,
+            "price_old_days": price_old_days,
+            "price_new_days": price_new_days,
+            "difference": difference,
+            "new_total": new_total,
+            "operation_number": operation_number
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[EXTEND] Error processing extension for rental {rental_id}: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Error interno al procesar extensión: {str(e)}")
 
 # =================== CALCULATE EXTENSION PRICE (Preview without executing) ====================
 @router.post("/rentals/{rental_id}/calculate-extension")
