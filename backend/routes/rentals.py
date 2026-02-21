@@ -1621,11 +1621,11 @@ def _calculate_price_from_ticket(items: list, days: int, packs: list, tariffs: l
     TICKET-FAITHFUL pricing: Calculate total price for a list of rental items for `days` days.
 
     Logic:
-    - Items that share a pack_instance_id → priced as ONE pack using their stored pack_id.
-    - Items without pack_instance_id (loose) → priced individually by item_type tariff.
-    - If the pack no longer exists in DB, falls back to individual tariff per item.
+    1. Items with pack_instance_id + pack_id → priced as ONE pack using stored pack_id
+    2. Items with unit_price stored → use (unit_price / original_item_days) * days for proportional calc
+    3. Items without either → fall back to individual tariff by item_type
     
-    This respects the pack choice made at sale time, not the current DB state.
+    This respects the pack choice and price made at sale time, not the current DB state.
     """
     if not items or not days or days <= 0:
         return 0
@@ -1638,6 +1638,8 @@ def _calculate_price_from_ticket(items: list, days: int, packs: list, tariffs: l
     for item in items:
         instance_id = item.get("pack_instance_id")
         pack_id = item.get("pack_id")
+        unit_price = item.get("unit_price") or 0
+        item_days = item.get("item_days") or item.get("days") or 1
 
         if instance_id and pack_id:
             # Only process each pack instance once
@@ -1649,13 +1651,26 @@ def _calculate_price_from_ticket(items: list, days: int, packs: list, tariffs: l
             if pack:
                 total += _get_pack_price(pack, days)
             else:
-                # Pack deleted from DB — fall back to per-item tariff for all items in this instance
+                # Pack deleted from DB — use stored unit_price for all items in this instance
                 for i in items:
                     if i.get("pack_instance_id") == instance_id:
-                        total += _get_tariff_price(tariffs, i.get("item_type", ""), days)
+                        i_price = i.get("unit_price") or 0
+                        i_days = i.get("item_days") or i.get("days") or 1
+                        if i_price > 0 and i_days > 0:
+                            # Proportional: daily rate * new days
+                            daily_rate = i_price / i_days
+                            total += daily_rate * days
+                        else:
+                            total += _get_tariff_price(tariffs, i.get("item_type", ""), days)
         else:
-            # Loose item (no pack) — price by tariff
-            total += _get_tariff_price(tariffs, item.get("item_type", ""), days)
+            # Loose item (no pack)
+            # First try to use stored unit_price for proportional calculation
+            if unit_price > 0 and item_days > 0:
+                daily_rate = unit_price / item_days
+                total += daily_rate * days
+            else:
+                # Fall back to tariff
+                total += _get_tariff_price(tariffs, item.get("item_type", ""), days)
 
     return round(total, 2)
 
