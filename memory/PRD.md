@@ -40,10 +40,19 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 - Backend validaba la sesión de caja DOS VECES, con riesgo de estado inconsistente
 - Fix: La segunda validación redundante eliminada; se reutiliza la sesión del primer check
 
-### Nueva Tienda no aparece en Panel Admin (CORREGIDO - Feb 2026)
-- StoreManagement no tenía botón de refresh manual
-- Fix: Botón "Actualizar" (data-testid="refresh-stores-btn") que llama a `loadStores()`
-- Las tiendas registradas vía registro público ahora aparecen al hacer click en Actualizar
+### Login Super Admin y Gestión de Tiendas (CORREGIDO - Feb 2026)
+- **Problema**: Super Admin `soporte@skiflowrental.com` no podía iniciar sesión en producción
+- **Causa raíz**: Los campos `password` y `hashed_password` en MongoDB tenían hashes distintos. El código de login usa `password` primero, que era incorrecto
+- **Fix**: Reset directo en MongoDB sincronizando ambos campos con el mismo hash bcrypt para `admin123`
+- **Verificado**: Login funciona, role=super_admin, acceso al dashboard correcto
+
+### Creación de Tiendas con Credenciales Visibles (MEJORADO - Feb 2026)
+- Backend: Si se proporciona `contact_email`, se usa como username del admin (en lugar de auto-generar)
+- Backend: `admin_credentials` ahora incluido en `StoreResponse` Pydantic (bug fix: Pydantic lo filtraba)
+- Frontend: Modal de credenciales post-creación mostrando usuario + contraseña + botones de copia
+- La etiqueta del campo email indica claramente que será el usuario de acceso del admin
+
+
 
 ### Flujo de Upgrade Stripe (RESUELTO)
 ### Consistencia de Datos de Pago (RESUELTO)
