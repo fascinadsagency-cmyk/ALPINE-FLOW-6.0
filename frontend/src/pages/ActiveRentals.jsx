@@ -868,12 +868,14 @@ export default function ActiveRentals() {
   const handleExtendDateChange = (newDate) => {
     if (!extendRental) return;
     setExtendNewEndDate(newDate);
-    const start = new Date(extendRental.start_date);
-    const end = new Date(newDate);
+    // Parse start_date safely (date-only strings are UTC in JS)
+    const startStr = (extendRental.start_date || '').split('T')[0];
+    const start = new Date(startStr + 'T00:00:00Z');
+    const end = new Date(newDate + 'T00:00:00Z');
     const diffTime = end.getTime() - start.getTime();
     const newDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1);
     setExtendNewDays(newDays);
-    calculateExtensionPreview(extendRental, newDays, extendSelectedBarcodes);
+    calculateExtensionPreview(extendRental, newDays, extendSelectedBarcodes, newDate);
   };
 
   const processExtension = async () => {
