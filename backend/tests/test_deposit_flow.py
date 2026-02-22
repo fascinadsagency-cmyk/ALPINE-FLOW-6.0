@@ -12,7 +12,7 @@ import os
 import time
 from datetime import datetime, timedelta
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://billing-surge-test.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://extension-charge.preview.emergentagent.com')
 
 # Test credentials
 TEST_EMAIL = "admin@test.com"

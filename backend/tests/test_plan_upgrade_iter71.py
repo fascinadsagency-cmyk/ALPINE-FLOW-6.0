@@ -107,7 +107,7 @@ class TestPlanUpgradeEndpoint:
             headers=headers,
             json={
                 "new_plan_type": "enterprise",
-                "origin_url": "https://billing-surge-test.preview.emergentagent.com"
+                "origin_url": "https://extension-charge.preview.emergentagent.com"
             }
         )
         
@@ -170,7 +170,7 @@ class TestPlanUpgradeEndpoint:
             headers=headers,
             json={
                 "new_plan_type": "enterprise",
-                "origin_url": "https://billing-surge-test.preview.emergentagent.com"
+                "origin_url": "https://extension-charge.preview.emergentagent.com"
             }
         )
         
@@ -252,7 +252,7 @@ class TestTrialFlow:
             headers=headers,
             json={
                 "new_plan_type": "pro",
-                "origin_url": "https://billing-surge-test.preview.emergentagent.com"
+                "origin_url": "https://extension-charge.preview.emergentagent.com"
             }
         )
         
@@ -278,7 +278,7 @@ class TestFrontendIntegration:
             headers=headers,
             json={
                 "new_plan_type": "enterprise",
-                "origin_url": "https://billing-surge-test.preview.emergentagent.com"
+                "origin_url": "https://extension-charge.preview.emergentagent.com"
             }
         )
         
