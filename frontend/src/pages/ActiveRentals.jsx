@@ -914,7 +914,10 @@ export default function ActiveRentals() {
       setExtendSelectedBarcodes(new Set());
       loadActiveRentals();
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Error al procesar extensión");
+      console.error("Extension error:", error.response?.status, error.response?.data);
+      const detail = error.response?.data?.detail;
+      const msg = typeof detail === 'string' ? detail : (error.message || "Error al procesar extensión");
+      toast.error(msg);
     } finally {
       setExtendLoading(false);
     }
