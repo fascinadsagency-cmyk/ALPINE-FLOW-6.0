@@ -804,32 +804,37 @@ export default function ActiveRentals() {
 
   // Toggle barcode: if it's a pack, toggle all siblings together
   const toggleExtendBarcode = (barcode, packGroups) => {
-    setExtendSelectedBarcodes(prev => {
-      const next = new Set(prev);
-      // Siblings = pack mates (only from DB pack_instance_id)
-      const siblings = packGroups[barcode] || [barcode];
-      const allSelected = siblings.every(b => next.has(b));
-      if (allSelected) {
-        siblings.forEach(b => next.delete(b));
-      } else {
-        siblings.forEach(b => next.add(b));
-      }
-      return next;
-    });
+    const next = new Set(extendSelectedBarcodes);
+    const siblings = packGroups[barcode] || [barcode];
+    const allSelected = siblings.every(b => next.has(b));
+    if (allSelected) {
+      siblings.forEach(b => next.delete(b));
+    } else {
+      siblings.forEach(b => next.add(b));
+    }
+    setExtendSelectedBarcodes(next);
+    if (extendRental && extendNewDays > (extendRental.days || 0)) {
+      calculateExtensionPreview(extendRental, extendNewDays, next, extendNewEndDate);
+    } else {
+      setExtendPreview(null);
+    }
   };
 
   // Toggle entire pack (from pack header row)
   const togglePackGroup = (siblings) => {
-    setExtendSelectedBarcodes(prev => {
-      const next = new Set(prev);
-      const allSelected = siblings.every(b => next.has(b));
-      if (allSelected) {
-        siblings.forEach(b => next.delete(b));
-      } else {
-        siblings.forEach(b => next.add(b));
-      }
-      return next;
-    });
+    const next = new Set(extendSelectedBarcodes);
+    const allSelected = siblings.every(b => next.has(b));
+    if (allSelected) {
+      siblings.forEach(b => next.delete(b));
+    } else {
+      siblings.forEach(b => next.add(b));
+    }
+    setExtendSelectedBarcodes(next);
+    if (extendRental && extendNewDays > (extendRental.days || 0)) {
+      calculateExtensionPreview(extendRental, extendNewDays, next, extendNewEndDate);
+    } else {
+      setExtendPreview(null);
+    }
   };
 
   const calculateExtensionPreview = async (rental, newDays, selectedBarcodes) => {
