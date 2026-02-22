@@ -1758,6 +1758,8 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
         logger.info(f"[EXTEND] difference_to_charge={difference}")
         
         # CRITICAL: Validate cash session BEFORE making any changes if there's a charge
+        # Store the session reference to avoid redundant DB query later
+        active_session = None
         if difference > 0:
             date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
             active_session = await db.cash_sessions.find_one({**store_filter, "date": date, "status": "open"})
@@ -1795,15 +1797,7 @@ async def extend_rental_items(rental_id: str, data: ExtendItemsRequest, current_
         operation_number = None
         
         if difference > 0:
-            date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-            active_session = await db.cash_sessions.find_one({**store_filter, "date": date, "status": "open"})
-            
-            if not active_session:
-                raise HTTPException(
-                    status_code=400,
-                    detail="No hay sesión de caja activa. Abre la caja primero."
-                )
-            
+            # Use the session already validated above (no second DB lookup needed)
             customer_name = rental.get("customer_name", "Cliente")
             operation_number = await get_next_operation_number(current_user.store_id)
             cash_movement_id = str(uuid.uuid4())
