@@ -416,23 +416,26 @@ async def create_store(store: StoreCreate, current_user: CurrentUser = Depends(r
     await db.stores.insert_one(store_doc)
     
     # ============ AUTO-CREATE ADMIN USER FOR NEW STORE ============
-    # Generate ASCII-safe username from store name (usernames must be ASCII for compatibility)
     import unicodedata
-    def _to_ascii_slug(text: str) -> str:
-        """Convert text to ASCII slug. Only used for auto-generating usernames, never for display names."""
-        nfkd = unicodedata.normalize('NFKD', text)
-        ascii_str = nfkd.encode('ascii', 'ignore').decode('ascii')
-        return re.sub(r'[\s\-]+', '_', ascii_str).lower()
-    store_name_normalized = _to_ascii_slug(store.name)
-    username = f"{store_name_normalized}_admin"
+    import bcrypt as bcrypt_mod
+
+    # Use contact_email as username if provided; otherwise auto-generate from store name
+    if store.contact_email and "@" in store.contact_email:
+        username = store.contact_email.lower().strip()
+    else:
+        def _to_ascii_slug(text: str) -> str:
+            nfkd = unicodedata.normalize('NFKD', text)
+            ascii_str = nfkd.encode('ascii', 'ignore').decode('ascii')
+            return re.sub(r'[\s\-]+', '_', ascii_str).lower()
+        username = f"{_to_ascii_slug(store.name)}_admin"
+
     default_password = "admin123"  # User should change this after first login
     
     # Check if username already exists
     existing_user = await db.users.find_one({"username": username})
     if not existing_user:
-        import bcrypt
         user_id = str(uuid.uuid4())
-        hashed_pw = bcrypt.hashpw(default_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        hashed_pw = bcrypt_mod.hashpw(default_password.encode('utf-8'), bcrypt_mod.gensalt()).decode('utf-8')
         
         admin_user = {
             "id": user_id,
@@ -444,13 +447,13 @@ async def create_store(store: StoreCreate, current_user: CurrentUser = Depends(r
         }
         
         await db.users.insert_one(admin_user)
-        
-        # Add admin credentials to response
-        store_doc["admin_credentials"] = {
-            "username": username,
-            "password": default_password,
-            "message": "IMPORTANTE: Cambia la contraseña después del primer login"
-        }
+    
+    # Always include credentials in response so super admin can share them
+    store_doc["admin_credentials"] = {
+        "username": username,
+        "password": default_password,
+        "message": "IMPORTANTE: Cambia la contraseña después del primer login"
+    }
     # ============================================================
     
     return store_doc
