@@ -789,15 +789,17 @@ export default function ActiveRentals() {
     // Pre-select ALL pending items
     const allBarcodes = new Set(pendingItems.map(i => i.barcode));
     setExtendSelectedBarcodes(allBarcodes);
-    const endDate = new Date(rental.end_date);
-    endDate.setDate(endDate.getDate() + 1);
-    const newEnd = endDate.toISOString().split("T")[0];
+    // Parse end_date safely using UTC to avoid timezone offset bugs
+    const endDateStr = (rental.end_date || '').split('T')[0];
+    const [eyr, emo, edy] = endDateStr.split('-').map(Number);
+    const newEnd = new Date(Date.UTC(eyr, emo - 1, edy + 1)).toISOString().split('T')[0];
     setExtendNewEndDate(newEnd);
     setExtendNewDays(rental.days + 1);
     setExtendPreview(null);
     setExtendPaymentMethod("cash");
+    setExtendMixedPayment({ cashAmount: 0, cardAmount: 0, method: "cash", change: 0, isValid: false, mode: "cash" });
     setExtendModalOpen(true);
-    calculateExtensionPreview(rental, rental.days + 1, allBarcodes);
+    calculateExtensionPreview(rental, rental.days + 1, allBarcodes, newEnd);
   };
 
   // Toggle barcode: if it's a pack, toggle all siblings together
