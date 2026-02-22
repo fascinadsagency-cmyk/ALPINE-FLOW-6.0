@@ -12,6 +12,39 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 
 ## Requisitos Completados
 
+### Bug Timezone en Modal de Extensión (CORREGIDO - Feb 2026)
+- `openExtendModal` usaba `new Date(rental.end_date)` que parseaba datetime sin timezone como LOCAL
+- Fix: UTC-safe arithmetic `Date.UTC(eyr, emo-1, edy+1)` para calcular end_date+1 correctamente
+- El date picker ahora muestra la fecha correcta (+1 día desde el end_date actual)
+- El atributo `min` del input de fecha usa `extendNewEndDate` (correcto) en lugar del end_date crudo
+
+### Bug Stale Closure en calculateExtensionPreview (CORREGIDO - Feb 2026)
+- La función usaba `extendNewEndDate` del closure (stale) en lugar del parámetro pasado
+- Fix: `calculateExtensionPreview` acepta `endDate` como parámetro explícito
+- `openExtendModal` pasa `newEnd` al llamar a `calculateExtensionPreview`
+- `handleExtendDateChange` pasa `newDate` al llamar a `calculateExtensionPreview`
+
+### Preview no se actualizaba al desmarcar items (CORREGIDO - Feb 2026)
+- `toggleExtendBarcode` y `togglePackGroup` no recalculaban el preview
+- Fix: Ambas funciones ahora llaman a `calculateExtensionPreview` con los nuevos barcodes
+
+### extendMixedPayment no se reseteaba al abrir modal (CORREGIDO - Feb 2026)
+- Al abrir el modal, `extendMixedPayment` mantenía estado de sesión anterior
+- Fix: `openExtendModal` ahora resetea `extendMixedPayment` a `{isValid: false, ...}` 
+
+### Mejor manejo de errores en processExtension (CORREGIDO - Feb 2026)
+- El catch mostraba mensaje genérico en lugar del error real del backend
+- Fix: Extrae `error.response?.data?.detail` si es string, si no usa `error.message`
+
+### Chequeo de sesión de caja duplicado en extend-items (CORREGIDO - Feb 2026)
+- Backend validaba la sesión de caja DOS VECES, con riesgo de estado inconsistente
+- Fix: La segunda validación redundante eliminada; se reutiliza la sesión del primer check
+
+### Nueva Tienda no aparece en Panel Admin (CORREGIDO - Feb 2026)
+- StoreManagement no tenía botón de refresh manual
+- Fix: Botón "Actualizar" (data-testid="refresh-stores-btn") que llama a `loadStores()`
+- Las tiendas registradas vía registro público ahora aparecen al hacer click en Actualizar
+
 ### Flujo de Upgrade Stripe (RESUELTO)
 ### Consistencia de Datos de Pago (RESUELTO)
 ### Facturas PDF Personalizadas (VERIFICADO)
