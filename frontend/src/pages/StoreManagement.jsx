@@ -468,7 +468,7 @@ export default function StoreManagement() {
 
         <TabsContent value="stores" className="space-y-4">
 
-        <div>
+        <div className="flex gap-2">
         <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
           <DialogTrigger asChild>
             <Button className="bg-primary hover:bg-primary/90">
@@ -476,10 +476,6 @@ export default function StoreManagement() {
               Nueva Tienda
             </Button>
           </DialogTrigger>
-          <Button variant="outline" onClick={loadStores} disabled={loading} className="ml-2">
-            <RefreshCcw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-            Actualizar
-          </Button>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Crear Nueva Tienda</DialogTitle>
