@@ -465,6 +465,50 @@ export default function StoreManagement() {
         </div>
       </div>
 
+      {/* Credentials Dialog after store creation */}
+      <Dialog open={!!createdCredentials} onOpenChange={(open) => { if (!open) setCreatedCredentials(null); }}>
+        <DialogContent className="max-w-md" data-testid="credentials-dialog">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+              Tienda creada correctamente
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <p className="text-sm text-slate-600">
+              Se ha creado el usuario administrador para esta tienda. Comparte estas credenciales con el propietario:
+            </p>
+            <div className="bg-slate-50 border rounded-lg p-4 space-y-3 font-mono text-sm" data-testid="credentials-box">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs text-slate-500 font-sans">Usuario</p>
+                  <p className="font-semibold text-slate-800">{createdCredentials?.username}</p>
+                </div>
+                <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard.writeText(createdCredentials?.username); toast.success("Usuario copiado"); }} data-testid="copy-username-btn">
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs text-slate-500 font-sans">Contraseña inicial</p>
+                  <p className="font-semibold text-slate-800">{createdCredentials?.password}</p>
+                </div>
+                <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard.writeText(createdCredentials?.password); toast.success("Contraseña copiada"); }} data-testid="copy-password-btn">
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+            <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <Key className="h-4 w-4 text-amber-500 mt-0.5 flex-shrink-0" />
+              <p className="text-xs text-amber-700">El propietario debería cambiar la contraseña tras el primer inicio de sesión.</p>
+            </div>
+            <Button className="w-full" onClick={() => setCreatedCredentials(null)} data-testid="close-credentials-btn">
+              Entendido
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); if (v === 'payments' && allPayments.length === 0) loadPayments(); if (v === 'emails' && emailTemplates.length === 0) loadEmailTemplates(); }} className="space-y-4">
         <TabsList>
           <TabsTrigger value="stores"><Store className="h-4 w-4 mr-2" />Tiendas</TabsTrigger>
