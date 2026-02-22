@@ -588,6 +588,10 @@ export default function StoreManagement() {
             </div>
           </DialogContent>
         </Dialog>
+        <Button variant="outline" onClick={loadStores} disabled={loading} data-testid="refresh-stores-btn">
+            <RefreshCcw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+            Actualizar
+        </Button>
       </div>
 
       {/* Stores Grid */}
