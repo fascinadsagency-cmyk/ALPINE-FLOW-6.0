@@ -68,6 +68,7 @@ export default function StoreManagement() {
     contact_phone: "",
     address: ""
   });
+  const [createdCredentials, setCreatedCredentials] = useState(null);
 
   // Verificar permisos de super_admin
   useEffect(() => {
