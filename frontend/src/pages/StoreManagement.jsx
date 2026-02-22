@@ -386,11 +386,17 @@ export default function StoreManagement() {
     }
 
     try {
-      await axios.post(`${API}/api/stores`, newStore, {
+      const res = await axios.post(`${API}/api/stores`, newStore, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
-      toast.success("Tienda creada exitosamente");
       setShowCreateDialog(false);
+      
+      // Show generated admin credentials
+      if (res.data?.admin_credentials) {
+        setCreatedCredentials(res.data.admin_credentials);
+      } else {
+        toast.success("Tienda creada exitosamente");
+      }
       
       // Reset form with trial plan limits
       const trialLimits = planLimits.trial || {};
@@ -406,7 +412,7 @@ export default function StoreManagement() {
       });
       loadStores();
     } catch (error) {
-      toast.error("Error al crear tienda");
+      toast.error(error.response?.data?.detail || "Error al crear tienda");
       console.error(error);
     }
   };
