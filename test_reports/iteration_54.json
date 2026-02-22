@@ -95,7 +95,7 @@
   "main_agent_can_self_test": false,
   "context_for_next_testing_agent": "Operation number atomicity and per-store counter verified. Test file at /app/backend/tests/test_operation_number_atomicity.py tests parallel creation of cash movements and verifies unique sequential operation numbers. Frontend UI works correctly with login flow.",
   "test_environment": {
-    "api_url": "https://rental-charges-fix.preview.emergentagent.com",
+    "api_url": "https://production-access.preview.emergentagent.com",
     "test_date": "2026-02-16"
   }
 }

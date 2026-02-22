@@ -107,7 +107,7 @@ class TestPlanUpgradeEndpoint:
             headers=headers,
             json={
                 "new_plan_type": "enterprise",
-                "origin_url": "https://rental-charges-fix.preview.emergentagent.com"
+                "origin_url": "https://production-access.preview.emergentagent.com"
             }
         )
         
@@ -170,7 +170,7 @@ class TestPlanUpgradeEndpoint:
             headers=headers,
             json={
                 "new_plan_type": "enterprise",
-                "origin_url": "https://rental-charges-fix.preview.emergentagent.com"
+                "origin_url": "https://production-access.preview.emergentagent.com"
             }
         )
         
@@ -252,7 +252,7 @@ class TestTrialFlow:
             headers=headers,
             json={
                 "new_plan_type": "pro",
-                "origin_url": "https://rental-charges-fix.preview.emergentagent.com"
+                "origin_url": "https://production-access.preview.emergentagent.com"
             }
         )
         
@@ -278,7 +278,7 @@ class TestFrontendIntegration:
             headers=headers,
             json={
                 "new_plan_type": "enterprise",
-                "origin_url": "https://rental-charges-fix.preview.emergentagent.com"
+                "origin_url": "https://production-access.preview.emergentagent.com"
             }
         )
         
