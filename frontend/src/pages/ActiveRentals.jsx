@@ -2789,7 +2789,7 @@ export default function ActiveRentals() {
                   <Input
                     type="date"
                     value={extendNewEndDate}
-                    min={extendRental.end_date?.split("T")[0]}
+                    min={extendNewEndDate}
                     onChange={(e) => handleExtendDateChange(e.target.value)}
                     className="mt-1 h-8 text-sm"
                     data-testid="extend-new-end-date"
