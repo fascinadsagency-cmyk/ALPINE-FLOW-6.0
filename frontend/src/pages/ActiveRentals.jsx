@@ -837,7 +837,7 @@ export default function ActiveRentals() {
     }
   };
 
-  const calculateExtensionPreview = async (rental, newDays, selectedBarcodes) => {
+  const calculateExtensionPreview = async (rental, newDays, selectedBarcodes, endDate) => {
     if (!rental || newDays <= 0 || newDays <= rental.days) {
       setExtendPreview(null);
       return;
@@ -852,9 +852,9 @@ export default function ActiveRentals() {
     try {
       const response = await axios.post(`${API}/rentals/${rental.id}/calculate-extension`, {
         barcodes,
-        new_end_date: extendNewEndDate,
+        new_end_date: endDate || extendNewEndDate,
         new_days: newDays,
-        payment_method: extendPaymentMethod
+        payment_method: "cash"
       }, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
