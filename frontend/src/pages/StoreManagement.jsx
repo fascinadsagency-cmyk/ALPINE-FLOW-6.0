@@ -558,12 +558,12 @@ export default function StoreManagement() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Email</Label>
+                  <Label>Email del Admin <span className="text-xs text-slate-500">(será su usuario de acceso)</span></Label>
                   <Input
                     type="email"
                     value={newStore.contact_email}
                     onChange={(e) => setNewStore({ ...newStore, contact_email: e.target.value })}
-                    placeholder="contacto@tienda.com"
+                    placeholder="admin@tienda.com"
                   />
                 </div>
                 <div className="space-y-2">
