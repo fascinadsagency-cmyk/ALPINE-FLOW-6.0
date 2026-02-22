@@ -28,6 +28,7 @@ class StoreResponse(BaseModel):
     stripe_subscription_id: Optional[str] = None
     subscription_cancel_at_period_end: Optional[bool] = None
     is_system_store: Optional[bool] = False
+    admin_credentials: Optional[dict] = None
 
 class StoreUpdate(BaseModel):
     name: Optional[str] = None
