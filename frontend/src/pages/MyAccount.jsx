@@ -181,17 +181,14 @@ export default function MyAccount() {
         headers: { Authorization: `Bearer ${token}` }
       });
       
-      toast.success("Contraseña actualizada correctamente");
+      toast.success("Contraseña cambiada correctamente. Ya aplica para tu próximo inicio de sesión.");
       
-      // Limpiar formulario
+      // Clear form — no forced logout, just apply
       setPasswordData({
         current_password: "",
         new_password: "",
         confirm_password: ""
       });
-      
-      // Solicitar nuevo inicio de sesión
-      setShowLogoutDialog(true);
     } catch (error) {
       console.error("Error changing password:", error);
       
