@@ -352,8 +352,9 @@ class RegisterResponse(BaseModel):
     requires_setup: bool
 
 class ProfileUpdateRequest(BaseModel):
-    username: Optional[str] = None
-    email: Optional[str] = None
+    display_name: Optional[str] = None   # Visible name — editable by everyone
+    username: Optional[str] = None       # Login credential (email) — super_admin only
+    email: Optional[str] = None          # Alias for username — super_admin only
 
 class PasswordChangeRequest(BaseModel):
     current_password: str
