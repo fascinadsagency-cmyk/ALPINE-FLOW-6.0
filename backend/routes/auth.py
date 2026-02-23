@@ -273,38 +273,38 @@ async def update_profile(
     request: ProfileUpdateRequest,
     current_user: CurrentUser = Depends(get_current_user)
 ):
-    """Update user profile (username/email) - All authenticated users"""
-    
+    """Update user profile.
+    - display_name: editable by all users
+    - username/email (login credential): only super_admin can change
+    """
     update_data = {}
-    
-    if request.username:
-        # Check if username is taken (by another user)
-        existing = await db.users.find_one({
-            "username": request.username,
-            "id": {"$ne": current_user.user_id}
-        })
-        if existing:
-            raise HTTPException(status_code=400, detail="Este nombre de usuario ya está en uso")
-        update_data["username"] = request.username
-    
-    if request.email:
-        # Validate email format
-        if "@" not in request.email or "." not in request.email.split("@")[-1]:
-            raise HTTPException(status_code=400, detail="Formato de email inválido")
-        update_data["email"] = request.email.lower().strip()
-    
+
+    # Display name — everyone can change
+    if request.display_name is not None:
+        update_data["display_name"] = request.display_name.strip()
+
+    # Login credential (username/email) — super_admin ONLY
+    if request.username or request.email:
+        if current_user.role != "super_admin":
+            raise HTTPException(status_code=403, detail="Solo el administrador maestro puede cambiar el email de acceso")
+
+        new_login = (request.username or request.email or "").lower().strip()
+        if new_login:
+            if "@" not in new_login or "." not in new_login.split("@")[-1]:
+                raise HTTPException(status_code=400, detail="Formato de email inválido")
+            existing = await db.users.find_one({"username": new_login, "id": {"$ne": current_user.user_id}})
+            if existing:
+                raise HTTPException(status_code=400, detail="Este email ya está en uso")
+            update_data["username"] = new_login
+            update_data["email"] = new_login
+
     if not update_data:
         raise HTTPException(status_code=400, detail="No hay datos para actualizar")
-    
-    # Update user
-    result = await db.users.update_one(
-        {"id": current_user.user_id},
-        {"$set": update_data}
-    )
-    
+
+    result = await db.users.update_one({"id": current_user.user_id}, {"$set": update_data})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
-    
+
     return {"message": "Perfil actualizado correctamente", "updated": update_data}
 
 
