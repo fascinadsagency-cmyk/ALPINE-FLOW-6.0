@@ -112,8 +112,8 @@ export default function Layout() {
             <img src="/logo-white.png" alt="SkiFlow Rental" className="h-8 w-auto object-contain" />
           </div>
 
-          {/* Store Logo - hide for super_admin (no store assigned) */}
-          {user?.store_name ? (
+          {/* Store Logo — only for store users (admin/staff). Never for super_admin in their own panel */}
+          {user?.store_name && !(user?.role === 'super_admin' && !isImpersonating) ? (
           <div className={`flex items-center justify-center gap-2 px-6 py-3 ${darkMode ? 'border-b border-slate-700' : 'border-b border-white/20 bg-white/5'}`}>
             <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-white/10 overflow-hidden">
               {(companyLogo || user?.store_logo) ? (
