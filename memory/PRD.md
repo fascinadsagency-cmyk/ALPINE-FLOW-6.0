@@ -112,7 +112,11 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 - [ ] Sidebar colapsable (P1)
 - [ ] Actualizar número de WhatsApp en Support.jsx (placeholder: 34600000000)
 
-### Recuperación de Contraseña (IMPLEMENTADO - Feb 2026)
+### Gestión de Perfil y Contraseña (MEJORADO - Feb 2026)
+- **Problema**: Cambio de contraseña no "aplicaba" (logout forzado confuso). "Nombre de Usuario" era el login y cambiarlo rompía el acceso.
+- **Fix**: Añadido campo `display_name` separado del `username` (login). Solo super_admin puede cambiar el email de acceso. Cambio de contraseña aplica sin forzar logout.
+- **Modelo**: `UserResponse` y `ProfileUpdateRequest` actualizados con `display_name`.
+
 - **Flujo**: Login → "¿Olvidaste tu contraseña?" → formulario inline → email con token → `/reset-password/:token` → nueva contraseña
 - **Backend**: `POST /api/auth/forgot-password` + `POST /api/auth/reset-password` en `auth.py`
 - **Email**: Template `password_reset` en MongoDB, enviado via Postmark
