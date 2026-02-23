@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from fastapi import APIRouter, HTTPException, Depends, UploadFile, File
+from pydantic import BaseModel
 from database import db
 from models import (
     UserCreate, UserLogin, UserResponse, TokenResponse,
