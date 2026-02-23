@@ -52,6 +52,7 @@ export default function MyAccount() {
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   
   const [profileData, setProfileData] = useState({
+    display_name: "",
     username: "",
     email: "",
     photo_url: ""
