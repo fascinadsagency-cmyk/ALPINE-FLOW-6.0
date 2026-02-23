@@ -137,17 +137,24 @@ export default function MyAccount() {
     
     try {
       const token = localStorage.getItem("token");
-      await axios.put(`${API}/auth/profile`, {
-        username: profileData.username,
-        email: profileData.email
-      }, {
+      const payload = { display_name: profileData.display_name };
+
+      // Only super_admin can update the login email
+      if (user?.role === "super_admin") {
+        payload.username = profileData.email;
+        payload.email = profileData.email;
+      }
+
+      await axios.put(`${API}/auth/profile`, payload, {
         headers: { Authorization: `Bearer ${token}` }
       });
       
+      // Update local context display name
+      updateUser({ display_name: profileData.display_name });
       toast.success("Perfil actualizado correctamente");
       
-      // Si cambió el email/username, mostrar diálogo de relogin
-      if (profileData.email !== user?.email || profileData.username !== user?.username) {
+      // Only force re-login if super_admin changed login email
+      if (user?.role === "super_admin" && profileData.email !== (user?.email || user?.username)) {
         setShowLogoutDialog(true);
       }
     } catch (error) {
