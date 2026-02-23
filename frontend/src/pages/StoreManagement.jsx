@@ -574,30 +574,38 @@ export default function StoreManagement() {
               </div>
 
               <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label>Máx. Usuarios</Label>
-                  <Input
-                    type="number"
-                    value={newStore.max_users}
-                    onChange={(e) => setNewStore({ ...newStore, max_users: parseInt(e.target.value) })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Máx. Artículos</Label>
-                  <Input
-                    type="number"
-                    value={newStore.max_items}
-                    onChange={(e) => setNewStore({ ...newStore, max_items: parseInt(e.target.value) })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Máx. Clientes</Label>
-                  <Input
-                    type="number"
-                    value={newStore.max_customers}
-                    onChange={(e) => setNewStore({ ...newStore, max_customers: parseInt(e.target.value) })}
-                  />
-                </div>
+                {newStore.plan === "trial" ? (
+                  <div className="col-span-3 bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-sm text-emerald-700 font-medium text-center">
+                    Plan Trial: Clientes, Artículos y Usuarios <strong>ilimitados</strong> durante el período de prueba
+                  </div>
+                ) : (
+                  <>
+                    <div className="space-y-2">
+                      <Label>Máx. Usuarios</Label>
+                      <Input
+                        type="number"
+                        value={newStore.max_users}
+                        onChange={(e) => setNewStore({ ...newStore, max_users: parseInt(e.target.value) })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Máx. Artículos</Label>
+                      <Input
+                        type="number"
+                        value={newStore.max_items}
+                        onChange={(e) => setNewStore({ ...newStore, max_items: parseInt(e.target.value) })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Máx. Clientes</Label>
+                      <Input
+                        type="number"
+                        value={newStore.max_customers}
+                        onChange={(e) => setNewStore({ ...newStore, max_customers: parseInt(e.target.value) })}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
