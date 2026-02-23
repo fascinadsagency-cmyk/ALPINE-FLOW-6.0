@@ -56,6 +56,23 @@ export default function Login() {
     }
   };
 
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    if (!forgotEmail) {
+      toast.error("Introduce tu email");
+      return;
+    }
+    setForgotLoading(true);
+    try {
+      await axios.post(`${API}/api/auth/forgot-password`, { email: forgotEmail });
+      setForgotSent(true);
+    } catch {
+      toast.error("Error al enviar el email. Inténtalo de nuevo.");
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col relative">
       {/* Back button */}
