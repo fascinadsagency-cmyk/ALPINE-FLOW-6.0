@@ -336,33 +336,38 @@ export default function MyAccount() {
               Información Personal
             </CardTitle>
             <CardDescription className={darkMode ? 'text-slate-400' : ''}>
-              Actualiza tu nombre y correo electrónico
+              Actualiza tu nombre visible. El email de acceso solo puede cambiarlo el administrador maestro.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSaveProfile} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
+                {/* Nombre para mostrar — editable por todos */}
                 <div className="space-y-2">
-                  <Label htmlFor="username" className={darkMode ? 'text-slate-300' : ''}>
-                    Nombre de Usuario
+                  <Label htmlFor="display_name" className={darkMode ? 'text-slate-300' : ''}>
+                    Nombre para mostrar
                   </Label>
                   <div className="relative">
                     <User className={`absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 ${darkMode ? 'text-slate-500' : 'text-slate-400'}`} />
                     <Input
-                      id="username"
-                      name="username"
-                      value={profileData.username}
-                      onChange={handleProfileChange}
+                      id="display_name"
+                      name="display_name"
+                      value={profileData.display_name}
+                      onChange={(e) => setProfileData(prev => ({ ...prev, display_name: e.target.value }))}
                       className={`pl-10 ${darkMode ? 'bg-slate-900 border-slate-600 text-white' : ''}`}
-                      placeholder="Tu nombre"
-                      data-testid="profile-username-input"
+                      placeholder="Tu nombre o alias"
+                      data-testid="profile-display-name-input"
                     />
                   </div>
+                  <p className={`text-xs ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                    Se muestra en el sistema. No afecta al login.
+                  </p>
                 </div>
-                
+
+                {/* Email de acceso */}
                 <div className="space-y-2">
                   <Label htmlFor="email" className={darkMode ? 'text-slate-300' : ''}>
-                    Correo Electrónico
+                    Email de acceso (login)
                   </Label>
                   <div className="relative">
                     <Mail className={`absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 ${darkMode ? 'text-slate-500' : 'text-slate-400'}`} />
@@ -371,12 +376,18 @@ export default function MyAccount() {
                       name="email"
                       type="email"
                       value={profileData.email}
-                      onChange={handleProfileChange}
-                      className={`pl-10 ${darkMode ? 'bg-slate-900 border-slate-600 text-white' : ''}`}
+                      onChange={(e) => user?.role === "super_admin" && setProfileData(prev => ({ ...prev, email: e.target.value }))}
+                      className={`pl-10 ${darkMode ? 'bg-slate-900 border-slate-600 text-white' : ''} ${user?.role !== "super_admin" ? 'opacity-60 cursor-not-allowed' : ''}`}
+                      readOnly={user?.role !== "super_admin"}
                       placeholder="tu@email.com"
                       data-testid="profile-email-input"
                     />
                   </div>
+                  {user?.role !== "super_admin" && (
+                    <p className={`text-xs ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                      Solo el administrador maestro puede cambiarlo.
+                    </p>
+                  )}
                 </div>
               </div>
               
