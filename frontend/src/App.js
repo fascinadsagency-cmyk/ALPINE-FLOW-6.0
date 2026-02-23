@@ -10,6 +10,7 @@ import UpgradePlanModal from "@/components/UpgradePlanModal";
 import Login from "@/pages/Login";
 import LandingPage from "@/pages/LandingPage";
 import Register from "@/pages/Register";
+import ResetPassword from "@/pages/ResetPassword";
 import PoliticaPrivacidad from "@/pages/PoliticaPrivacidad";
 import PoliticaCookies from "@/pages/PoliticaCookies";
 import Dashboard from "@/pages/Dashboard";
