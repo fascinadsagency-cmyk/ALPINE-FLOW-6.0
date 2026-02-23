@@ -14,6 +14,7 @@ class UserResponse(BaseModel):
     username: str
     role: str
     email: Optional[str] = ""
+    display_name: Optional[str] = ""
     photo_url: Optional[str] = ""
     store_name: Optional[str] = ""
     store_logo: Optional[str] = ""
