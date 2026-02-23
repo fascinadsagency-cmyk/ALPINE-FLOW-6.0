@@ -188,6 +188,7 @@ function AppRoutes() {
         {/* Public Routes */}
         <Route path="/landing" element={<Navigate to="/" replace />} />
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+        <Route path="/reset-password/:token" element={<ResetPassword />} />
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
         {/* Legal pages - always public */}
         <Route path="/politica-privacidad" element={<PoliticaPrivacidad />} />
