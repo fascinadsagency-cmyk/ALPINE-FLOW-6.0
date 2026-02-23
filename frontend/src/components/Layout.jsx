@@ -396,7 +396,7 @@ export default function Layout() {
           <div className="flex items-center gap-4">
             <OfflineIndicator />
             <span className={`text-sm font-medium ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-              {user?.username}
+              {user?.display_name || user?.username}
             </span>
             <Button
               variant="ghost"
