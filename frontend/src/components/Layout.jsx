@@ -235,7 +235,7 @@ export default function Layout() {
                   className="text-left w-full group"
                 >
                   <p className={`text-sm font-semibold truncate ${darkMode ? 'text-white' : 'text-white'} group-hover:text-white/80 transition-colors`}>
-                    {user?.username}
+                    {user?.display_name || user?.username}
                   </p>
                   <p className={`text-xs capitalize truncate ${darkMode ? 'text-slate-400' : 'text-white/60'}`}>
                     {user?.role === 'super_admin' ? 'Super Admin' : user?.role === 'admin' ? 'Admin' : user?.role === 'staff' ? 'Staff' : user?.role}
