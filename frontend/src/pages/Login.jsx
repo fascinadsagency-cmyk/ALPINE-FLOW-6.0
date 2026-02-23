@@ -175,6 +175,71 @@ export default function Login() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {/* ── FORGOT PASSWORD VIEW ── */}
+            {showForgot ? (
+              <div className="space-y-4">
+                {forgotSent ? (
+                  <div className="text-center space-y-4 py-4">
+                    <CheckCircle className="h-14 w-14 text-green-500 mx-auto" />
+                    <div>
+                      <p className="font-semibold text-base">Email enviado</p>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Si tu email está registrado, recibirás un enlace de recuperación en breve. Revisa también tu carpeta de spam.
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => { setShowForgot(false); setForgotSent(false); setForgotEmail(""); }}
+                      data-testid="back-to-login-btn"
+                    >
+                      Volver al login
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="text-sm text-muted-foreground pb-1">
+                      Introduce el email de tu cuenta y te enviaremos un enlace para restablecer tu contraseña.
+                    </div>
+                    <form onSubmit={handleForgotPassword} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="forgot-email">Email</Label>
+                        <Input
+                          id="forgot-email"
+                          type="email"
+                          placeholder="tu@email.com"
+                          value={forgotEmail}
+                          onChange={(e) => setForgotEmail(e.target.value)}
+                          className="h-11"
+                          data-testid="forgot-email-input"
+                          autoFocus
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        className="w-full h-11 font-semibold bg-black hover:bg-black/90 text-white"
+                        disabled={forgotLoading}
+                        data-testid="forgot-submit-btn"
+                      >
+                        {forgotLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Enviar enlace de recuperación
+                      </Button>
+                    </form>
+                    <div className="text-center">
+                      <button
+                        type="button"
+                        onClick={() => { setShowForgot(false); setForgotEmail(""); }}
+                        className="text-sm text-muted-foreground hover:text-foreground underline"
+                      >
+                        Volver al login
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+            /* ── LOGIN / REGISTER FORM ── */
+            <>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="username">{isRegister ? "Email" : "Usuario"}</Label>
@@ -205,7 +270,19 @@ export default function Login() {
                 </div>
               )}
               <div className="space-y-2">
-                <Label htmlFor="password">Contraseña</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password">Contraseña</Label>
+                  {!isRegister && (
+                    <button
+                      type="button"
+                      onClick={() => setShowForgot(true)}
+                      className="text-xs text-primary hover:underline"
+                      data-testid="forgot-password-link"
+                    >
+                      ¿Olvidaste tu contraseña?
+                    </button>
+                  )}
+                </div>
                 <Input
                   id="password"
                   type="password"
@@ -237,6 +314,8 @@ export default function Login() {
                 ¿No tienes cuenta? Regístrate gratis
               </Link>
             </div>
+            </>
+            )}
           </CardContent>
         </Card>
       </div>
