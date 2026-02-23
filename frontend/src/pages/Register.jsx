@@ -154,7 +154,7 @@ export default function Register() {
                   <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
                     <Check className="h-5 w-5 text-white" />
                   </div>
-                  <span className="text-white/90">15 dias de prueba gratis</span>
+                  <span className="text-white/90">14 días de prueba gratis</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="h-10 w-10 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
@@ -186,7 +186,7 @@ export default function Register() {
               <CardDescription>
                 {planData 
                   ? "Crea tu cuenta y configura el pago. No se cobra nada durante los primeros 14 dias."
-                  : "Empieza tu prueba gratis de 15 dias. Sin tarjeta de credito."
+                  : "Empieza tu prueba gratis de 14 días. Sin tarjeta de crédito."
                 }
               </CardDescription>
               
