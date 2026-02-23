@@ -5,8 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mountain, Loader2, ArrowLeft } from "lucide-react";
+import { Mountain, Loader2, ArrowLeft, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
+import axios from "axios";
+
+const API = process.env.REACT_APP_BACKEND_URL;
 
 export default function Login() {
   const [username, setUsername] = useState("");
@@ -14,6 +17,12 @@ export default function Login() {
   const [storeName, setStoreName] = useState("");
   const [isRegister, setIsRegister] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Forgot password state
+  const [showForgot, setShowForgot] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotSent, setForgotSent] = useState(false);
+
   const { login, register } = useAuth();
   const navigate = useNavigate();
 
