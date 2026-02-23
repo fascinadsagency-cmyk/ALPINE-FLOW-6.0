@@ -260,6 +260,7 @@ async def get_me(current_user: CurrentUser = Depends(get_current_user)):
         "username": current_user.username,
         "role": current_user.role,
         "email": user_doc.get("email", current_user.username) if user_doc else current_user.username,
+        "display_name": user_doc.get("display_name", "") if user_doc else "",
         "photo_url": user_doc.get("photo_url", "") if user_doc else "",
         "store_name": store.get("name", "") if store else "",
         "store_logo": store_logo
