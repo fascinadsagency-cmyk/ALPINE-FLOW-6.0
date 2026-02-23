@@ -234,7 +234,7 @@ export default function Register() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="password">Contrasena *</Label>
+                  <Label htmlFor="password">Contraseña *</Label>
                   <Input
                     id="password"
                     name="password"
@@ -251,12 +251,12 @@ export default function Register() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirmar Contrasena *</Label>
+                  <Label htmlFor="confirmPassword">Confirmar Contraseña *</Label>
                   <Input
                     id="confirmPassword"
                     name="confirmPassword"
                     type="password"
-                    placeholder="Repite tu contrasena"
+                    placeholder="Repite tu contraseña"
                     value={formData.confirmPassword}
                     onChange={handleChange}
                     className="h-11"
