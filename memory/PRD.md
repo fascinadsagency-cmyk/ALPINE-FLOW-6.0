@@ -112,6 +112,12 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 - [ ] Sidebar colapsable (P1)
 - [ ] Actualizar número de WhatsApp en Support.jsx (placeholder: 34600000000)
 
+### Recuperación de Contraseña (IMPLEMENTADO - Feb 2026)
+- **Flujo**: Login → "¿Olvidaste tu contraseña?" → formulario inline → email con token → `/reset-password/:token` → nueva contraseña
+- **Backend**: `POST /api/auth/forgot-password` + `POST /api/auth/reset-password` en `auth.py`
+- **Email**: Template `password_reset` en MongoDB, enviado via Postmark
+- **Seguridad**: Token único por usuario, expira en 1h, un solo uso, sin enumerar usuarios
+
 ### Límites TRIAL Ilimitados (CORREGIDO - Feb 2026)
 - **Problema**: Tiendas creadas como TRIAL recibían límites del plan Basic (5 usuarios, 1000 artículos, 5000 clientes)
 - **Causas**: (1) backend usaba valores del form en lugar de PLAN_LIMITS, (2) GET stores usaba `plan` en lugar de `plan || plan_type`, (3) `get_plan_limits` permitía que settings sobreescribieran trial con valores bajos
