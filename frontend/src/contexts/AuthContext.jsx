@@ -88,6 +88,11 @@ export const AuthProvider = ({ children }) => {
     if (superToken) {
       localStorage.setItem("token", superToken);
       localStorage.removeItem("super_admin_token");
+      // Clear all store-specific data so it never bleeds into the super admin panel
+      localStorage.removeItem("company_logo");
+      localStorage.removeItem("auto_print_enabled");
+      localStorage.removeItem("quick_scan_mode");
+      localStorage.removeItem("auto_print_on_payment");
       window.location.href = "/tiendas";
     }
   };
