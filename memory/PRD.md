@@ -112,6 +112,11 @@ Aplicacion SaaS de gestión de alquileres de equipos de esquí y deportes de nie
 - [ ] Sidebar colapsable (P1)
 - [ ] Actualizar número de WhatsApp en Support.jsx (placeholder: 34600000000)
 
+### Límites TRIAL Ilimitados (CORREGIDO - Feb 2026)
+- **Problema**: Tiendas creadas como TRIAL recibían límites del plan Basic (5 usuarios, 1000 artículos, 5000 clientes)
+- **Causas**: (1) backend usaba valores del form en lugar de PLAN_LIMITS, (2) GET stores usaba `plan` en lugar de `plan || plan_type`, (3) `get_plan_limits` permitía que settings sobreescribieran trial con valores bajos
+- **Fix**: Backend POST create_store usa PLAN_LIMITS por plan; GET stores identifica correctamente trial; `get_plan_limits` retorna trial ilimitado ignorando settings; UI muestra "∞" para valores ilimitados
+
 ### Bug Crítico Extensión de Alquileres (CORREGIDO - Feb 2026)
 - **Problema**: Al extender un alquiler tras devolución parcial con reembolso, el sistema cobraba €0 o montos incorrectos
 - **Causa raíz**: Cálculo antiguo: `difference = price_new_days - price_old_days` no consideraba el `paid_amount` reducido tras reembolsos
