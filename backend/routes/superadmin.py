@@ -414,8 +414,8 @@ async def create_store(store: StoreCreate, current_user: CurrentUser = Depends(r
             "max_users": plan_limits["max_users"],
             "max_items": plan_limits["max_items"],
             "max_customers": plan_limits["max_customers"],
-            "auto_print_ticket": True,  # Impresión automática al finalizar alquiler
-            "quick_scan_mode": True      # Modo pistola de códigos/lectura rápida
+            "auto_print_ticket": True,
+            "quick_scan_mode": True
         },
         "contact": {
             "email": store.contact_email or "",
@@ -423,6 +423,8 @@ async def create_store(store: StoreCreate, current_user: CurrentUser = Depends(r
             "address": store.address or ""
         }
     }
+    if trial_start:
+        store_doc["trial_start_date"] = trial_start
     
     await db.stores.insert_one(store_doc)
     
