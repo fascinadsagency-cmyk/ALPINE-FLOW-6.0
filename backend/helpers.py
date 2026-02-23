@@ -16,7 +16,7 @@ PLAN_LIMITS = {
         "name": "Free Trial",
         "max_items": 999999,
         "max_customers": 999999,
-        "max_users": 999,
+        "max_users": 15,
         "price": 0,
         "duration_days": 15
     },
