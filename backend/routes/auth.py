@@ -373,3 +373,76 @@ async def upload_profile_photo(
     return {"message": "Foto actualizada correctamente", "photo_url": photo_url}
 
 
+
+# ─── PASSWORD RESET ────────────────────────────────────────────────────────────
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str
+
+
+@router.post("/auth/forgot-password")
+async def forgot_password(request: ForgotPasswordRequest):
+    """Request password reset — sends email with token link. Always returns 200 to avoid user enumeration."""
+    import secrets
+
+    email = request.email.lower().strip()
+    user = await db.users.find_one({"username": email}, {"_id": 0, "id": 1, "username": 1})
+
+    if user:
+        token = secrets.token_urlsafe(32)
+        expires_at = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+
+        # Invalidate any previous token for this user
+        await db.password_reset_tokens.delete_many({"user_id": user["id"]})
+
+        await db.password_reset_tokens.insert_one({
+            "token": token,
+            "user_id": user["id"],
+            "email": email,
+            "expires_at": expires_at,
+            "used": False,
+        })
+
+        frontend_url = os.environ.get("FRONTEND_URL", "https://skiflowrental.com")
+        reset_url = f"{frontend_url}/reset-password/{token}"
+
+        await email_service.send_email(db, "password_reset", email, {
+            "reset_url": reset_url,
+            "expiry_hours": "1",
+        })
+
+    # Always return success — prevents user enumeration
+    return {"message": "Si el email existe, recibirás un enlace de recuperación en breve."}
+
+
+@router.post("/auth/reset-password")
+async def reset_password(request: ResetPasswordRequest):
+    """Reset password using a valid token."""
+    if len(request.new_password) < 6:
+        raise HTTPException(status_code=400, detail="La contraseña debe tener al menos 6 caracteres")
+
+    record = await db.password_reset_tokens.find_one({"token": request.token, "used": False})
+    if not record:
+        raise HTTPException(status_code=400, detail="El enlace de recuperación no es válido o ya fue usado")
+
+    # Check expiry
+    expires_at = datetime.fromisoformat(record["expires_at"])
+    if datetime.now(timezone.utc) > expires_at:
+        await db.password_reset_tokens.delete_one({"token": request.token})
+        raise HTTPException(status_code=400, detail="El enlace de recuperación ha expirado. Solicita uno nuevo.")
+
+    new_hashed = hash_password(request.new_password)
+    await db.users.update_one(
+        {"id": record["user_id"]},
+        {"$set": {"password": new_hashed, "hashed_password": new_hashed}}
+    )
+
+    # Mark token as used
+    await db.password_reset_tokens.update_one({"token": request.token}, {"$set": {"used": True}})
+
+    return {"message": "Contraseña actualizada correctamente. Ya puedes iniciar sesión."}
+
