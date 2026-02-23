@@ -229,6 +229,7 @@ async def login(user: UserLogin):
             username=db_user["username"],
             role=db_user.get("role", "employee"),
             email=db_user.get("email", db_user["username"]),
+            display_name=db_user.get("display_name", ""),
             photo_url=db_user.get("photo_url", ""),
             store_name=store.get("name", "") if store else "",
             store_logo=store.get("company_logo", "") if store else ""
