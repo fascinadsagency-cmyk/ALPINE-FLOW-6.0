@@ -372,15 +372,17 @@ async def get_all_stores(current_user: CurrentUser = Depends(require_super_admin
     
     # Update each store with current plan limits
     for store in stores:
-        plan_type = store.get("plan", "basic")
-        if plan_type in plans_dict:
-            current_limits = plans_dict[plan_type]
-            # Update settings with current plan limits
-            if "settings" not in store:
-                store["settings"] = {}
-            store["settings"]["max_items"] = current_limits["max_items"]
-            store["settings"]["max_customers"] = current_limits["max_customers"]
-            store["settings"]["max_users"] = current_limits["max_users"]
+        # Check both "plan" and "plan_type" fields — public registration uses plan_type, admin uses plan
+        plan_type = store.get("plan") or store.get("plan_type", "trial")
+        if plan_type not in plans_dict:
+            plan_type = "trial"
+        current_limits = plans_dict[plan_type]
+        # Update settings with current plan limits (always from plan definition, not stored settings)
+        if "settings" not in store:
+            store["settings"] = {}
+        store["settings"]["max_items"] = current_limits["max_items"]
+        store["settings"]["max_customers"] = current_limits["max_customers"]
+        store["settings"]["max_users"] = current_limits["max_users"]
     
     return stores
 
@@ -393,16 +395,25 @@ async def create_store(store: StoreCreate, current_user: CurrentUser = Depends(r
     last_store = await db.stores.find_one(sort=[("store_id", -1)])
     next_id = (last_store.get("store_id", 0) + 1) if last_store else 2
     
+    # Always use plan limits from PLAN_LIMITS, never the form values
+    # This prevents incorrect limits from being stored (e.g. trial store getting basic limits)
+    selected_plan = store.plan or "trial"
+    plan_limits = PLAN_LIMITS.get(selected_plan, PLAN_LIMITS["trial"])
+
+    # For trial stores: add trial metadata
+    trial_start = datetime.now(timezone.utc).isoformat() if selected_plan == "trial" else None
+
     store_doc = {
         "store_id": next_id,
         "name": store.name,
         "status": "active",
-        "plan": store.plan,
+        "plan": selected_plan,
+        "plan_type": selected_plan,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "settings": {
-            "max_users": store.max_users,
-            "max_items": store.max_items,
-            "max_customers": store.max_customers,
+            "max_users": plan_limits["max_users"],
+            "max_items": plan_limits["max_items"],
+            "max_customers": plan_limits["max_customers"],
             "auto_print_ticket": True,  # Impresión automática al finalizar alquiler
             "quick_scan_mode": True      # Modo pistola de códigos/lectura rápida
         },
