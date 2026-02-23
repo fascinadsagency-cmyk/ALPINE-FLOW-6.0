@@ -716,15 +716,21 @@ export default function StoreManagement() {
                     <div className="space-y-1 text-xs">
                       <div className="flex justify-between">
                         <span>Usuarios:</span>
-                        <span className="font-medium">{stats.users || 0}/{store.settings.max_users}</span>
+                        <span className="font-medium">
+                          {stats.users || 0}/{store.settings?.max_users >= 999 ? "∞" : store.settings?.max_users}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span>Artículos:</span>
-                        <span className="font-medium">{stats.items || 0}/{store.settings.max_items}</span>
+                        <span className="font-medium">
+                          {stats.items || 0}/{store.settings?.max_items >= 999999 ? "∞" : store.settings?.max_items}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span>Clientes:</span>
-                        <span className="font-medium">{stats.customers || 0}/{store.settings.max_customers}</span>
+                        <span className="font-medium">
+                          {stats.customers || 0}/{store.settings?.max_customers >= 999999 ? "∞" : store.settings?.max_customers}
+                        </span>
                       </div>
                     </div>
                   </div>
