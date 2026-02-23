@@ -62,16 +62,18 @@ def get_plan_limits(store: dict) -> dict:
     plan_name = store.get("plan") or store.get("plan_type", "trial")
     if plan_name not in PLAN_LIMITS:
         plan_name = "trial"
-    plan_info = PLAN_LIMITS[plan_name]
+    plan_info = dict(PLAN_LIMITS[plan_name])  # Always fresh copy
+    # For trial plans: always return the full plan limits (unlimited).
+    # Stored settings may have incorrect/old values — never allow them to restrict a trial store.
+    if plan_name == "trial":
+        return plan_info
+    # For paid plans: allow custom overrides stored in settings (e.g. admin granting extra capacity)
     settings = store.get("settings", {})
     if settings.get("max_users"):
-        plan_info = plan_info.copy()
         plan_info["max_users"] = settings["max_users"]
     if settings.get("max_items"):
-        plan_info = plan_info.copy()
         plan_info["max_items"] = settings["max_items"]
     if settings.get("max_customers"):
-        plan_info = plan_info.copy()
         plan_info["max_customers"] = settings["max_customers"]
     return plan_info
 
