@@ -79,6 +79,7 @@ export default function MyAccount() {
         headers: { Authorization: `Bearer ${token}` }
       });
       setProfileData({
+        display_name: response.data.display_name || "",
         username: response.data.username || "",
         email: response.data.email || response.data.username || "",
         photo_url: response.data.photo_url || ""
